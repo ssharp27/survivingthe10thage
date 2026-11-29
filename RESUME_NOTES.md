@@ -1397,3 +1397,12 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   run. REMIND AT SHIP.
 - HAND-PLAY OWED (round 22, THIRD PASS): the Confirm plate is now a small button clearly BELOW the ask
   line, the ask fully readable; ask for a fresh screenshot with the ask up.
+- ROUND 22 HAND-PLAY VERDICT (THIRD PASS): PASS. Screenshot 2026-11-29 (camp up, Baldrun plate alone in
+  its box at the pause plate's own geometry - art 150 / gh 620 / stats rail at 0.8, no HP/picks rails under
+  it, SHORT and LONG cards side by side across the bottom): the ask panel shows "Are you sure you want to
+  short rest?" in full with a SMALL Confirm plate centred clear below the ask line and inside the panel -
+  the covering-plate negative is closed.
+- STILL OWED (round 22): FULL RUN tomorrow (2026-11-30) with ALL party members - upgrades-on-hover tooltip
+  confirmed over one hovered plate but never checked mid-run with upgrades picked, nor for the whole party
+  (the shot above lists the Leader alone in the plate box while the corner HUD rail shows "* Baldrun 80/80"
+  and "Hew STRANDED 50/50").
