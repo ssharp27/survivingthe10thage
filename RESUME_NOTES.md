@@ -1317,3 +1317,44 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   ASK FOR A FRESH SCREENSHOT.
 - NEXT VALVE: PD251 (fresh seat id; mirror re-feed first, sync Campfire.gd + Campfire.tscn
   MANUALLY).
+- **ROUND 22 (2026-11-29) - CAMPFIRE PLATES = LITERAL COPY OF THE PAUSE PLATE**: ported the pause
+  _paint_one/_paint_columns geometry VERBATIM into Campfire.gd (target logic removed); cards ALWAYS
+  big row (art 150, gh 620, stats band 46, st scale 0.8); gap 16 via grid.add_theme_constant_override
+  ("h_separation", 16) with set_theme_constant("h_separation", 16) for the pause gap; avail = vp.x - 96
+  - (wide-1)*16 clamped [170,300], fallback 880; plate_h 620 clamped; viewport read grid.get_viewport_rect
+  .size, hover read grid.get_global_mouse_position (root is CanvasLayer: no viewport, no tree-root root()
+  idiom). HP/picks rails (bar_wrap/picks_l/_sb_hp_track/HPText) cut from plate bottoms - zero lookups left.
+- ROUND 22 UPGRADES-ON-HOVER: pause tooltip ported - UpgradeTip PanelContainer (mouse_filter = 1 PASS)
+  + TipText Label added to the ROOT canvaslayer AFTER the Frame so it paints over plates; tooltip clamp +
+  _wrap_words/_est_chars/_was_hover_on/_stat_line ported verbatim; gtop = grid.get_global_position().y.
+- ROUND 22 CONFIRM BUTTON: single Confirm Button child of the Popup under the "Are you sure you want to
+  ...rest?" ask, pinned non-pickable while the ask is away by _popup_fade (mouse_filter = 2 if a <= 0.0
+  else 1), click routed by _was_click_on(confirm_btn, event) -> _commit(); ENTER-on-the-ask keyboard path
+  kept; double-clicking a rest card is NO LONGER the confirmation.
+- 4.7 RUNTIME REJECTS FIXED THIS LAP (symptom + law in-file): (a) Button.h_align = 1 THREW at _ready
+  -> whole camp build aborted -> 3,626-frame Nil.visible cascade at _hover_update (err 1,217,110 B);
+  4.7 has NO Button text-alignment property - centre by anchors alone. (b) GridContainer.set_theme_constant
+  does not exist (err 262 B) - Control override is add_theme_constant_override, the pause spells
+  body.add_theme_constant_override("separation", 8).
+- CAMPFIRE.GD: 861 lines / 47,670 B CRLF (bare_lf 0 / bare_cr 0); Campfire.tscn UNCHANGED 6,413 B.
+  Compile proof: mirror copyPD_qa3 byte-refreshed (Campfire.gd 47,670 B == repo, .tscn 6,413 B == repo),
+  _probe_gdparse_r19.gd via --headless --path copyPD_qa3 -> rc 0, out 230 B parsed OK, err 0 B.
+- VALVE PD253 (copyPD_qa3, M1_DEV_SKIP=camp, WALL=240): out 42,486 B / **err 0 B** = verdict. Seat
+  STOPPED at the first full camp cycle (dev-skip park -> instant-slay -> camp open -> 2 SHORT rest
+  commits -> dismiss -> "the beat resumes"); PD251/PD252 walls only fed POST-CAMP marching - a camp
+  seat valve ends at the first full cycle, never burn the wall. PD251 (87,023 B out / 1,217,110 B err,
+  h_align) and PD252 (64,465 B / 262 B, set_theme_constant) both INVALIDATED by their err.
+- LAWS RE-AFFIRMED: hand-play negatives are bugs; NO PNG assets ever; no measured-playtest-window
+  claims; comments carry symptom + reasoning only, never invented readouts; nothing freezes in-game
+  except explicit UI pauses; ONE godot process per DIRECTORY (PD251 + PD252 seats killed with taskkill
+  /F /T so the mirror never hosted two seats at once); ONE commit per lap at r14 then ff-merge + push;
+  scratch/plan docs UNTRACKED; .gd numeric mouse_filter/autowrap slots + add_theme_constant_override,
+  NEVER clip_behavior/mouse_pass_through/pause-picking/h_align/set_theme_constant; CAMPFIRE_WAIT_TIMEOUT
+  is a C# readonly double 25.0 (Game.cs:197), NOT an env var; no C# change this lap -> no rebuild,
+  mirror dll 1,240,064 B sha1 ccd1a0747be2 stays the build baseline.
+- HAND-PLAY OWED (camp screen, fresh run): plates whole inside the top band copied from the pause (art/
+  header/stats inside the rim, NO HP-rail/picks text at plate bottoms); two rest cards anchored at the
+  frame foot under the plates; hovering a plate pops its upgrade tooltip ABOVE it; the ask ends with a
+  Confirm button and ONE click commits (no double-click); ENTER commits / ESC steps back. ASK FOR A
+  FRESH SCREENSHOT.
+- NEXT VALVE: PD254 (fresh seat id; mirror re-feed first, sync Campfire.gd + Campfire.tscn MANUALLY).

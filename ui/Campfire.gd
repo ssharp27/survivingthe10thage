@@ -8,6 +8,19 @@ signal cancelled
 # we can remove that to save space"): the plate carries no target chips, no LEADER tag and
 # no class-weapon line, so Campfire.gd declares NO target_changed at all. Target logic keeps
 # its single home, the pause card, whose chips feed Game.cs' _OnPauseTarget route.
+# ROUND 22 (user hand-play 2026-11-29, second sitting: "Literally everything in the pause
+# menu is perfect. I just wanted it copying, the target logic removing, and have the two
+# rest buttons at the bottom for the camp menu"): the old camp plate was a RE-IMPLEMENTATION
+# that drifted - its own hp track, hp text, condition and picks rails squatted at the bottom
+# of every plate (the user: "the bar + 80/80 hp + READY + no picks yet shouldn't be there"),
+# and the round-21 space join of the stats block is the "text appears to be all on one line"
+# complaint. The plate is now PauseMenu.gd's _paint_one PORTED VERBATIM minus the target
+# logic, geometry included: the pause's big rule is rows == 1 and the camp never lays more
+# than 5 slots, so the camp plate is ALWAYS the pause's big row - art 150, plate height 620,
+# stats band 46, gap 16 (the tscn's 18 rides a GD theme override, scene untouched), clamp
+# [170,300]. Upgrades ride the HOVER POP-UP the pause's _hover_update paints. The ask now
+# carries a CONFIRM button - "Add 'Confirm' below it and use that as the confirmation for
+# which rest to take instead of clicking the desired rest twice".
 # ---------- grimoire palette (parchment / ink / gold / blood / sage) ----------
 var PAPER = Color(0.957, 0.929, 0.847, 1)
 var INK = Color(0.21, 0.17, 0.12, 1)
@@ -51,6 +64,14 @@ var col_idx: Array = []
 var _cards: Array[Panel] = []
 var _sb_normal: StyleBoxFlat
 var _sb_selected: StyleBoxFlat
+# ROUND 22 members: the pause hover pop-up's rail (upgrade texts per plate slot, read
+# by _hover_update exactly as PauseMenu.gd's does) and the ask's Confirm button.
+var upgrade_texts: Array = []
+var tooltip: PanelContainer = null
+var tooltip_lbl: Label = null
+var confirm_btn: Button = null
+# plate height: the pause's big-row 620, clamped to the measured band on paint
+var _plate_h: float = 426.0
 # the pilot clock: seconds the card has been up, counted even while the tree is
 # paused, because this node is PROCESS_MODE_ALWAYS
 var _open_t: float = -1.0
@@ -93,6 +114,49 @@ func _ready() -> void:
 	popup.add_theme_stylebox_override("panel", _sb_popup())
 	popup_body.autowrap_mode = 2 # enum slot: AUTOWRAP_WORD_SMART (4.7 rejects the bare name)
 	popup_body.text = ""
+	# ROUND 22 confirm gate: "Add 'Confirm' below it and use that as the confirmation for
+	# which rest to take instead of clicking the desired rest twice". The button lives on
+	# the POPUP panel, so it rides the ask's own fade: while the ask is showing it is pickable
+	# and its click commits; while the ask is away it is pinned non-pickable in _popup_fade
+	# (the round-19 law: an invisible panel must never swallow or answer a click). The
+	# ENTER-on-the-ask answer stays as the keyboard path.
+	confirm_btn = Button.new()
+	confirm_btn.name = "Confirm"
+	confirm_btn.mouse_filter = 1 # MOUSE_FILTER_PASS
+	confirm_btn.add_theme_stylebox_override("normal", _sb_normal)
+	confirm_btn.add_theme_stylebox_override("hover", _sb_selected)
+	confirm_btn.add_theme_stylebox_override("pressed", _sb_selected)
+	confirm_btn.focus_mode = 0 # never steals the keyboard focus
+	confirm_btn.anchor_left = 0.15
+	confirm_btn.anchor_right = 0.85
+	confirm_btn.anchor_top = 0.35
+	confirm_btn.anchor_bottom = 0.75
+	confirm_btn.offset_left = 0.0
+	confirm_btn.offset_right = 0.0
+	confirm_btn.offset_top = 0.0
+	confirm_btn.offset_bottom = 0.0
+	confirm_btn.text = "Confirm"
+	# 4.7 has no h_align (or any text-alignment) property on Button: the assignment threw
+	# at _ready and aborted the whole build. The word centres on its own inside the wide
+	# plate the anchors give it, so nothing here needs to say so.
+	popup.add_child(confirm_btn)
+	# ROUND 22 hover pop-up: the pause's _hover_update paints the upgrades ABOVE the
+	# hovered plate - pause law, the pop-up is a child of the ROOT canvaslayer added AFTER
+	# the Frame so it paints over the plates and no nested layer can bury it.
+	tooltip = PanelContainer.new()
+	tooltip.name = "UpgradeTip"
+	tooltip.visible = false
+	tooltip.mouse_filter = 1 # MOUSE_FILTER_PASS: registers the hit, clicks fall through
+	tooltip.add_theme_stylebox_override("panel", _stylebox_card())
+	add_child(tooltip)
+	tooltip_lbl = Label.new()
+	tooltip_lbl.name = "TipText"
+	tooltip_lbl.autowrap_mode = 2 # enum slot: AUTOWRAP_WORD_SMART
+	tooltip_lbl.add_theme_color_override("font_color", PAPER)
+	tooltip_lbl.mouse_filter = 1 # the child Label must not swallow hits either
+	tooltip_lbl.scale = Vector2(0.8, 0.8)
+	tooltip_lbl.position = Vector2(10.0, 8.0)
+	tooltip.add_child(tooltip_lbl)
 	_popup_reset()
 	_build()
 	_select(0)
@@ -122,17 +186,42 @@ func _refresh_bars() -> void:
 	# 2026-10-20 guard kept: before layout the measured width reads 0, and a 0 min
 	# width collapsed the GridContainer columns to a sliver so every label painted
 	# over the next card; the tscn's own 880 px band is the fallback.
+	# ROUND 22: the sizing formula is PauseMenu.gd's _paint_columns VERBATIM - the user
+	# asked "get the dimensions of the frame from the pause screen and apply them to the
+	# character cards", so avail = viewport minus the pause's 96 px side gutters, cell =
+	# (avail - (wide-1) * gap) / wide clamped [170,300]. The camp grid rides the pause's
+	# 16 px gap, not the tscn's 18: the scene file stays untouched and the theme override
+	# carries it, so both menus read the same plate width in the same window.
 		var gw: float = grid.size.x
 		if gw <= 0.0:
 			gw = 880.0
 		if abs(gw - _grid_w) > 0.5:
 			_grid_w = gw
-			var want: float = (gw - 4.0 * 18.0) / 5.0
+			grid.add_theme_constant_override("h_separation", 16) # pause gap; overrides the tscn's 18
+			# the roster grid is a Control, so read the window THROUGH it: the same call
+			# the pause uses for its column maths, so both menus agree in one window
+			# (the script root is a CanvasLayer, which has no viewport of its own)
+			var vp: Vector2 = grid.get_viewport_rect().size
+			var avail: float = vp.x - 96.0 - float(5 - 1) * 16.0
+			var want: float = avail / 5.0
 			if want > 300.0:
-				want = 300.0 # a huge window never gets the old oversized plates
+				want = 300.0 # pause's own clamp: a huge window never gets bloated plates
 			if want < 170.0:
-				want = 170.0 # the floor keeps the rest cards and plates usable in a small window
+				want = 170.0 # pause's floor: the plates stay usable in a small window
 			_cell_w = want
+			# ROUND 22 plate height: the pause's big row pins 620 px (its rows == 1 pass), and
+			# the camp never lays out more than 5 slots, so this is always the big row. In
+			# a shorter window the already-laid-out band (grid.size.y, measured after the
+			# deferred layout) clamps it, so a plate can never climb over the ask + rest rows
+			# (the never-climb law, round 20). The content floor of 262 px (art 150 + name
+			# 26 + stats 46 + two 8 px separations + margins) keeps an empty slot from
+			# collapsing the row.
+			_plate_h = 620.0
+			var gh_band: float = grid.size.y
+			if gh_band > 1.0 and gh_band < 620.0:
+				_plate_h = gh_band
+			if _plate_h < 262.0:
+				_plate_h = 262.0
 			# one rebuild per real layout change: rebuilding five plates every frame is heavy
 			_build()
 		for i in range(_cards.size()):
@@ -166,7 +255,9 @@ func _build() -> void:
 	# or col_idx drifts onto the new buttons: _refresh_bars re-runs _build whenever the real
 	# grid width differs from the tscn seed (the round-19 rebuild trap). ROUND 21: the chip
 	# registries (col_mode, mode_buttons) went with the chips, so only the claim clears.
+	# ROUND 22: the hover rail rides the same claim, so its text list clears with it.
 	col_idx.clear()
+	upgrade_texts.clear()
 	var slots: int = 5 # 2026-11-02: a run is only ever 1 leader + 4 party = 5 bodies, so the card keeps 5 slots — the FULL 9-entry roster still arrives from Game.cs, and unrecruited members ("away") are HIDDEN, not given slots
 	for i in range(slots):
 		var card: Panel = _make_card()
@@ -193,24 +284,24 @@ func _make_card() -> Panel:
 	# the LEADER tag and the class-weapon line off the plate (see the note below).
 		var card: Panel = Panel.new()
 		card.name = "MemberCard"
-		# plate height budget (round 21). The floor is only a floor: _refresh_bars PINS every
-		# plate to a fixed 606 px measured from the BAND, never from this plate's content,
-		# so the row height never feeds back through the labels. Rows now: art 96 + name 26
-		# + stats 46 + hp track 18 + hp text 20 + condition 20 + picks 20 = 246 floors, six
-		# 8 px separations = 48, plate margins 12 + 12 = 24 -> 318; the floor below is 426
-		# so an empty slot cannot collapse the row.
-		# HEIGHT FACTS settled by the round-20 hand-play frame (1920x1080 viewport, the tscn
-		# insets on disk): (1) the LAYOUT honoured the flow - the popup + rest rows sat where
-		# the floor maths says (the rest row's top measured ~662 px against ~554 predicted
-		# from the old 406 floor + THE COMPANY row + popup + separations), so the container
-		# maths trusted the plate FLOOR, not the taller paint; (2) the PAINT did not - the
-		# stats Label drew ~25 wrapped rows and the picks rail several more, so the ink ran
-		# past the plate rim and the frame's foot over the live view. A Label reports its min
-		# size but draws EVERY wrapped line it is given, so tall text must be capped AT THE
-		# SOURCE: the stats block joins to one paragraph (populate, round 21) and the picks
-		# rail caps its lines, putting the worst-case ink near ~420 px inside the 606 px pin
-		# - the plate can never reach the pin's foot, let alone climb the popup + rest rows.
-		card.custom_minimum_size = Vector2(_cell_w, 426.0)
+		# ROUND 22 (user: "Can you get the dimensions of the frame from the pause screen
+		# and apply them to the character cards for the camp?"): the plate IS the pause
+		# card's rows - PauseMenu.gd's _paint_one big-row geometry verbatim with the target
+		# logic removed. One row of members is always true here (the grid carries five slots
+		# and the pause's own big = rows == 1 pass is the camp's pass ALWAYS), so: art 150,
+		# stats band 46 at 0.8 scale, and _refresh_bars pins the plate at the pause's 620
+		# clamped to the measured band (262 px content floor: art 150 + name 26 + stats 46
+		# + two 8 px separations + margins), so the row height never feeds back through the
+		# labels and the plate can never climb over the ask + rest rows.
+		# ROUND 22 rail cut (user: the bar + hp text + READY + "no picks yet" rails at the
+		# plate bottoms "shouldn't be there"): the plate carries NO hp track, hp text,
+		# condition or picks row - the pause shows upgrades on the HOVER pop-up instead, and
+		# the picks ink never lives on the plate again, so round 21's line cap and space-joined
+		# stats paragraph are gone: the stats block keeps the pause's line-per-row shape,
+		# which is what "the text appears to be all on one line" was - the join, not the wrap.
+		# The pause's own stats block is what its 620 px plate holds, so no ink can run past
+		# a plate the pause itself would hold.
+		card.custom_minimum_size = Vector2(_cell_w, _plate_h)
 		card.add_theme_stylebox_override("panel", _stylebox_card())
 		var body: VBoxContainer = VBoxContainer.new()
 		body.name = "Body"
@@ -227,9 +318,10 @@ func _make_card() -> Panel:
 		# a tall sprite cannot push the rows below it out of the plate (the never-climb law).
 		var art_tr: TextureRect = TextureRect.new()
 		art_tr.name = "Art"
-		art_tr.custom_minimum_size = Vector2(96.0, 96.0)
-		# compact mini: the camp plate is ~300 px wide (the _refresh_bars clamp), the pause card's big 150 px
-		# mini is for its wide strip; the pause card's compact pass uses the same 96 px box
+		art_tr.custom_minimum_size = Vector2(150.0, 150.0)
+		# ROUND 22: the pause sizes art by its big pass (rows == 1, 150 px) vs a compact
+		# pass (96 px) for multi-row strips; the camp grid is always ONE row, so the pause's
+		# big pass is ALWAYS the camp's pass and the mini box is the pause's 150 px.
 		art_tr.size_flags_horizontal = 4 # CENTER_CONTAINER: the mini sits centred in the column
 		art_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -252,7 +344,11 @@ func _make_card() -> Panel:
 		# single home, the pause card (PauseMenu.gd -> Game.cs' _OnPauseTarget).
 		# a slot only learns its roster idx at populate time, so it holds -1 (answers nobody)
 		# until Game.cs says who lives here
+		# upgrade_texts parallels _cards/col_idx: the hover rail reads it by SLOT,
+		# and populate feeds it from the pause's upgrade_block (Round 22 law: the camp
+		# follows the pause's upgrades, shown on hover, never painted on the plate).
 		col_idx.append(-1)
+		upgrade_texts.append("")
 		# ---------- in-run STATS: the pause card's live block ----------
 		# one Label holding newline-joined rows in the pause card's exact _stat_line format, because
 		# the user wants the campfire to read the same numbers the pause shows. 4.7 autowrap
@@ -271,53 +367,12 @@ func _make_card() -> Panel:
 		stats_l.scale = Vector2(0.8, 0.8)
 		stats_l.visible = false
 		body.add_child(stats_l)
-		# ---------- hp: the track is a plate, the fill rides it by anchors ----------
-		# the old bar measured its own Control before layout, which drew an inverted
-		# fill on the first human frame; anchors mean a 0-1 fraction of the track, so
-		# nothing here needs a measured pixel width.
-		var bar_wrap: PanelContainer = PanelContainer.new()
-		bar_wrap.name = "BarWrap"
-		bar_wrap.custom_minimum_size = Vector2(pad, 18.0)
-		bar_wrap.size_flags_horizontal = 3
-		bar_wrap.add_theme_stylebox_override("panel", _sb_hp_track())
-		body.add_child(bar_wrap)
-		var fill: ColorRect = ColorRect.new()
-		fill.name = "Fill"
-		fill.anchor_left = 0.0
-		fill.anchor_top = 0.0
-		fill.anchor_right = 0.0
-		fill.anchor_bottom = 1.0
-		fill.color = GOLD
-		bar_wrap.add_child(fill)
-		var hp_l: Label = Label.new()
-		hp_l.name = "HPText"
-		hp_l.custom_minimum_size = Vector2(pad, 20.0)
-		hp_l.size_flags_horizontal = 3
-		hp_l.add_theme_color_override("font_color", PAPER)
-		body.add_child(hp_l)
-		# ---------- condition ----------
-		var state_l: Label = Label.new()
-		state_l.name = "State"
-		state_l.custom_minimum_size = Vector2(pad, 20.0)
-		state_l.size_flags_horizontal = 3
-		state_l.autowrap_mode = 2
-		state_l.add_theme_color_override("font_color", BLOOD)
-		state_l.scale = Vector2(0.85, 0.85)
-		body.add_child(state_l)
-		# ---------- picks ----------
-		var picks_l: Label = Label.new()
-		picks_l.name = "Picks"
-		picks_l.custom_minimum_size = Vector2(pad, 20.0)
-		picks_l.size_flags_horizontal = 3
-		# round 21: Game.cs sends the picks as ONE long train ("Spear of Masses +25% XP ..."),
-		# and an uncapped autowrap drew every wrapped line it could make - the ink ran past
-		# the plate rim and past the frame's foot over the live view. Capping the rail keeps
-		# its paint inside its own min, so the plate can never climb the popup + rest rows.
-		picks_l.autowrap_mode = 2 # enum slot: AUTOWRAP_WORD_SMART (4.7 rejects the bare name)
-		picks_l.max_lines_visible = 3 # ROUND 21: the ink cap, see the note above
-		picks_l.add_theme_color_override("font_color", AMBER)
-		picks_l.scale = Vector2(0.85, 0.85)
-		body.add_child(picks_l)
+		# ---------- ROUND 22 rail cut: the plate is the pause plate, VERBATIM ----------
+		# (user: "get the dimensions of the frame from the pause screen and apply them to
+		# the character cards"; the bar + "80/80 hp" + READY + picks rails at the plate
+		# bottoms "shouldn't be there"). The pause's column carries ONLY name, art, stats
+		# - the hp track, hp text, condition and picks rows are gone, and upgrades ride
+		# the hover pop-up the pause paints instead.
 		return card
 func _stylebox_card() -> StyleBoxFlat:
 	# ROUND 19: the pause card's column plate (PauseMenu.gd _sb_column) is what the
@@ -342,22 +397,6 @@ func _stylebox_card() -> StyleBoxFlat:
 		sb.content_margin_bottom = 12.0
 		return sb
 
-func _sb_hp_track() -> StyleBoxFlat:
-	# the hp bar's track: the plate the anchor-scaled fill rides. The box language was
-	# copied from the pause card's mode chips; ROUND 21 removed the camp's chips, so
-	# this track is now the plate keeping that material on its own.
-		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.bg_color = Color(0.20, 0.18, 0.15, 0.9)
-		sb.border_width_left = 1
-		sb.border_width_top = 1
-		sb.border_width_right = 1
-		sb.border_width_bottom = 1
-		sb.border_color = Color(0.52, 0.44, 0.33, 1)
-		sb.corner_radius_top_left = 4
-		sb.corner_radius_top_right = 4
-		sb.corner_radius_bottom_right = 4
-		sb.corner_radius_bottom_left = 4
-		return sb
 func _stylebox_button(bg: Color, border: Color) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = bg
@@ -391,30 +430,7 @@ func _populate_card(card: Panel, data: Dictionary) -> void:
 	# the new anatomy (the old Row/HBox one is gone).
 		var body: VBoxContainer = card.get_node("Body") as VBoxContainer
 		var name_l: Label = body.get_node("Name") as Label
-		var bar_wrap: PanelContainer = body.get_node("BarWrap") as PanelContainer
-		var fill: ColorRect = bar_wrap.get_node("Fill") as ColorRect
-		var hp_l: Label = body.get_node("HPText") as Label
-		var state_l: Label = body.get_node("State") as Label
-		var picks_l: Label = body.get_node("Picks") as Label
-		var hp: float = float(data.get("hp", 0))
-		var max_hp: float = float(data.get("max_hp", 0))
-		var pct: float = 0.0
-		if max_hp > 0:
-			pct = clamp(hp / max_hp, 0.0, 1.0)
-		# the fill rides the track by anchors: anchor_right is a 0-1 fraction of it, and
-		# the 0.03 floor is what keeps a DOWN body from reading as a hairline
-		fill.anchor_right = clamp(0.03 + 0.97 * pct, 0.0, 1.0)
 		var state: String = str(data.get("state", "up"))
-		if state != "up":
-			fill.color = GREY
-		elif bool(data.get("leader", false)):
-			fill.color = GOLD
-		else:
-			fill.color = Color(0.62, 0.52, 0.38, 1)
-		if max_hp > 0:
-			hp_l.text = "%d / %d hp" % [int(hp), int(max_hp)]
-		else:
-			hp_l.text = "- / - hp"
 		name_l.text = str(data.get("name", "Member"))
 		# ---------- round 20: the pause card's plate rows, re-applied on EVERY refresh ----------
 		# (the round-19 law: Game.cs re-Sends party_data every frame the camp is up, so every
@@ -427,6 +443,13 @@ func _populate_card(card: Panel, data: Dictionary) -> void:
 			# press can speak that claim any more, but the seat valve still reads col_idx to
 			# prove the plate slot -> roster binding Game.cs sent, so the rail stays honest.
 			col_idx[ci] = int(data.get("idx", -1))
+			# ROUND 22 (user: "Camp should follow the same logic for upgrades as the pause
+			# menu and show them on hover"): the pause reads Game.cs' upgrade_block key for
+			# its tooltip; the camp reads the SAME key into its own upgrade_texts rail. The
+			# fallback rebuilds the pause's condensed block from the raw picks train so a
+			# row that ships no block still answers honestly ("no picks yet" default).
+			upgrade_texts[ci] = str(data.get("upgrade_block", ""))
+			upgrade_texts[ci] = upgrade_texts[ci] if upgrade_texts[ci] != "" else _upgrade_block(str(data.get("picks", "no picks yet")))
 		var art_tr: TextureRect = body.get_node("Art") as TextureRect
 		# NO png = skip (the pause card's art rail): a kit without a mini still shows its column.
 		# load() on a res:// path is cached, so re-pointing the node each frame is free - that is
@@ -446,14 +469,13 @@ func _populate_card(card: Panel, data: Dictionary) -> void:
 		var stats_l: Label = body.get_node("InRunStats") as Label
 		# stats visible rides the data: a row that carries no stat keys has nothing to
 		# vouch for, so the block stays hidden instead of printing defaults (round 19 law)
-		# ROUND 21 (user hand-play: the plates read squashed because the ink ran past the
-		# frame's foot): the pause card's numbers JOIN WITH SPACES, so the block reads as
-		# one paragraph that wraps inside the plate's own width. The pause card keeps its
-		# line-per-row shape because its columns are wide and pinned; the camp's plates
-		# are ~300 px wide and cannot hold ~25 short rows without running past everything
-		# below them.
+		# ROUND 22 (user: "the text appears to be all on one line"): that complaint WAS
+		# the round-21 space join. The plate is now the pause's own, so the block keeps the
+		# pause's line-per-row shape VERBATIM - _stat_line's newlines stand, exactly as the
+		# pause's stats row draws them. The upgrades (the old second source of ink) live on
+		# the hover pop-up, so the plate carries ONLY this block and nothing else.
 		if data.has("dmg") or data.has("spd") or data.has("xp"):
-			stats_l.text = _stat_line(data).replace("\n", " ")
+			stats_l.text = _stat_line(data) # ROUND 22: NO join - the pause keeps \n rows
 			stats_l.visible = true
 		else:
 			# newline-first law (the pause card's round-19 stat fix): a hidden row carries
@@ -464,26 +486,6 @@ func _populate_card(card: Panel, data: Dictionary) -> void:
 			# min here and stays hidden - no ghost row ever prints
 			stats_l.text = "\n"
 			stats_l.visible = false
-		picks_l.text = str(data.get("picks", "no picks yet"))
-		match state:
-			"up":
-				state_l.text = "READY"
-				state_l.add_theme_color_override("font_color", SAGE)
-			"down":
-				state_l.text = "DOWN - death saving"
-				state_l.add_theme_color_override("font_color", BLOOD)
-			"stable":
-				state_l.text = "STABLE - no more rolls"
-				state_l.add_theme_color_override("font_color", AMBER)
-			"out":
-				state_l.text = "OUT - back at campfire"
-				state_l.add_theme_color_override("font_color", GREY)
-			"away":
-				state_l.text = "not recruited yet"
-				state_l.add_theme_color_override("font_color", GREY)
-			_:
-				state_l.text = "-"
-				state_l.add_theme_color_override("font_color", GREY)
 		# 2026-10-24: away (never recruited) reads dimmer than an out-at-camp body
 		if state == "out":
 			card.modulate = Color(1, 1, 1, 0.55)
@@ -494,10 +496,6 @@ func _populate_card(card: Panel, data: Dictionary) -> void:
 func _populate_empty(card: Panel) -> void:
 	var body: VBoxContainer = card.get_node("Body") as VBoxContainer
 	(body.get_node("Name") as Label).text = "-"
-	(body.get_node("HPText") as Label).text = "- / - hp"
-	(body.get_node("State") as Label).text = "-"
-	(body.get_node("Picks") as Label).text = ""
-	(body.get_node("BarWrap/Fill") as ColorRect).anchor_right = 0.0
 	# ROUND 21: the plate carries no LEADER tag and no class-weapon row any more, so the
 	# honest-paint rail here only has to forget the mini and the stats block below.
 	# the slot is hidden anyway (visibility is re-derived from party_data), but keep
@@ -539,6 +537,11 @@ func _ask_text() -> String:
 func _popup_fade(a: float) -> void:
 	popup.modulate = Color(1, 1, 1, a)
 	popup.mouse_filter = 2 # enum slot: MOUSE_FILTER_IGNORE (4.7 rejects the bare name)
+	# ROUND 22: the Confirm button rides the ask's fade. Alpha 0 does NOT stop a Control
+	# from taking clicks (round-19 law), so the fade pins the button too: IGNORE while
+	# the ask is away; PASS while it is up, so the click router reads the hit but the
+	# button never swallows a click aimed at the rest cards under the ask.
+	confirm_btn.mouse_filter = 2 if a <= 0.0 else 1 # enum slots: MOUSE_FILTER_IGNORE / MOUSE_FILTER_PASS
 	_popup_on = a > 0.0
 func _popup_reset() -> void:
 	_popup_fade(0.0)
@@ -554,14 +557,13 @@ func _commit() -> void:
 	rest_chosen.emit("short" if _selection == 0 else "long")
 	hide()
 func _pick_rest(idx: int) -> void:
-	# the choice happens on mouse-DOWN, never on Button.pressed (release): deciding
-	# on release lets ONE click arm the ask and read as the click that answers it,
-	# so the question appeared and answered in the same motion (human-test round 5,
-	# "the rest cards felt dead"). A second click on the SAME card while the ask is
-	# up is the answer; a click on the other card restates the choice and re-arms it.
-	if _popup_on and idx == _selection:
-		_commit()
-		return
+	# ROUND 22 (user: add 'Confirm' below the question and "use that as the confirmation
+	# for which rest to take instead of clicking the desired rest twice"): clicking a
+	# rest card RESTATES the standing choice and re-arms the ask; the ANSWER is the
+	# Confirm button on the ask (or ENTER on the keyboard). The round-5 law is kept
+	# whole: the choice happens on mouse-DOWN, never on Button.pressed (release),
+	# because deciding on release let one click arm the ask and read as its own
+	# answer (human-test round 5, "the rest cards felt dead").
 	_select(idx)
 	_popup_ask()
 func _on_rest_pressed() -> void:
@@ -581,6 +583,12 @@ func _process(_delta: float) -> void:
 		# timeout honest for a camp opened a second time after a cancel
 		_open_t = -1.0
 		return
+	# ROUND 22 (user: "Camp should follow the same logic for upgrades as the pause menu
+	# and show them on hover"): the pause re-scans the hover every _process frame with
+	# the raw mouse point (no event needed); this card is PROCESS_MODE_ALWAYS so the
+	# rail keeps ticking even under the camp's tree pause - same call-site shape as
+	# PauseMenu.gd's _process.
+	_hover_update()
 	if pilot_timeout <= 0.0:
 		return
 	if _open_t < 0.0:
@@ -629,8 +637,17 @@ func _input(event: InputEvent) -> void:
 				_pick_rest(0)
 			elif _was_click_on(btn_long, event):
 				_pick_rest(1)
-		# releases need no routing, and there is nothing else to click now that the
-		# COMMIT button is gone
+			# the ROUND 22 Confirm gate (user: "use that as the confirmation for which
+			# rest to take instead of clicking the desired rest twice"): a click on the
+			# ask's own Confirm button commits the standing choice; the ask being up is
+			# the gate, and _popup_fade pins the button non-pickable while the ask is
+			# away, so this click can never land on an invisible button.
+			elif _was_click_on(confirm_btn, event):
+				# the ask being up is the gate (_popup_on keeps step with _popup_fade)
+				if _popup_on:
+					_commit()
+		# releases need no routing: rest cards decide on mouse-DOWN and the Confirm
+		# button was matched above on the same press
 		return
 	if not event.is_pressed():
 		return
@@ -727,3 +744,118 @@ func _pct_plain(p: float) -> String:
 	# copied from PauseMenu.gd: ABSOLUTE probabilities (crit chance, evasion, multistrike)
 	# print plain N% - a +N% would read as an increase nobody took. 0.05 -> 5%
 	return _fmt_num(round(p * 100.0), 0) + "%"
+
+
+# --- round 22 helpers (append-only tail): the pause's upgrade block + hover pop-up,
+# ported so the camp shows upgrades EXACTLY the way the pause menu does (user:
+# "Camp should follow the same logic for upgrades as the pause menu and show them
+# on hover") ---
+func _upgrade_block(picks: String) -> String:
+	# copied verbatim from PauseMenu.gd: Game.cs sends picks as "a, b, c"; the mockup
+	# reads one upgrade per row. A long pick list (a level-20 veteran) would spill past
+	# the panel, so the block prints the head and says how many more there are - the
+	# count never lies (the pop-up is tall, not a plate rail, so the pause's 9-row cap
+	# is the camp's cap too)
+	if picks == "" or picks == "no picks yet":
+		return "no picks yet"
+	var parts: Array = picks.split(", ")
+	var keep: int = parts.size()
+	if keep > 9:
+		keep = 9
+	var out: String = ""
+	for i in range(keep):
+		if i > 0:
+			out += "\n"
+		out += parts[i]
+	if parts.size() > keep:
+		if out != "":
+			out += "\n"
+		out += "+" + str(parts.size() - keep) + " more"
+	return out
+
+func _wrap_words(txt: String, per_line: int) -> String:
+	# copied verbatim from PauseMenu.gd: pre-wrap at word boundaries so the tooltip
+	# height is countable - 4.x autowrap alone does not constrain height (Campfire
+	# modal law); per_line is conservative, a real wrapped line never exceeds it;
+	# long words stay whole and autowrap is the belt for those
+	if per_line < 6:
+		return txt
+	var out := ""
+	var cur := ""
+	for para: String in txt.split("\n"):
+		# flush the previous paragraph's last line
+		if cur != "":
+			out += cur + "\n"
+			cur = ""
+		for wd: String in para.split(" "):
+			if wd == "":
+				# collapse doubled spaces
+				continue
+			# word budget: cur plus space plus word must fit the line; a long word on
+			# an empty line stays whole, otherwise flush and start fresh
+			if cur == "" or cur.length() + 1 + wd.length() <= per_line:
+				cur = wd if cur == "" else cur + " " + wd
+			else:
+				out += cur + "\n"
+				cur = wd
+	if cur != "":
+		out += cur
+	return out
+
+func _est_chars(w: float) -> int:
+	# copied verbatim from PauseMenu.gd: conservative chars per line - assume wide
+	# glyphs so lines wrap earlier than they really do; the Label renders at 0.8 scale
+	# and 8.0 px per char at native size stays under real capacity
+	return max(8, int(w * 0.8 / 8.0))
+
+func _was_hover_on(c: Control, ev: Vector2) -> bool:
+	# copied from PauseMenu.gd: the hover twin of _was_click_on - 4.7 keeps dropping
+	# hit-test helpers, so THREE spaces must agree before a cursor counts on a node:
+	# the global rect vs the global mouse, the global rect vs the raw point, then the
+	# node's own local rect vs its local mouse. Same geometry, no InputEvent; the
+	# local check is what follows the GridContainer's own transform, so the centred
+	# camp grid still names the right plate at any window width.
+	var gr: Rect2 = c.get_global_rect()
+	if gr.has_point(c.get_global_mouse_position()):
+		return true
+	if gr.has_point(ev):
+		return true
+	if c.size.x > 1.0 and c.size.y > 1.0:
+		# the plate is inside the GridContainer's transform, so its LOCAL mouse is
+		# the only reading that follows the container's own position
+		var lr: Rect2 = Rect2(Vector2(0.0, 0.0), c.size)
+		if lr.has_point(c.get_local_mouse_position()):
+			return true
+	return false
+
+func _hover_update() -> void:
+	# ported from PauseMenu.gd _hover_update: raw mouse point, no event; plates may
+	# have moved, rescan every frame. The camp's columns are its five plates, and a
+	# HIDDEN plate (an away slot) never answers a hover - no pop-up over nothing.
+	tooltip.visible = false
+	var idx: int = -1
+	for i: int in range(_cards.size()):
+		if _cards[i] == null or not _cards[i].visible:
+			# the pause's null guard (the rails fill only once _build has run); the
+			# camp adds the hidden-plate skip on top
+			continue
+		if _was_hover_on(_cards[i], grid.get_global_mouse_position()):
+			# first hit wins, same scan order as the pause
+			idx = i
+			break
+	# the pause's out-of-range guard plus the camp's honest-pop-up guard: an empty
+	# upgrade rail has nothing to show, so no blank pop-up ever paints (it is
+	# already hidden above; returning keeps it that way)
+	if idx == -1 or idx >= upgrade_texts.size() or upgrade_texts[idx] == "":
+		return
+	tooltip_lbl.text = _wrap_words(upgrade_texts[idx], _est_chars(_cell_w))
+	tooltip.visible = true
+	# explicit sizing: PanelContainer min-size caching is unreliable in 4.7 (pause law)
+	var lines: int = tooltip_lbl.text.count("\n") + 1
+	tooltip.size = Vector2(_cell_w, lines * 16.0 + 40.0)
+	var cpos: Vector2 = _cards[idx].get_global_position() + _cards[idx].size * 0.5
+	# the pause pins its strip at its own _grid_top; the camp grid flows inside the
+	# VBox chain, so its laid-out global position IS the top the pop-up sits above
+	var gtop: float = grid.get_global_position().y
+	tooltip.position = Vector2(cpos.x - tooltip.size.x * 0.5, max(0.0, gtop - tooltip.size.y))
+	tooltip.position.x = clampf(tooltip.position.x, 8.0, grid.get_viewport_rect().size.x - tooltip.size.x - 8.0)
