@@ -54,10 +54,10 @@ anchor_left = 0.0
 anchor_top = 0.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-margin_left = 160.0
-margin_top = 124.0
-margin_right = -160.0
-margin_bottom = -118.0
+margin_left = 96.0
+margin_top = 16.0
+margin_right = -96.0
+margin_bottom = -6.0
 
 [node name="Contents" type="VBoxContainer" parent="Frame"]
 anchor_left = 0.0
@@ -65,10 +65,10 @@ anchor_top = 0.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_passable = false
-margin_left = 24.0
-margin_top = 24.0
-margin_right = -24.0
-margin_bottom = -24.0
+margin_left = 12.0
+margin_top = 6.0
+margin_right = -12.0
+margin_bottom = -6.0
 theme_override_constants = {"v_separation": 8}
 
 [node name="RosterBar" type="HBoxContainer" parent="Frame/Contents"]

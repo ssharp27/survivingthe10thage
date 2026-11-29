@@ -6883,7 +6883,7 @@ private void UpdateSpirits(float delta)
 		"Leader Bonus: Gekkota Training - All allies gain +10% evasion, +10% movement speed and +10% attack speed.",
 		"Leader Bonus: Call of the Grave - Enemies slain while Hapi leads have a 5% chance to rise as undead halves (half stats) that taunt nearby enemies.",
 		"Leader Bonus: Spiritmane Pride - All allies gain +10% Movement Speed and +10% Evasion and take 10% less damage while Athios leads.",
-		"Leader Bonus: Upgrades! - Every defeated enemy has a 5% chance to drop a part that boosts a random stat for ALL characters (and Martha): 5% Damage, 5% Attack Speed, 5% Radius, +1 Armour or +5 HP, +5% Crit Chance, +5% Evasion or +5% Move Speed (eight kinds)." };
+		"Leader Bonus: Upgrades! - Every defeated enemy has a 5% chance to drop a part that boosts a random stat for ALL characters (and Martha): +5 HP, +5% Damage, +5% Attack Speed, +5% Move Speed, +5% Area, +5% Collection Range or +5% XP (seven kinds)." };
 	static readonly string[] SEL_ULT = {
 		"Ultimate: Giant's Might (R) - Doubles Baldrun's size and reach and grants +50% Damage and Attack Speed for 10s.",
 		"Ultimate: Bardic Inspiration (R) - All allies gain +25% Damage and Attack Speed for 10s",
@@ -8050,6 +8050,11 @@ private void UpdateSpirits(float delta)
 			// the instantiated scene root IS the "Campfire" node the signals live on
 			_campfire.Connect("rest_chosen", new Callable(this, "_OnCampfireChosen"));
 			_campfire.Connect("cancelled", new Callable(this, "_OnCampfireCancelled"));
+			// ROUND 20: the plate now carries the pause card's five target-logic chips, so the
+			// campfire speaks the pause card's signal too - SAME _OnPauseTarget handler, one
+			// route for target logic, no second copy of the picker to drift (the user's mockup
+			// makes the camp roster the pause render; Copy-paused behaviour is the ask).
+			_campfire.Connect("target_changed", new Callable(this, "_OnPauseTarget"));
 		}
 		else
 			_campfire.Set("party_data", CampfireCards()); // re-offer after a cancel
@@ -8483,9 +8488,22 @@ private void UpdateSpirits(float delta)
 		return rows;
 	}
 
+	// ROUND 20 (user mockup 2026-11-29: the campfire roster IS the pause screen's render - the
+	// user said "copy the majority of it from the pause menu code, and keep the code for the
+	// rest buttons"): the plate now paints the mini, the five target-logic chips and the live
+	// IN-RUN STATS block, so the rails CampCard sends match PauseCard's - COPIED here, not
+	// rederived, so the two cards cannot disagree about a number. idx is the ROSTER key:
+	// column slots shift when a body joins or leaves mid-run, so a chip press must speak its
+	// own body's idx, never the plate slot. target_mode is the live mode so an idle plate
+	// names the logic in play exactly like the pause card does. Stats for an away body are
+	// still honest: the camp hides that plate entirely (the round-19 hidden-away law).
 	private Godot.Collections.Dictionary CampCard(PartyMember m)
 	{
 		Godot.Collections.Dictionary card = new();
+		// the round-19 rails first: the camp's own furniture (name/class/state/picks rails)
+		// rides unchanged, so the rest flow and the hp bar still read the same keys
+		// (the round-19 law: Game.cs re-Sends party_data every frame the camp is up, so every
+		// visual override must be re-applied per refresh, not only on a state change)
 		card["name"] = m.displayName;
 		card["klass"] = m.class_ == "" ? m.weaponName : m.class_;
 		card["weapon"] = m.weaponName;
@@ -8494,6 +8512,33 @@ private void UpdateSpirits(float delta)
 		card["state"] = !m.joined ? "away" : (m.eliminated ? "out" : (m.stable ? "stable" : (m.downed ? "down" : "up")));
 		card["leader"] = m.isLeader;
 		card["picks"] = m.pickHistory == "" ? "no picks yet" : m.pickHistory;
+		// the chips speak the ROSTER idx (see the law above the signal in Campfire.gd)
+		card["idx"] = m.memberIndex;
+		// the live target logic this plate highlights, same value the pause card feeds its chips
+		// (PauseCard.cs:8549 idiom)
+		card["target_mode"] = m.targetMode;
+		// live in-run stats: the SAME rails PauseCard.cs feeds (mirrors of the getters the
+		// combat rails consume - the full feeding notes live above PauseCard's stat block at
+		// :8550; copying, not rederiving, keeps the camp and the pause honest to the same
+		// number). PauseMenu.gd's stat rules print multipliers as +N%, probabilities plain
+		// N%, and armour only when non-zero - the camp's _stat_line copy follows suit
+		// (the user's full pause row list, in their exact order).
+		card["dmg"] = m.EffDamage();
+		card["spd"] = m.AtkSpdMul();
+		card["move"] = m.EffMove();
+		card["rng"] = m.EffRange();
+		card["arm"] = m.stat[StatTags.ARMOUR] + (m.oakT > 0.0 ? 5.0 : 0.0) + LeaderArmourFlat();
+		card["area"] = m.stat[StatTags.AREA] * LeaderAreaMul();
+		card["crit"] = m.stat[StatTags.CRIT_CHANCE] + (m.elixPrecT > 0.0 ? 0.10 : 0.0) + (WashUp() ? 0.05 : 0.0) + (m.assT > 0.0 ? 0.15 : 0.0);
+		card["critd"] = m.stat[StatTags.CRIT_DAMAGE];
+		card["multi"] = m.multiChance + (m.assT > 0.0 ? 0.25 : 0.0);
+		card["eva"] = m.stat[StatTags.EVASION] * LeaderEvaMul();
+		card["xp"] = (1.0 + m.stat[StatTags.XP_PCT]) * LeaderXpMul();
+		card["collect"] = m.stat[StatTags.COLLECTION_RANGE] * LeaderCollectMul();
+		// the plate's mini: same art law as the pause card (:8586-:8588) - the path is
+		// res://art/characters/<lowercased name>.png (2026-11-08 art reorg), and Campfire.gd
+		// hides the slot when the load misses so a kit without a mini still shows its column
+		card["art"] = "res://art/characters/" + m.displayName.ToLower() + ".png";
 		return card;
 	}
 

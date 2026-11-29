@@ -1172,3 +1172,82 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   with HP bars, no chips/header/hint text remains, and ENTER commits / ESC steps back.
 - NEXT VALVE: PD248 (fresh seat id, fresh mirror re-feed required again - sync Campfire.gd +
   Campfire.tscn MANUALLY into the mirror).
+
+## ROUND-20 LEDGER (2026-11-29)
+- USER MOCKUP ROUND ON THE CAMP SCREEN (the round-19 night saved everything, this lap opens the
+  mockup): the round-19 plates read like the pause screen but sat LOW in the frame. The mockup
+  locked the target: the camp roster IS the pause screen's render - five FULL pause plates (name
+  header, painted art, class line, target-logic chips, full stat block) pinned near the top
+  (~top 70% of the frame) - with the confirmation popup + two wide rest cards appended below in
+  the same pause-plate styling. User law kept verbatim: "copy the majority of it from the pause
+  menu code, and keep the code for the rest buttons".
+- HEW'S "Upgrades!" LEADER TEXT FIXED TO THE LIVE POOL (the lap's companion fix): SEL_BONUS index
+  12 (Game.cs :6886) now reads +5 HP, +5% Damage, +5% Attack Speed, +5% Move Speed, +5% Area,
+  +5% Collection Range or +5% XP (seven kinds). The old copy listed armour/crit/evasion - kinds
+  the live cog pool stopped rolling - so the card lied about what a part could do.
+- THE PLATE CARRIES THE PAUSE CARD'S RAILS: Game.cs CampCard() was extended with the pause
+  card's rails copied from PauseCard() - idx (= memberIndex, the roster key), target_mode (the
+  live toggle) and the 12 FLAT stat rails (hp, max_hp, dmg, spd, rng, area, crit, critd, multi,
+  eva, arm, move, xp, collect) plus art = res://art/characters/<lowercased name>.png. The camp
+  keeps its OWN rails on top: HP bar/HP text/condition/picks and the rest cards.
+- ONE ROUTE FOR TARGET LOGIC, NO SECOND PICKER: Campfire.gd declares signal target_changed
+  (member_index: int, mode: int) (:12) and Game.cs ShowCampfire connects it to the SAME
+  _OnPauseTarget handler PauseMenu uses (connect at :8057, handler at :8811). The chips claim
+  their ROSTER idx at populate time (col_idx[ci] = int(data.get("idx", -1)) at :478 via
+  _cards.find(card)), NEVER the column slot - slots shift when a body joins or leaves mid-run -
+  and an unclaimed slot (-1) answers no press.
+- PLATE ANATOMY CLONED FROM PauseMenu.gd _paint_one in the camp's order: Art TextureRect 96 px
+  EXPAND_IGNORE_SIZE + STRETCH_KEEP_ASPECT_CENTERED (a tall sprite cannot climb), name, LEADER
+  tag, LogicTag class+weapon, five full-width 20 px target chips added DIRECTLY to the plate's
+  VBox Body (a PanelContainer lays its direct children in a ROW - the stack needs the body),
+  pad = _cell_w - 28.0, rows size_flags_horizontal = 3, then the camp's own rails: InRunStats
+  Label holding the pause's _stat_line copy verbatim (:711 - HP "hp/max_hp", multiplier +N%,
+  crit/eva/multi plain N%, range/move _fmt_num(v, 1), armour only when non-zero, newline-first
+  with autowrap numeric 2), HP bar, HP text, condition, picks.
+- GEOMETRY SETTLED FROM ON-DISK CONSTANTS (no measured readout claimed): tscn insets Frame
+  96/16/-96/-6 + Contents 12/6/-12/-6 give a 1046 px band (viewport 1080). The four flow rows
+  need roster bar 26 + plate ~690 (the stats Label's ~13 wrapped rows govern; the 406 code
+  floor at :216 only keeps an empty slot from collapsing the row) + popup 110 + rest cards 170
+  + three 8 px v_separations = ~1020, ~26 px slack. Widths settle on their own: the _refresh_bars
+  clamp caps a plate at 300 px, five + four 18 px gaps = 1572 inside the 1704 px Contents band.
+- CAMPFIRE.TSCN RETUNE (the geometry rail): Frame margins 96/16/-96/-6, Contents 12/6/-12/-6,
+  popup stays 880x110, rest buttons custom_minimum_size Vector2(0.0, 170.0); file 202 CRLF
+  lines / 6345 bytes. HUD overlap top-left is accepted (the plates are the render, the user
+  said the HUD may overlap).
+- INTEGRATION.md: the camp signals section gained the target_changed row (roster idx payload,
+  SAME _OnPauseTarget handler) and the PauseMenu section notes the campfire plates emit through
+  the SAME signal - layer law camp = 2 / summary = 3 / pause = 4 unchanged.
+- GD PROOF (parse tier): _probe_gdparse_r19.gd on the mirror loads Campfire.gd (43773 B) ->
+  rc 0, "parsed OK", stderr 0 B.
+- SEAT VALVE GREEN: gateSEATPD.py PD248b MIRROR=copyPD_qa3 M1_DEV_SKIP=camp WALL=300 -> rc=1
+  timedOut=True (wall kill, expected), out 78060 B err 0 B. Out carries the camp pair (tree
+  armed / run clock held +0 at 180.3), the SHORT gift card, "SHORT rest: +25% max HP heal,
+  one free upgrade rank, horde scaling x1.2" and the camp vacuum, and ZERO error lines; the
+  later TPK is a sim outcome, not a hand-play negative.
+- MIRROR RE-FEED: copyPD_qa19.py (Game.cs 486335 B from the WORKTREE, PauseMenu.gd 34323 B,
+  Campfire.gd 43440 B pre-comment, Campfire.tscn 6345 B, 54 art/fx, dll 1240064 B sha1
+  9c09da84, pdb 614284 B sha1 e405a5e9, 4 dll/pdb copies refreshed STALE-FIXED) then gdproof_r20b.py
+  re-synced Campfire.gd 43773 B byte-equal (comment tier only) before the seat.
+- ROUND-18 CARD COPY KEPT VERBATIM: ShortBody Heals all party members by 25% / Grants 1 level up
+  / Increases horde spawns by 20%, LongBody Heals all party members to full HP / Increases horde
+  spawns by 20%, asks "Are you sure you want to short/long rest?".
+- LAWS RE-AFFIRMED: hand-play negatives are bugs to fix; no PNG assets ever; never claim measured
+  playtest windows (seed knobs dead); no invented measured evidence in comments (symptom +
+  reasoning only); nothing freezes in-game except explicit UI pauses (the camp's pause armed,
+  the sim TPK is an outcome). Camp laws intact: PROCESS_MODE_ALWAYS _process freeze rail,
+  GetTree().Paused arm/clear, nested Wash Hide, popup fade mouse_filter = 2 with hide() never
+  touching the reserved slot, ENTER-only commit with the _enter_down echo guard, SPACE = leader
+  dash never answers, mouse-DOWN _pick_rest rail, hidden-away law (visible = state != "away").
+- 4.7 REJECTS RESPECTED (the dialect pair kept apart): GD writes mouse_filter = 2 # MOUSE_FILTER
+  IGNORE, numeric autowrap 2, margin_* never; the tscn keeps its own spelling mouse_passable =
+  false, margin_*, align = 1 / valign = 1, autowrap = true.
+- BUILD: exit 0 with EXACTLY the 5 baseline warns (3x CS0618 godot_mcp docks, CS0414 SEL_RING_PAD,
+  CS0414 CRESCENT_FLOOR). Game.cs changed this lap (Hew SEL_BONUS text, CampCard rails,
+  ShowCampfire target_changed connect).
+- HAND-PLAY OWED (camp screen, fresh run): the five plates read like the pause screen (art,
+  class line, chips, full stat block) and sit pinned near the top; the popup sits directly
+  above the two wide rest cards and never lifts them; ENTER commits / ESC steps back; pressing
+  a plate's chip retargets through the pause's handler; Hew's leader text lists the seven live
+  kinds.
+- NEXT VALVE: PD249 (fresh seat id; fresh mirror re-feed - sync Campfire.gd + Campfire.tscn
+  MANUALLY into the mirror).
