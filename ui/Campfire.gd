@@ -127,22 +127,15 @@ func _ready() -> void:
 	confirm_btn.add_theme_stylebox_override("hover", _sb_selected)
 	confirm_btn.add_theme_stylebox_override("pressed", _sb_selected)
 	confirm_btn.focus_mode = 0 # never steals the keyboard focus
-	# ROUND 22 FOLLOW-UP: the plate used to sit at 0.15..0.85 x 0.35..0.75 - a wide band dead
-	# centre that COVERED the ask line (the ask text draws under it). The ask is now a small
-	# plate tucked under the ask text: the ask line keeps its own band at the popup's middle.
-	confirm_btn.anchor_left = 0.34
-	confirm_btn.anchor_right = 0.66
-	confirm_btn.anchor_top = 0.60
-	confirm_btn.anchor_bottom = 0.93
-	confirm_btn.offset_left = 0.0
-	confirm_btn.offset_right = 0.0
-	confirm_btn.offset_top = 0.0
-	confirm_btn.offset_bottom = 0.0
+	# ROUND 22 FOLLOW-UP (hand-play: the plate STILL covered the ask line; the seat's TEMP
+	# geo print proved the why - popup=(880,110) yet btn_size=(876,106) at popup+2): PanelContainer
+	# is a CONTAINER in 4.7, so it reclaims every child to its own content rect and anchors/offsets
+	# on a popup child never survive, whatever they say. The plate now rides the ROOT canvaslayer
+	# exactly like the hover tooltip below (root-child law: added after the Frame, no nested
+	# layer buries it), fitted to the popup's GLOBAL rect by _place_confirm every frame.
 	confirm_btn.text = "Confirm"
-	# 4.7 has no h_align (or any text-alignment) property on Button: the assignment threw
-	# at _ready and aborted the whole build. The word centres on its own inside the wide
-	# plate the anchors give it, so nothing here needs to say so.
-	popup.add_child(confirm_btn)
+	# 4.7 has no h_align (or any text-alignment) property on Button: centring comes from
+	# the placement helper, never from a Button property.
 	# ROUND 22 hover pop-up: the pause's _hover_update paints the upgrades ABOVE the
 	# hovered plate - pause law, the pop-up is a child of the ROOT canvaslayer added AFTER
 	# the Frame so it paints over the plates and no nested layer can bury it.
@@ -160,6 +153,10 @@ func _ready() -> void:
 	tooltip_lbl.scale = Vector2(0.8, 0.8)
 	tooltip_lbl.position = Vector2(10.0, 8.0)
 	tooltip.add_child(tooltip_lbl)
+	# the Confirm plate joins the root AFTER the Frame (and after the tooltip, so a hover
+	# pop-up never buries the gate): popup children get reclaimed by the PanelContainer's
+	# container layout, the root canvaslayer does not.
+	add_child(confirm_btn)
 	_popup_reset()
 	_build()
 	_select(0)
@@ -545,7 +542,20 @@ func _popup_fade(a: float) -> void:
 	# the ask is away; PASS while it is up, so the click router reads the hit but the
 	# button never swallows a click aimed at the rest cards under the ask.
 	confirm_btn.mouse_filter = 2 if a <= 0.0 else 1 # enum slots: MOUSE_FILTER_IGNORE / MOUSE_FILTER_PASS
+	# ROUND 22 FOLLOW-UP: the plate is a ROOT child now (a popup child gets container-reclaimed
+	# to the content rect - see the build block), so it misses the popup's inherited modulate:
+	# the fade sets its own alpha, same gate as the mouse_filter law.
+	confirm_btn.modulate = Color(1, 1, 1, a)
+	_place_confirm()
 	_popup_on = a > 0.0
+func _place_confirm() -> void:
+	# ROUND 22 FOLLOW-UP: small plate UNDER the ask line. The popup is 880x110 (probe print) with
+	# the one ask line centred in it (popup_body 876x23 at its middle), so a 190x26 plate pinned
+	# to the popup's bottom band sits clear below the text and inside the panel. Fitted by
+	# GLOBALS because the plate is a root child (the popup's own rect is settled by the HBox,
+	# so re-reading it every call stays honest if the layout ever shifts).
+	confirm_btn.size = Vector2(190.0, 26.0)
+	confirm_btn.position = popup.global_position + Vector2(popup.size.x * 0.5 - 95.0, popup.size.y - 32.0)
 func _popup_reset() -> void:
 	_popup_fade(0.0)
 func _popup_hide() -> void:
@@ -592,6 +602,9 @@ func _process(_delta: float) -> void:
 	# rail keeps ticking even under the camp's tree pause - same call-site shape as
 	# PauseMenu.gd's _process.
 	_hover_update()
+	# the plate re-fits the popup's settled GLOBAL rect every frame (root child; cheap
+	# two-line math), so deferred layout passes after _ready can never stale it.
+	_place_confirm()
 	if pilot_timeout <= 0.0:
 		return
 	if _open_t < 0.0:

@@ -1374,3 +1374,26 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
 - HAND-PLAY OWED (round 22, SECOND PASS): the ask line now readable with the smaller Confirm plate below
   it; upgrades-on-hover tooltip untested by hand (first screenshot: pressed immediately, no picks, none
   showing - fine). ASK FOR A FRESH SCREENSHOT WITH THE ASK UP.
+- ROUND 22 FOLLOW-UP #2 (hand-play negative, THIRD PASS): "Confirm button is still covering the whole
+  thing. It needs to be a small button that pops up below the are-you-sure text" - the 0.34..0.66 x
+  0.60..0.93 re-anchor did nothing. THE WHY (seat TEMP geo print, not pixel sleuthing): popup=(880,110)
+  yet btn_size=(876,106) at popup+(2,2) -> PanelContainer is a CONTAINER in 4.7 and reclaims every child
+  to its own content rect, so anchors/offsets on a popup child NEVER survive. FIX: the Confirm plate is
+  now a child of the ROOT canvaslayer (same root-child law as the hover tooltip: added after the Frame,
+  after the tooltip so a pop-up never buries the gate) and _place_confirm() fits it by GLOBALS every
+  _process frame - a 190x26 plate pinned 6 px inside the popup bottom, centred, under the one ask line
+  (popup_body 876x23 centred). The fade owns its alpha now (modulate = Color(1,1,1,a), same gate as the
+  mouse_filter law: invisible ask never swallows a click). TEMP probe + member flag stripped before ship.
+- ROUND 22 FOLLOW-UP #2 PROOFS: compile re-proof mirror copyPD_qa3 byte-refreshed (Campfire.gd == repo
+  CRLF bare 0/0, .tscn 6,413 B == repo), probe rc 0 out 230 B parsed OK err 0 B. VALVE PD257 (copyPD_qa3,
+  M1_DEV_SKIP=camp, WALL=150): out 102,392 B / **err 0 B** = verdict at the FIRST FULL CAMP CYCLE
+  (park -> instant-slay -> camp open -> 2 SHORT rest commits -> dismiss -> beat resumes) - seat taskkill
+  /F /T before the wall. VALVE PD256 was the GEOMETRY-PROBE seat (out 3,151 B / err 0 B, killed mid-seat
+  once the TEMP geo line printed) - its one print is what turned pixel sleuthing into the container truth
+  above; one godot process per directory held throughout (256 killed, then 257 opened).
+- ROUND 22 FOLLOW-UP #2 SHIP: third commit at r14 -> ff-merge C:\GitHub\survivingthe10thage -> push.
+- USER OWED (round 22): test upgrades-on-hover in a FULL RUN tomorrow (2026-11-30) - the tooltip painted
+  correctly in the hand-play screenshot over a hovered plate, but never checked with upgrades picked mid-
+  run. REMIND AT SHIP.
+- HAND-PLAY OWED (round 22, THIRD PASS): the Confirm plate is now a small button clearly BELOW the ask
+  line, the ask fully readable; ask for a fresh screenshot with the ask up.
