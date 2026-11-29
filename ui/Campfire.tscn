@@ -87,6 +87,8 @@ color = Color(0.78, 0.66, 0.42, 0.7)
 
 [node name="RosterRow" type="HBoxContainer" parent="Frame/Contents"]
 mouse_passable = false
+custom_minimum_size = Vector2(0.0, 610.0)
+size_flags_vertical = 3
 
 [node name="RosterGapL" type="Control" parent="Frame/Contents/RosterRow"]
 mouse_passable = false

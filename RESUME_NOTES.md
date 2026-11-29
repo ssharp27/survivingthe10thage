@@ -1251,3 +1251,69 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   kinds.
 - NEXT VALVE: PD249 (fresh seat id; fresh mirror re-feed - sync Campfire.gd + Campfire.tscn
   MANUALLY into the mirror).
+
+## ROUND-21 LEDGER (2026-11-29)
+- HAND-PLAY GROUND TRUTH (fresh screenshot 132156): the camp plates overflowed past the frame's
+  bottom, the two rest cards floated mid-screen, and the chips repainted at the frame's bottom
+  under the mouse. User law kept verbatim: "The camp screen doesn't need the targeting logic
+  so we can remove that to save space". Rest cards anchor low, under the plates, at the frame's
+  foot; character blocks must not be squashed.
+- CAMP SURGERY (applyCampR21a.py, 15 splices, GD 849 -> 729 lines / 43,773 -> 38,793 B): the five
+  target chips, the LEADER tag and the LogicTag class+weapon row are DELETED from Campfire.gd;
+  the camp's target_changed signal dies with them and Game.cs ShowCampfire's connect to the
+  pause's _OnPauseTarget is deleted (:8053-8057). Pause keeps its OWN connect (:8775) and
+  handler (:~8811) untouched. col_idx stays (roster-key mapping feeds HP rails); MODE_LABEL,
+  col_mode, mode_buttons and _sb_mode/_tint_mode/_paint_mode/_on_mode_pressed all drop.
+- OVERFLOW ROOT CAUSE (symptom-first, no invented readouts): a Label reports its min size but
+  DRAWS every wrapped line - the live view painted stats ~25 rows / ~1,000 px through a 406 px
+  rim. Text must be capped AT THE SOURCE, not at the rim. Campfire.gd now joins the stats Label
+  to ONE paragraph (_stat_line(data).replace("\n", " ")), caps picks at 3 lines, and sets the
+  LINE_CAP property = max_lines_visible (4.7 GD parse proof accepts it; the max_lines_y/max_lines
+  variants were never tried again because the --check --script probe path HANGS).
+- PLATES PINNED FROM THE BAND, NEVER FROM CONTENT: _make_card + _refresh_bars give every plate a
+  fixed 606 px min height; the grid's 4 px v_separation makes the roster row's floor 610;
+  Campfire.tscn RosterRow gains custom_minimum_size = Vector2(0.0, 610.0) + size_flags_vertical =
+  3 (STRETCH) so any slack left in the band is absorbed INSIDE the roster row UNDER the plates,
+  and the popup + two rest cards flow to the frame's foot instead of floating mid-frame.
+- TWO NEW .tscn TOKENIZER HAZARDS FOUND THIS ROUND (proven, both never known before, both silent
+  at parse time): (1) an = INSIDE a comment line tokenizes as a property assignment and the
+  scene fails to PARSE (tscn_tok_r21.py: '# a = b' FAILS, '# a + b' OK). (2) ANY comment line
+  between node blocks PARSES FINE but silently SWALLOWS THE FOLLOWING [node] HEADER AT
+  INSTANTIATION: the node drops from the tree, every child prints 'Parent path ... has vanished
+  when instantiating' (packed_scene.cpp:213), then GD nulls cascade ('Cannot call method add_child'
+  Campfire.gd:173, Invalid access to 'size' _refresh_bars :125). Bisect tscn_roster_r21c.py:
+  nc_both (props, NO comment) CLEAN / c_plain (comment, no props) VANISHED - the two properties
+  are SAFE, the COMMENT was the whole culprit. THE SHIPPED DIALECT: ZERO # lines in ANY
+  repo .tscn (baseline 75ee950 Campfire.tscn blob: 0) - design prose lives in the .gd ONLY.
+- Campfire.tscn FINAL: 204 CRLF lines / 6,413 B (baseline 202 / 6,345 B): ONLY the two RosterRow
+  property lines added, every comment stripped.
+- Game.cs camp target_changed connect deleted at :8053-8057; ui/INTEGRATION.md camp section
+  rewritten (no more target_changed row on the camp side; pause rows untouched).
+- GD PROOF GREEN: _probe_gdparse_r19.gd on copyPD_qa3 -> rc 0, 0.3 s, stderr 0 B, 'parsed OK'
+  for Campfire.gd + Campfire.tscn loads as PackedScene.
+- C# BUILD GREEN, GENUINE FULL COMPILE: dobuild_r21full.py deletes the compile cache at
+  .godot/mono/temp FIRST (this repo's incremental cache lives there, NOT a sibling obj dir -
+  output-dir wipes never forced a real compile and kept reporting 0 warns) -> exit 0, EXACTLY
+  the 5 baseline warns (3x CS0618 godot_mcp docks, CS0414 SEL_RING_PAD, CS0414 CRESCENT_FLOOR).
+- SEAT VALVE PD250 GREEN: gateSEATPD.py 250 MIRROR=copyPD_qa3 M1_DEV_SKIP=camp WALL=300 ->
+  rc=1 timedOut (wall kill, expected), out 28,356 B, ERR 0 B (the broken shape before the tscn
+  fix printed 11,927 B of vanished/null cascade). Out carries: camp tree armed, 'camp readout:
+  run clock held +0 over the card', SHORT gift card line, 'SHORT rest: +25% max HP heal, one
+  free upgrade rank, horde scaling x1.2', the bullets-only camp vacuum; the later TPK is a SIM
+  OUTCOME, not a hand-play negative. NOTE: a 'CAMP CARD[n] idx=' marker NEVER existed in ANY
+  smoke out file - the expectation was aspirational; the ERR FILE 0 B is the runtime proof.
+- MIRROR RE-FEED copyPD_qa19.py: Game.cs 486,310 B from the WORKTREE, PauseMenu.gd 34,323 B,
+  Campfire.gd 38,793 B, Campfire.tscn 6,413 B byte-verified, 54 art/fx, dll 1,240,064 B sha1
+  ccd1a0747be26bca, pdb 614,276 B sha1 3254bae11704e741, all 4 dll/pdb copies refreshed.
+- LAWS RE-AFFIRMED: hand-play negatives are bugs; NO PNG assets ever; no measured-playtest-window
+  claims; comments carry symptom + reasoning only, never invented readouts; nothing freezes in
+  game except explicit UI pauses; ONE godot process per DIRECTORY; ONE commit per lap at r14
+  then ff-merge + push; scratch/plan docs stay UNTRACKED; .gd keeps mouse_filter = 2 # MOUSE_FILTER
+  IGNORE + numeric autowrap 2 and NEVER clip_behavior/mouse_pass_through/pause-picking props;
+  the .tscn keeps mouse_passable/margin_*/align = 1/autowrap = true AND now: no comment lines.
+- HAND-PLAY OWED (camp screen, fresh run): the two rest cards sit anchored at the frame's foot
+  under the plates; plates whole inside the top band, NO chips/LEADER/class lines, stat text
+  inside the rim; ENTER commits / ESC steps back; no mouse-over repaint at the frame's bottom.
+  ASK FOR A FRESH SCREENSHOT.
+- NEXT VALVE: PD251 (fresh seat id; mirror re-feed first, sync Campfire.gd + Campfire.tscn
+  MANUALLY).

@@ -17,11 +17,12 @@ Campfire root node: `CanvasLayer` named `Campfire`, script `Campfire.gd`, layer 
 Signals (declared in Campfire.gd):
 - `rest_chosen(rest_type: String)` — emits `"short"` or `"long"` after the confirm prompt
 - `cancelled` — player backed out without resting
-- `target_changed(member_index: int, mode: int)` — ROUND 20: the plate carries the pause card's
-  five target-logic chips, so the campfire speaks the pause card's signal too. Payload is the
-  **roster** `memberIndex` (never the plate slot: column slots shift when a body joins or leaves
-  mid-run), and Game.cs connects it to the SAME `_OnPauseTarget` handler PauseMenu uses — one
-  route for target logic, no second copy of the picker to drift
+- ROUND 21 (user hand-play 2026-11-29): the camp plate no longer carries the pause card's
+  five target-logic chips, the LEADER tag or the class-weapon line, so `Campfire.gd` declares
+  NO `target_changed` and Game.cs connects NO camp route into `_OnPauseTarget`. Target logic
+  keeps its single home, the pause card (`PauseMenu.gd` → `_pauseCard.Connect("target_changed",
+  ...)`, see the PauseMenu section below); `CampfireCards()` still ships the `idx` + `target_mode`
+  rails so a future camp plate can paint them without a C# change.
 
 ### 1. Instance + connect (Game._EnterTree, after the HUD labels at Main.tscn:467-474)
 

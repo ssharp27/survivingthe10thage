@@ -4,12 +4,10 @@ class_name CampfireScreen
 # rest_chosen carries "short" or "long".
 signal rest_chosen(rest_type: String)
 signal cancelled
-# round 20 (user mockup 2026-11-29: "that is exactly what I want ... copy the majority of it
-# from the pause menu code, and keep the code for the rest buttons"): the plate now carries
-# the pause card's five TARGET LOGIC chips, so the campfire speaks the pause card's signal
-# too. Game.cs connects BOTH cards' target_changed to the SAME _OnPauseTarget handler (one
-# route for target logic, no second copy of the picker), and the payload is the ROSTER idx.
-signal target_changed(member_index: int, mode: int)
+# ROUND 21 (user hand-play 2026-11-29: "the camp screen doesn't need the targeting logic so
+# we can remove that to save space"): the plate carries no target chips, no LEADER tag and
+# no class-weapon line, so Campfire.gd declares NO target_changed at all. Target logic keeps
+# its single home, the pause card, whose chips feed Game.cs' _OnPauseTarget route.
 # ---------- grimoire palette (parchment / ink / gold / blood / sage) ----------
 var PAPER = Color(0.957, 0.929, 0.847, 1)
 var INK = Color(0.21, 0.17, 0.12, 1)
@@ -42,16 +40,14 @@ var BAR_BG = Color(0.78, 0.70, 0.58, 1)
 @onready var popup: PanelContainer = $Frame/Contents/AskRow/Popup
 @onready var popup_body: Label = $Frame/Contents/AskRow/Popup/PopupBody
 var _selection: int = 0
-# round 20: the plate's target chips, registries mirrored from PauseMenu.gd verbatim. The
-# index is the PLATE slot (_cards order); col_idx holds the ROSTER idx each plate belongs to.
-# THE ROSTER idx is the only thing a button may speak: column slots shift when a body joins
-# or leaves mid-run, so target_changed always carries the roster key Game.cs resolves with
-# GetMemberByIndex - never the column index (the user's round-13 law: 'each button should
-# speak its OWN mode, not a number shared by every card in the row').
-var MODE_LABEL = ["closest", "furthest", "highest hp", "lowest hp", "boss"]
+# ROUND 21 (user hand-play 2026-11-29: "the camp screen doesn't need the targeting logic so
+# we can remove that to save space"): the plate carries no target chips, so the chip
+# registries (MODE_LABEL, col_mode, mode_buttons) and the pause-card rows that fed them are
+# gone. The ONE registry that stays is the plate's claim on its body's ROSTER idx - Game.cs'
+# key, never the column slot (the user's round-13 law: a plate must speak its OWN body,
+# because column slots shift when a body joins or leaves mid-run). The seat valve reads
+# col_idx to prove that binding even with no chips on the plate.
 var col_idx: Array = []
-var col_mode: Array = []
-var mode_buttons: Array = []
 var _cards: Array[Panel] = []
 var _sb_normal: StyleBoxFlat
 var _sb_selected: StyleBoxFlat
@@ -166,13 +162,11 @@ func _build() -> void:
 	for c in _cards:
 		c.queue_free()
 	_cards.clear()
-	# the chip registries ride _cards order, so a rebuild forgets the old plates together
-	# or col_mode drifts onto the new buttons: _refresh_bars re-runs _build whenever the
-	# real grid width differs from the tscn seed (the round-19 rebuild trap). The pause card's
-	# _build clears the same three registries.
+	# the plate->roster claim rides _cards order, so a rebuild forgets the old plates together
+	# or col_idx drifts onto the new buttons: _refresh_bars re-runs _build whenever the real
+	# grid width differs from the tscn seed (the round-19 rebuild trap). ROUND 21: the chip
+	# registries (col_mode, mode_buttons) went with the chips, so only the claim clears.
 	col_idx.clear()
-	col_mode.clear()
-	mode_buttons.clear()
 	var slots: int = 5 # 2026-11-02: a run is only ever 1 leader + 4 party = 5 bodies, so the card keeps 5 slots — the FULL 9-entry roster still arrives from Game.cs, and unrecruited members ("away") are HIDDEN, not given slots
 	for i in range(slots):
 		var card: Panel = _make_card()
@@ -192,28 +186,31 @@ func _make_card() -> Panel:
 	# stack needs a body). The rows carry size_flags_horizontal = 3 and a HEIGHT-only
 	# min size, so the only width in play is _cell_w on the plate and a hidden row
 	# cannot collapse the column. The camp's own frame decides that width.
-	# ROUND 20 (user hand-play: "it doesn't show the party members like it does on the pause
-	# screen" + the mockup round): the note three lines above is now WRONG on disk - Game.cs
-	# CampCard() was extended to send the pause card's rails, so the plate carries them too:
-	# painted mini, target logic chips and the live IN-RUN STATS block. The camp keeps its
-	# OWN hp bar, condition, picks and rest rails (user: "keep the code for the rest buttons").
+	# ROUND 20 (user mockup: "copy the majority of it from the pause menu code, and keep
+	# the code for the rest buttons"): Game.cs' CampCard() sends the pause card's rails,
+	# so the plate carries the painted mini and the live IN-RUN STATS block, and keeps its
+	# OWN hp bar, hp text, condition, picks and rest rails. ROUND 21 then took the chips,
+	# the LEADER tag and the class-weapon line off the plate (see the note below).
 		var card: Panel = Panel.new()
 		card.name = "MemberCard"
-		# plate height budget (round 20). The floor is only a floor: the IN-RUN STATS Label
-		# reports 13 rows of 16 px, so the real plate is taller and the floor exists to keep
-		# an empty slot from collapsing the row. Rows: art 96 + name 26 + leader 18 + class
-		# 18 + five 20 px chips + stats 46 + hp track 16 + hp text 18 + condition 20 + picks
-		# 20 = 278 floors, 14 rows x 8 px separation = 104, plate margins 24 -> 406 floor.
-		# The tscn band is the real budget (round 20 insets on disk): viewport 1080 - Frame
-		# insets 16 top / 6 bottom - Contents insets 6 / 6 = 1046 for the four flow rows:
-		# roster bar 26 + plate ~690 (a populated card grows past the 406 floor - the stats
-		# Label reports ~13 wrapped rows, so the block governs) + popup 110 + rest cards
-		# 170 + three Contents v_separations of 8 = ~1020, ~26 px of slack keeps the rest
-		# cards on screen. Widths settle on their own: the _refresh_bars clamp caps a plate
-		# at 300 px, so five plates + four 18 px gaps = 1572 inside the 1704 px Contents
-		# band with the grid centred. The never-climb law holds: the plate cannot push the popup
-		# + rest rows out of frame.
-		card.custom_minimum_size = Vector2(_cell_w, 406.0)
+		# plate height budget (round 21). The floor is only a floor: _refresh_bars PINS every
+		# plate to a fixed 606 px measured from the BAND, never from this plate's content,
+		# so the row height never feeds back through the labels. Rows now: art 96 + name 26
+		# + stats 46 + hp track 18 + hp text 20 + condition 20 + picks 20 = 246 floors, six
+		# 8 px separations = 48, plate margins 12 + 12 = 24 -> 318; the floor below is 426
+		# so an empty slot cannot collapse the row.
+		# HEIGHT FACTS settled by the round-20 hand-play frame (1920x1080 viewport, the tscn
+		# insets on disk): (1) the LAYOUT honoured the flow - the popup + rest rows sat where
+		# the floor maths says (the rest row's top measured ~662 px against ~554 predicted
+		# from the old 406 floor + THE COMPANY row + popup + separations), so the container
+		# maths trusted the plate FLOOR, not the taller paint; (2) the PAINT did not - the
+		# stats Label drew ~25 wrapped rows and the picks rail several more, so the ink ran
+		# past the plate rim and the frame's foot over the live view. A Label reports its min
+		# size but draws EVERY wrapped line it is given, so tall text must be capped AT THE
+		# SOURCE: the stats block joins to one paragraph (populate, round 21) and the picks
+		# rail caps its lines, putting the worst-case ink near ~420 px inside the 606 px pin
+		# - the plate can never reach the pin's foot, let alone climb the popup + rest rows.
+		card.custom_minimum_size = Vector2(_cell_w, 426.0)
 		card.add_theme_stylebox_override("panel", _stylebox_card())
 		var body: VBoxContainer = VBoxContainer.new()
 		body.name = "Body"
@@ -247,64 +244,15 @@ func _make_card() -> Panel:
 		name_l.autowrap_mode = 2 # enum slot: AUTOWRAP_WORD_SMART (4.7 rejects the bare name)
 		name_l.add_theme_color_override("font_color", PAPER)
 		body.add_child(name_l)
-		# ---------- leader flag (parked until Game.cs says this body leads) ----------
-		var leader_l: Label = Label.new()
-		leader_l.name = "LeaderTag"
-		leader_l.text = "LEADER"
-		leader_l.custom_minimum_size = Vector2(pad, 20.0)
-		leader_l.size_flags_horizontal = 3
-		leader_l.add_theme_color_override("font_color", AMBER)
-		leader_l.scale = Vector2(0.85, 0.85)
-		leader_l.visible = false
-		body.add_child(leader_l)
-		# ---------- class + weapon, the pause card's "logic" line ----------
-		var logic_l: Label = Label.new()
-		logic_l.name = "LogicTag"
-		logic_l.custom_minimum_size = Vector2(pad, 20.0)
-		logic_l.size_flags_horizontal = 3
-		logic_l.autowrap_mode = 2
-		logic_l.add_theme_color_override("font_color", AMBER)
-		logic_l.scale = Vector2(0.85, 0.85)
-		body.add_child(logic_l)
-		# ---------- target logic: the pause card's five chips, verbatim anatomy ----------
-		# copied from PauseMenu.gd _paint_one: five full-width Buttons added DIRECTLY to the
-		# plate's VBox body (not a row wrapper), 20 px compact, and the CHOSEN mode wears the
-		# highlight box in normal AND hover states, not only while pressed, so the pick reads
-		# with the cursor anywhere on the card (the user's 2026-11-06 pause playtest: the chip
-		# looked pressable but nothing said which logic was in play).
-		# THE MODE NUMBER IS THE LANGUAGE: the chip speaks its own number and the handler
-		# re-derives the label, so a rename can never desync the two cards.
-		# 4.7 theme trap kept from round 19: default_button_height + default_voice_scale
-		# squash Buttons that carry no custom_minimum_size, so the 20 px min IS the height
-		# (the 4.7 docs confirm the theme constant wins over the min size when both are set,
-		# which is the opposite of what the engine does here).
-		var ci_local: int = mode_buttons.size()
-		# a slot only learns its roster idx at populate time, so it holds -1 (answers no press)
-		# until Game.cs says who lives here; the live mode is Game.cs' business too, so a plate
-		# built before party_data lands must not guess it
+		# ROUND 21 (user hand-play 2026-11-29: "the camp screen doesn't need the targeting
+		# logic so we can remove that to save space"): the LEADER tag, the class-weapon line
+		# and the pause card's five target chips are GONE from the camp plate. The chips were
+		# also the mouse-over the user saw painting in the empty bottom band: with no chips
+		# on the plate there is nothing left to repaint there, and target logic keeps its
+		# single home, the pause card (PauseMenu.gd -> Game.cs' _OnPauseTarget).
+		# a slot only learns its roster idx at populate time, so it holds -1 (answers nobody)
+		# until Game.cs says who lives here
 		col_idx.append(-1)
-		col_mode.append(0)
-		var modes: Array = []
-		for m in range(5):
-			var bb: Button = Button.new()
-			bb.name = "ModeChip" + str(m)
-			# distinct from the plate's other rails; Body already carries the class-weapon row
-			# under LogicTag, so a chip must not collide with it
-			bb.text = MODE_LABEL[m]
-			bb.custom_minimum_size = Vector2(pad, 20.0)
-			bb.size_flags_horizontal = 3
-			bb.add_theme_stylebox_override("normal", _sb_mode(false))
-			bb.add_theme_stylebox_override("hover", _sb_mode(false))
-			bb.add_theme_stylebox_override("pressed", _sb_mode(true))
-			# the campfire needs no raw-click router: the pause card added one because its chips
-			# sit under a hover tooltip that eats the mouse, not because pressed fails
-			# (rounds 1-4 of the camp card: the nested Buttons stopped firing pressed there -
-			# these chips are direct children of the body, so Button.pressed is enough; the
-			# valve seat proves it by driving a press through the button's own signal)
-			bb.pressed.connect(_on_mode_pressed.bind(ci_local, m))
-			body.add_child(bb)
-			modes.append(bb)
-		mode_buttons.append(modes)
 		# ---------- in-run STATS: the pause card's live block ----------
 		# one Label holding newline-joined rows in the pause card's exact _stat_line format, because
 		# the user wants the campfire to read the same numbers the pause shows. 4.7 autowrap
@@ -361,7 +309,12 @@ func _make_card() -> Panel:
 		picks_l.name = "Picks"
 		picks_l.custom_minimum_size = Vector2(pad, 20.0)
 		picks_l.size_flags_horizontal = 3
-		picks_l.autowrap_mode = 2
+		# round 21: Game.cs sends the picks as ONE long train ("Spear of Masses +25% XP ..."),
+		# and an uncapped autowrap drew every wrapped line it could make - the ink ran past
+		# the plate rim and past the frame's foot over the live view. Capping the rail keeps
+		# its paint inside its own min, so the plate can never climb the popup + rest rows.
+		picks_l.autowrap_mode = 2 # enum slot: AUTOWRAP_WORD_SMART (4.7 rejects the bare name)
+		picks_l.max_lines_visible = 3 # ROUND 21: the ink cap, see the note above
 		picks_l.add_theme_color_override("font_color", AMBER)
 		picks_l.scale = Vector2(0.85, 0.85)
 		body.add_child(picks_l)
@@ -390,9 +343,9 @@ func _stylebox_card() -> StyleBoxFlat:
 		return sb
 
 func _sb_hp_track() -> StyleBoxFlat:
-	# the hp bar's track: the plate the anchor-scaled fill rides. Same box language as
-	# the pause card's mode chips (_sb_mode), so the plate and its chips read as one
-	# material.
+	# the hp bar's track: the plate the anchor-scaled fill rides. The box language was
+	# copied from the pause card's mode chips; ROUND 21 removed the camp's chips, so
+	# this track is now the plate keeping that material on its own.
 		var sb: StyleBoxFlat = StyleBoxFlat.new()
 		sb.bg_color = Color(0.20, 0.18, 0.15, 0.9)
 		sb.border_width_left = 1
@@ -438,8 +391,6 @@ func _populate_card(card: Panel, data: Dictionary) -> void:
 	# the new anatomy (the old Row/HBox one is gone).
 		var body: VBoxContainer = card.get_node("Body") as VBoxContainer
 		var name_l: Label = body.get_node("Name") as Label
-		var leader_l: Label = body.get_node("LeaderTag") as Label
-		var logic_l: Label = body.get_node("LogicTag") as Label
 		var bar_wrap: PanelContainer = body.get_node("BarWrap") as PanelContainer
 		var fill: ColorRect = bar_wrap.get_node("Fill") as ColorRect
 		var hp_l: Label = body.get_node("HPText") as Label
@@ -465,18 +416,17 @@ func _populate_card(card: Panel, data: Dictionary) -> void:
 		else:
 			hp_l.text = "- / - hp"
 		name_l.text = str(data.get("name", "Member"))
-		leader_l.visible = bool(data.get("leader", false))
-		logic_l.text = "%s - %s" % [str(data.get("klass", "")), str(data.get("weapon", ""))]
 		# ---------- round 20: the pause card's plate rows, re-applied on EVERY refresh ----------
 		# (the round-19 law: Game.cs re-Sends party_data every frame the camp is up, so every
 		# visual override must be re-applied per refresh, not only on a state change)
 		var ci: int = _cards.find(card)
 		if ci >= 0 and ci < col_idx.size():
-			# the slot claims its body: the roster idx is what a press will speak (populate runs
-			# right after _make_card appended the plate, so the find lands here; the -1 guard is
-			# for a press that arrives mid-rebuild)
+			# the plate still claims its body's ROSTER idx - Game.cs' key, never the column
+			# slot (the user's round-13 law: slots shift when a body joins or leaves mid-run,
+			# so a claim must speak its OWN body). ROUND 21 took the chips away, so no camp
+			# press can speak that claim any more, but the seat valve still reads col_idx to
+			# prove the plate slot -> roster binding Game.cs sent, so the rail stays honest.
 			col_idx[ci] = int(data.get("idx", -1))
-			_paint_mode(ci, int(data.get("target_mode", 0)))
 		var art_tr: TextureRect = body.get_node("Art") as TextureRect
 		# NO png = skip (the pause card's art rail): a kit without a mini still shows its column.
 		# load() on a res:// path is cached, so re-pointing the node each frame is free - that is
@@ -496,13 +446,22 @@ func _populate_card(card: Panel, data: Dictionary) -> void:
 		var stats_l: Label = body.get_node("InRunStats") as Label
 		# stats visible rides the data: a row that carries no stat keys has nothing to
 		# vouch for, so the block stays hidden instead of printing defaults (round 19 law)
+		# ROUND 21 (user hand-play: the plates read squashed because the ink ran past the
+		# frame's foot): the pause card's numbers JOIN WITH SPACES, so the block reads as
+		# one paragraph that wraps inside the plate's own width. The pause card keeps its
+		# line-per-row shape because its columns are wide and pinned; the camp's plates
+		# are ~300 px wide and cannot hold ~25 short rows without running past everything
+		# below them.
 		if data.has("dmg") or data.has("spd") or data.has("xp"):
-			stats_l.text = _stat_line(data)
+			stats_l.text = _stat_line(data).replace("\n", " ")
 			stats_l.visible = true
 		else:
 			# newline-first law (the pause card's round-19 stat fix): a hidden row carries
 			# ONE newline, never the empty string, so an empty Label cannot collapse the
 			# plate's height budget by accident
+			# the same law's other half, round 19: a hidden Label still DRAWS its min size,
+			# and the camp's plate rows ride the FLOOR, so the block keeps its full 46 px
+			# min here and stays hidden - no ghost row ever prints
 			stats_l.text = "\n"
 			stats_l.visible = false
 		picks_l.text = str(data.get("picks", "no picks yet"))
@@ -537,18 +496,15 @@ func _populate_empty(card: Panel) -> void:
 	(body.get_node("Name") as Label).text = "-"
 	(body.get_node("HPText") as Label).text = "- / - hp"
 	(body.get_node("State") as Label).text = "-"
-	(body.get_node("LogicTag") as Label).text = ""
 	(body.get_node("Picks") as Label).text = ""
 	(body.get_node("BarWrap/Fill") as ColorRect).anchor_right = 0.0
-	(body.get_node("LeaderTag") as Label).visible = false
+	# ROUND 21: the plate carries no LEADER tag and no class-weapon row any more, so the
+	# honest-paint rail here only has to forget the mini and the stats block below.
 	# the slot is hidden anyway (visibility is re-derived from party_data), but keep
-	# the paint honest so a slot that becomes real later never inherits a stale row
-	# round 20: the new rails go blank too, or a slot that becomes real later inherits an
-	# old body's mini, numbers and chosen chip (the same keep-the-paint-honest law the
-	# round-19 card already carries for class, picks and hp)
-	# the chips keep their last mode: an unclaimed slot has no body to answer for, and
-	# clearing the mode here would make a real body that lands later forget its own logic
-	# (populate re-applies Game.cs' value the moment the slot claims a body)
+	# the paint honest so a slot that becomes real later never inherits a stale row:
+	# round 20 kept, the new rails go blank too, or a slot that becomes real later inherits
+	# an old body's mini and numbers (the same keep-the-paint-honest law the round-19
+	# card already carries for class, picks and hp)
 	(body.get_node("Art") as TextureRect).texture = null
 	(body.get_node("Art") as TextureRect).visible = false
 	(body.get_node("InRunStats") as Label).text = "\n"
@@ -771,79 +727,3 @@ func _pct_plain(p: float) -> String:
 	# copied from PauseMenu.gd: ABSOLUTE probabilities (crit chance, evasion, multistrike)
 	# print plain N% - a +N% would read as an increase nobody took. 0.05 -> 5%
 	return _fmt_num(round(p * 100.0), 0) + "%"
-
-func _sb_mode(chosen: bool) -> StyleBoxFlat:
-	# copied from PauseMenu.gd verbatim: the chosen chip wears the gold wash in normal AND
-	# hover, the rest stay dark, all five keep the same 1 px border + 4 px radius so the row
-	# reads as one switch and not five unrelated boxes
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	if chosen:
-		sb.bg_color = Color(0.83, 0.64, 0.24, 0.22)
-	else:
-		sb.bg_color = Color(0.20, 0.18, 0.15, 0.9)
-	sb.border_width_left = 1
-	sb.border_width_top = 1
-	sb.border_width_right = 1
-	sb.border_width_bottom = 1
-	sb.border_color = Color(0.52, 0.44, 0.33, 1)
-	sb.corner_radius_top_left = 4
-	sb.corner_radius_top_right = 4
-	sb.corner_radius_bottom_left = 4
-	sb.corner_radius_bottom_right = 4
-	return sb
-
-func _tint_mode(bb: Button, chosen: bool) -> void:
-	# copied from PauseMenu.gd: modulate tints the whole button, text included - one
-	# property, no theme-key guessing, and it reads the same on the headless bench as in play
-	if chosen:
-		bb.modulate = GOLD
-	else:
-		bb.modulate = GREY
-
-func _paint_mode(ci: int, md: int) -> void:
-	# one plate's five chips repainted to the mode Game.cs says it runs, and idempotent:
-	# populate can answer the same frame as a press, so an unchanged mode returns early
-	# instead of spamming overrides + tints (copied from the pause card's _apply_mode, minus
-	# the emit - populate never re-speaks the signal, only a press does)
-	# THE MODE NUMBER IS THE LANGUAGE: the chip speaks its own number and the C# handler
-	# re-derives the label, so a rename cannot desync the two cards
-	# the ROSTER idx is the only thing a button may speak: column slots shift when a body
-	# joins or leaves mid-run, so target_changed always carries the roster key Game.cs
-	# resolves with GetMemberByIndex - never the column index
-	if ci < 0 or ci >= col_idx.size():
-		return
-	if md < 0:
-		md = 0
-	if md > 4:
-		md = 4
-	if ci < col_mode.size() and col_mode[ci] == md:
-		return
-	if ci < col_mode.size():
-		col_mode[ci] = md
-	if ci < mode_buttons.size():
-		var btns: Array = mode_buttons[ci]
-		for j in range(btns.size()):
-			_tint_mode(btns[j], j == md)
-			# the live box too, not only the tint: the chosen logic reads whether or not the
-			# cursor sits on it, so an idle plate still names the mode in play
-			btns[j].add_theme_stylebox_override("normal", _sb_mode(j == md))
-			btns[j].add_theme_stylebox_override("hover", _sb_mode(j == md))
-
-func _on_mode_pressed(ci: int, m: int) -> void:
-	# a chip press: re-paint that plate and speak for its OWN body (copied from the pause
-	# card's _on_mode_pressed - one route for target logic, so the camp and the pause screen
-	# cannot drift apart).
-	# THE MODE NUMBER IS THE LANGUAGE: the chip speaks its own number, the handler re-derives
-	# the label, so a rename cannot desync the two cards.
-	# the ROSTER idx is the only thing a button may speak: a slot that shifted mid-run still
-	# answers for its own body, never the neighbour a column move would put under the mouse.
-	# an unclaimed slot (idx -1) answers NOBODY: a press there must not fire target_changed,
-	# or the mouse looks like it worked while nothing did - the camp's rebuild can hand a
-	# plate no data when _refresh_bars re-builds mid-frame
-	_paint_mode(ci, m)
-	if ci < 0 or ci >= col_idx.size():
-		return
-	var mi: int = int(col_idx[ci])
-	if mi < 0:
-		return
-	target_changed.emit(mi, int(m))

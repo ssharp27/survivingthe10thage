@@ -8050,11 +8050,11 @@ private void UpdateSpirits(float delta)
 			// the instantiated scene root IS the "Campfire" node the signals live on
 			_campfire.Connect("rest_chosen", new Callable(this, "_OnCampfireChosen"));
 			_campfire.Connect("cancelled", new Callable(this, "_OnCampfireCancelled"));
-			// ROUND 20: the plate now carries the pause card's five target-logic chips, so the
-			// campfire speaks the pause card's signal too - SAME _OnPauseTarget handler, one
-			// route for target logic, no second copy of the picker to drift (the user's mockup
-			// makes the camp roster the pause render; Copy-paused behaviour is the ask).
-			_campfire.Connect("target_changed", new Callable(this, "_OnPauseTarget"));
+			// ROUND 21 (user hand-play 2026-11-29): the camp plate dropped the pause card's
+			// target chips, the LEADER tag and the class-weapon line ("the camp screen
+			// doesn't need the targeting logic so we can remove that to save space"), so the
+			// camp cannot emit target_changed any more and this route is removed. The pause
+			// card keeps the single route into _OnPauseTarget below.
 		}
 		else
 			_campfire.Set("party_data", CampfireCards()); // re-offer after a cancel
