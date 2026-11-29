@@ -127,10 +127,13 @@ func _ready() -> void:
 	confirm_btn.add_theme_stylebox_override("hover", _sb_selected)
 	confirm_btn.add_theme_stylebox_override("pressed", _sb_selected)
 	confirm_btn.focus_mode = 0 # never steals the keyboard focus
-	confirm_btn.anchor_left = 0.15
-	confirm_btn.anchor_right = 0.85
-	confirm_btn.anchor_top = 0.35
-	confirm_btn.anchor_bottom = 0.75
+	# ROUND 22 FOLLOW-UP: the plate used to sit at 0.15..0.85 x 0.35..0.75 - a wide band dead
+	# centre that COVERED the ask line (the ask text draws under it). The ask is now a small
+	# plate tucked under the ask text: the ask line keeps its own band at the popup's middle.
+	confirm_btn.anchor_left = 0.34
+	confirm_btn.anchor_right = 0.66
+	confirm_btn.anchor_top = 0.60
+	confirm_btn.anchor_bottom = 0.93
 	confirm_btn.offset_left = 0.0
 	confirm_btn.offset_right = 0.0
 	confirm_btn.offset_top = 0.0

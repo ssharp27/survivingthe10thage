@@ -1358,3 +1358,19 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   Confirm button and ONE click commits (no double-click); ENTER commits / ESC steps back. ASK FOR A
   FRESH SCREENSHOT.
 - NEXT VALVE: PD254 (fresh seat id; mirror re-feed first, sync Campfire.gd + Campfire.tscn MANUALLY).
+- **ROUND 22 FOLLOW-UP (hand-play negative -> fix)**: the Confirm plate sat at anchors 0.15..0.85 x 0.35..0.75
+  - a wide band DEAD CENTRE that COVERED the "are you sure you want to rest?" ask line (ask text draws
+  under it; hand-play screenshot: ask invisible, plate dead centre). Re-anchored as a small plate TUCKED
+  UNDER the ask: 0.34..0.66 x 0.60..0.93, still anchor-centred (no h_align: Button has no text-alignment
+  property in 4.7).
+- ROUND 22 FOLLOW-UP PROOFS: compile re-proof mirror copyPD_qa3 byte-refreshed (Campfire.gd 47,945 B == repo
+  864 lines CRLF bare 0/0, .tscn 6,413 B == repo), probe rc 0 out 230 B parsed OK err 0 B. VALVE PD254
+  (copyPD_qa3, M1_DEV_SKIP=camp, WALL=150): out 3,433 B / **err 0 B** = verdict at the FIRST FULL CAMP
+  CYCLE (park -> instant-slay -> camp open -> 2 SHORT rest commits -> dismiss -> beat resumes) - seat
+  taskkill /F /T before the wall; the 150 s wall was a ceiling only, and reading the log mid-seat secured
+  the verdict without burning it.
+- ROUND 22 FOLLOW-UP SHIP: second commit at r14 -> ff-merge C:\GitHub\survivingthe10thage -> push (origin
+  moves r14 -> follow-up).
+- HAND-PLAY OWED (round 22, SECOND PASS): the ask line now readable with the smaller Confirm plate below
+  it; upgrades-on-hover tooltip untested by hand (first screenshot: pressed immediately, no picks, none
+  showing - fine). ASK FOR A FRESH SCREENSHOT WITH THE ASK UP.
