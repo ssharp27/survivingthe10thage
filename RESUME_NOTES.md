@@ -1472,3 +1472,19 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
 - HAND PLAY OWED (round 23): the SAME Hew-leader run again - kills and XP while standing on the gem pile, cogs
   landing as real pickups on the ground, and Martha running home the instant Hew steps past the leash plus welding
   at low HP beside him. ASK FOR A FRESH RUN + SCREENSHOTS.
+
+- TEST ASK OWED TONIGHT -> RUN IT 2026-12-01 (2026-11-30, user note): the camp-screen lap stays PARKED until
+  this run reports back. Fresh Hew-leader run, screenshots + the HUD readouts, five checks:
+  (1) XP - kill things both AWAY from and dead-on the gem pile: the bar must move both ways (the frozen 369/397
+    while standing on the pile was the old symptom).
+  (2) KILLS - at Lv 90+ the horde must actually die (the 47 -> 88 cap with thin kills was the old symptom); the
+    Director `hpMul` ramp is the prime suspect and was NOT touched, so a still-thin kill rate is a NEW bug, not
+    the wrap fix.
+  (3) COGS - every Hew part grant must leave a REAL cog on the ground that is walked over, and the stat may only
+    change AFTER the pick-up (no silent weld, no roll that grants nothing on the ground).
+  (4) MARTHA - once Hew steps past ~120 px from her she must RUN BACK to his side before chasing anything, and
+    weld at low HP beside him (parked at a frozen 47/99 next to Hew was the old symptom).
+  (5) STILL OWED FROM ROUND 22 - the upgrades-on-hover tooltip checked MID-RUN with upgrades picked, for the whole
+    party (never beyond one hovered plate at camp).
+  OUT (campfire) bodies waiting until the next boss death is BY DESIGN - do not flag it as a bug.
+  ASK THE USER FOR A FRESH RUN + SCREENSHOTS, THEN reopen the camp-screen lap.
