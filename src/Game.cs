@@ -8514,7 +8514,7 @@ private void UpdateSpirits(float delta)
 		// SAME UpgradeBlock(m) the pause feeds, copied not rederived, so a camp hover and a pause
 		// hover cannot disagree about one track's condensed line or its compounded total. The picks
 		// rail above now feeds only the rest-flow rules - no plate paints it and no hover reads it.
-		card["upgrade_block"] = UpgradeBlock(m); // PauseCard.cs:8575 verbatim: ONE condensed line per track, compounded
+		card["upgrade_block"] = UpgradeBlock(m); // Game.cs:8594 (PauseCard's own line) verbatim: ONE condensed line per track, compounded
 		// the live target logic this plate highlights, same value the pause card feeds its chips
 		// (PauseCard.cs:8549 idiom)
 		card["target_mode"] = m.targetMode;
