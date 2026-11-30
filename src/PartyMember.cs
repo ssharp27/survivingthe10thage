@@ -461,7 +461,8 @@ public partial class PartyMember : Godot.Node2D
 	[Export] public string cannonFxArt = "";  // Hew muzzle stamp sprite (cannon kit; "" art = ember ColorRect band only)
 	[Export] public string splashFxArt = "";  // Hew thunder-puff splash stamp sprite ("" art = splash ring bites with no paint)
 	[Export] public string flashFxArt = "";  // Hew muzzle burst sprite ("" art = the beam is the whole shot, no muzzle stamp)
-	[Export] public string cogFxArt = "";     // Hew cog drop sprite: loaded ONCE into shared Game.cogFxTex
+	// LAP (user hand-play 2026-11-30): the cogFxArt export retired WITH the FX cog pool - the only
+	// gear art on the field is the real pk=3 Pickup cog, which loads hew_gear.png itself.
 
 	public double multiChance = 0.0;  // lucky strikes card: +0.05/rank chance a hit deals damage TWICE
 
@@ -1324,13 +1325,9 @@ public partial class PartyMember : Godot.Node2D
 				AddChild(_flashFx);
 			}
 		}
-		// Hew cog drop art (lap-6 FX): ONE load at tree entry wires shared Game.cogFxTex the world cog pool paints (mirrors the pillar gate)
-		if (cogFxArt != "")
-		{
-			Game hcg = GetParent() as Game;
-			if (hcg != null)
-				hcg.cogFxTex = GD.Load(cogFxArt) as Godot.Texture2D;
-		}
+		// The Hew cog-art gate retired WITH the FX cog pool (user hand-play 2026-11-30: "there should
+		// be only one [cog]"): the real pk=3 Pickup loads hew_gear.png for itself, so the shared
+		// Game.cogFxTex wiring and the export that fed it went out together.
 
 
 		// Hapi column art: ONE load at tree entry wires the SHARED Game.pillarFxTex the column pool paints

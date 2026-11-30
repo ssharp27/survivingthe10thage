@@ -1371,9 +1371,9 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   the verdict without burning it.
 - ROUND 22 FOLLOW-UP SHIP: second commit at r14 -> ff-merge C:\GitHub\survivingthe10thage -> push (origin
   moves r14 -> follow-up).
-- HAND-PLAY OWED (round 22, SECOND PASS): the ask line now readable with the smaller Confirm plate below
-  it; upgrades-on-hover tooltip untested by hand (first screenshot: pressed immediately, no picks, none
-  showing - fine). ASK FOR A FRESH SCREENSHOT WITH THE ASK UP.
+- HAND-PLAY OWED (round 22, SECOND PASS): SUPERSEDED by the THIRD PASS below - the covering-plate negative is
+  CLOSED (verdict PASS: ask fully readable with a small Confirm plate clear below it inside the panel); the
+  upgrades-on-hover tooltip is STILL untested by hand mid-run with upgrades picked, so that ask stays open.
 - ROUND 22 FOLLOW-UP #2 (hand-play negative, THIRD PASS): "Confirm button is still covering the whole
   thing. It needs to be a small button that pops up below the are-you-sure text" - the 0.34..0.66 x
   0.60..0.93 re-anchor did nothing. THE WHY (seat TEMP geo print, not pixel sleuthing): popup=(880,110)
@@ -1406,3 +1406,69 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   confirmed over one hovered plate but never checked mid-run with upgrades picked, nor for the whole party
   (the shot above lists the Leader alone in the plate box while the corner HUD rail shows "* Baldrun 80/80"
   and "Hew STRANDED 50/50").
+  SUPPLIED 2026-11-30, ROUND 23 HAND PLAY: the run WAS played (Hew leader, 4 screenshots) and it FOUND the
+  gameplay stall - XP frozen while standing on the gem pile, thin kills, Martha parked beside Hew at 47/99
+  and dying alone. That is the ROUND-23 LEDGER below; the fix ships this lap and the round-23 ask re-opens
+  the run. The mid-run upgrades-on-hover tooltip check is still owed.
+
+## ROUND-23 LEDGER (2026-11-30) - GAMEPLAY STALL: COG LAW + WORLD-WRAP FOLDS + MARTHA HOME-RUN LAW
+- **ROUND 23 (2026-11-30) - HAND-PLAY POSITIVE (4 SCREENSHOTS, HEW-LEADER RUN)**: "not killing that much and
+  xp is not being granted when I kill things ... also Martha ... she is constantly dying on its own". Read off the
+  shots, not from any seat: t 802..895 (Lv 94..99), xp FROZEN 369/397 while Hew stands dead on the gem pile,
+  enemies 47 -> 88, Mosiah/Stack/Wash `OUT (campfire)`, Martha DOWN at t 802 and 47/99 parked beside Hew later.
+- RULERS FIRST, three causes pinned by reading the code (no seat could reach this state): (a) XP - the gem rail
+  was NEVER wrap-normalized. Only `UpdatePlayerCamera` and `WrapNearCamera` folded, so anything near the camera
+  seam sits at x ~ +/-14745 and a body one screen west reads ~29,490 px EAST: every radius test misses the gems
+  under Hew, so the bar never moves. (b) Martha: `MARTHA_FLEE` arms only at <=25% of her OWN ceiling (47/99 = 47%
+  never arms) and the round-10 home step fired ONLY while the prey was outside her bite band, so in a dense horde
+  she stood at the ring edge soaking and never came inside `MARTHA_NEAR` = 100 px -> the 1 hp/s weld never ticked.
+  47 is not a floor: the 47/99 was frozen. (c) thin kills at the cap = the Director `hpMul` ramp (`Enemy.cs`
+  :224-232) - NOT touched this lap.
+- NOT THE CAUSE (ruled out by reading): `CheckTpk` (`Game.cs`:8812) is the death-save/rollback, not a TPK; the
+  heal-orb retarget lane can never reach Martha (`_marthaHp` is not a member) and the user has not asked for it,
+  so it stays shipped.
+- COG LAW (user answer): "There should be only one, every part drops as a real cog. The bonus is only added after
+  the cog is picked up." -> the instant-weld half and the `GEAR_PART_CH` roll retire; `UpgradePartDrop` keeps the
+  `LeaderBonusKey() != 13` gate and the per-kill 5% `Rng.Randf() >= 0.05` roll; every granted part parks a never-
+  expiring pk=3 `Pickup` (the cog art) and `ApplyGearPart` re-enters ONLY through `CollectGearPart`. The whole FX
+  cog lane DELETED: pool + `COG_POOL`/`COG_LIFE`/`COG_DROP`, `cogFxTex`, `DropCogFx`, `UpdateCogFx` and its call,
+  the `PartyMember.cs` `cogFxArt` export, the `Main.tscn` `cogFxArt` line. `hew_gear.png` stays (the `Pickup.cs`
+  loads it). Trailing `cog`-word hits after the rail (`Game.cs` 846/889/891/938/2941/3853/5269/5309/5424-5429,
+  `PartyMember.cs` 464/1330) are comment-only, no code left.
+- WRAP LAW (user answer): "a fold near the camera, NEVER a second world". `WrapDelta(from, to)` = the shortest-hop
+  vector, `WrapNearCamera(p)` folds a point into the camera's copy. Folds applied at: the gem censuses, the spirit
+  census, `NearestMember` x2, pool-orb nearest, `NearestThreatAngle` census + facing, the bench pilot lanes, the
+  leader threat-scan callers, revive-channel adjacency. Only INTENTIONAL raw reads remain: the `Game.cs`:4713 paint
+  offset and the `Pickup.cs` art offsets.
+- OUT-MEMBER LAW (user answer): "Once a character is out, they are out until the camp ... the only major issues
+  are at the start of a run. We'll review and balance this at a later date." -> NO field revive, NO extra camp
+  rows, NO auto-lift: the camp-only return stays as shipped. The long one-man waits (`OUT (campfire)` bodies while
+  t runs 802..895) are by design - camps open ONLY on boss deaths (beat table {30,60,180,200,360,360,420,480,660,
+  840,960,1200,1260}, bosses mini1@180 / boss1@360 / mini2@660 / boss2@960 / final@1200); balance deferred.
+- MARTHA LAW (user answer): "Keep her Hew-reach ring. If Hew gets too far away, her highest priority is always to
+  run back to his side before seeking a new target ... I believe her low-HP return to Hew is also broken as she
+  never runs back to him for repairs." -> the RING decides WHAT is prey, it NEVER decides whether she stays put.
+  `homeOff`/`homeRun` = Hew past `MARTHA_LEASH` (120 px): the walk branch runs the step flip on `!inBand` with
+  HOME folded in, and the chomp gets its OWN `if (inBand)` test instead of the `else` of that step, so HOME can
+  move her on a frame where iron is already in band. The cadence zero costs ONLY the chase step (`if (!inBand)`
+  before `_marthaCd = 0.0`): zeroing it on a HOME frame leaves the in-band chomp a fresh clock every frame, i.e. a
+  walking-home Martha biting every tick instead of every 1.5 s. Bands stay shipped: 34 px flank seat, `MARTHA_LEASH`
+  120, `MARTHA_NEAR` 100 weld, `MARTHA_FIND` 620, `MARTHA_HUNT` 200 (ring = max(that, `hew.EffRange()`)), `MARTHA_FLEE`
+  0.25 arm/disarm on the SAME line, 75% ONLY the weld gate. The no-prey leash branch already walked home: untouched.
+- PROOFS: mirror copyPD_qa3 byte-refreshed by syncCogPD.py (Game.cs 487,785 B == repo, PartyMember.cs 210,849 B ==
+  repo, Main.tscn 6,008 B == repo, CRLF). Seats/parse probes ONLY in that mirror, ONE godot process per DIRECTORY:
+  seats 410 and 412 were killed before finishing (no verdict), seat 411 gave the pre-Martha err-0 B verdict, and
+  seat 413 is the verdict for the FINAL content: killed at its 420 s wall, ERR 0 B / out 27,746 B = parse-clean.
+- SEAT LIMIT RE-AFFIRMED: the harness cannot reproduce the hand-run state (no joined 7-member party, no DOWN/OUT
+  seeding, `M1_LEADER` is pilot-only and case-sensitive) - diagnosis is code-reading + the screenshots.
+- VALVES KILLED WITH taskkill /F /T /PID at the first full cycle: PD235/PD236/PD237/PD240; tasklist shows no godot
+  left in either mirror.
+- LAWS RE-AFFIRMED: hand-play negatives ARE bugs; NO PNG assets ever; NEVER claim a measured playtest window;
+  comments carry symptom + reasoning only, never invented readouts; nothing freezes in-game except explicit UI
+  pauses; ONE godot process per DIRECTORY; ONE commit per lap at r14 then ff-merge + push; scratch/plan docs stay
+  UNTRACKED; no `@/` paths, no `String.pad_start`, no bare/qualified `AUTOWRAP_WORD_SMART` (numeric 2 in the
+  .tscn), no `clip_behavior`, no text-alignment property on `Button`, `add_theme_constant_override` on the grid,
+  numeric `mouse_filter = 2` / tooltip `= 1`.
+- HAND PLAY OWED (round 23): the SAME Hew-leader run again - kills and XP while standing on the gem pile, cogs
+  landing as real pickups on the ground, and Martha running home the instant Hew steps past the leash plus welding
+  at low HP beside him. ASK FOR A FRESH RUN + SCREENSHOTS.

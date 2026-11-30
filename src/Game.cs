@@ -838,15 +838,16 @@ public partial class Game : Godot.Node2D
 		const double PILLAR_LIFE = 0.5;    // pick: a column reads for half a second then fades
 		public const double PILLAR_R = 28.0; // BASE column radius: PartyMember commits PILLAR_R x (1 + 0.15 x Pest rank)
 		public Godot.Texture2D pillarFxTex = null; // Hapi column art: wired ONCE by the member's _EnterTree gate; null = silent skip
-		// FX-lap (user 2026-11-23, approved as designed): Hew's Upgrades! parts drop a VISIBLE tumbling
-		// cog at the kill site; the numbers are assistant picks, retune by eye.
-		const int COG_POOL = 12;        // part drops are rare (5% a kill): 12 live cogs is generous headroom
-		const double COG_LIFE = 0.8;    // a cog reads ~0.8 s: tumble, drop a little, then fade
-		const double COG_DROP = 10.0;   // px a cog falls over its life (the approved '~10 px' drop)
+		// LAP (user hand-play 2026-11-30: "There should be only one [type of cog], every part drops
+		// as a real cog. The bonus is only added after the cog is picked up"): the FX cog POOL is
+		// GONE. It painted the SAME hew_gear art the real pk=3 Pickup parks, tumbled, fell ~10 px and
+		// faded in 0.8 s, so hand-play read two gear cogs at a site and could not tell which one a
+		// walker could claim. There is now exactly one gear read: the never-expiring Pickup cog, and
+		// the COG_POOL / COG_LIFE / COG_DROP numbers and cogFxTex art wiring retired with it (the
+		// art itself stays: Pickup.cs loads it for the real cog).
 		const int MARTHA_SPARK_POOL = 6; // repair crackle slots: never more than six live streaks on the iron
 		const double MARTHA_SPARK_LIFE = 0.25; // a spark reads this long then snaps out (assistant pick)
 		const double MARTHA_SPARK_EVERY = 0.3; // crackle cadence across the whole 20 s broken window (assistant pick)
-		public Godot.Texture2D cogFxTex = null; // Hew gear art: wired ONCE by the member's _EnterTree gate (pillarFxTex idiom); null = ember square falls back
 		Godot.Collections.Array<Godot.Node2D> _undead = new();   // shells: child0 = fallback rect, child1 = art slot
 		Godot.Collections.Array<double> _undHp = new();     // REAL hp: the horde can fell them
 		Godot.Collections.Array<double> _undLife = new();   // seconds left after THEIR OWN rise
@@ -883,7 +884,12 @@ public partial class Game : Godot.Node2D
 		// roll either looses a field cog (this const) or welds instantly (the round-6 path, unchanged
 		// for the other 95%). The cog never expires - unlike the three other flavours, whose 18 s
 		// lifetime is the "grabbing it is a choice" law - the user asked for it to sit until grabbed.
-		const double GEAR_PART_CH = 0.05;  // ROUND 11 (user hand-play 2026-11-25: "let's set it back to 5%"): 5% of Hew's part drops become a field cog - the 2.5% nerf was too steep, he is extremely weak early run
+		// LAP (user hand-play 2026-11-30: "There should be only one, every part drops as a real cog.
+		// The bonus is only added after the cog is picked up."): the share is now ALL of them - the
+		// GEAR_PART_CH roll and the instant-weld half are retired, so the field cog is the ONLY read
+		// a hand-play gets and ApplyGearPart re-enters exactly once, through CollectGearPart.
+		// The GEAR_PART_CH const that used to sit here went out with the roll: the field-cog census
+		// above (_upGearLoose, ROUND 8) is the counter every granted part now feeds.
 		// MARTHA (user 2026-11-22, Hew's companion): a dedicated PERSISTENT Node2D singleton, NOT a
 		// PartyMember and NOT a risen shell - own bite lane, own damage route, never despawns. She IS
 		// the horde's other player character: the Enemy chase already walks a Node2D quarry (GetTauntBody)
@@ -929,11 +935,8 @@ public partial class Game : Godot.Node2D
 		Godot.Collections.Array<Godot.ColorRect> _sparkR = new(); // the electric-blue streak fallback per crackle
 		Godot.Collections.Array<double> _sparkLife = new();       // seconds left per crackle
 		double _marthaSparkDelay = 0.0;     // FX-lap: crackle cadence while broken (0 = loose the next one)
-		Godot.Collections.Array<Godot.Node2D> _cogN = new();      // FX-lap: Hew's part-drop cogs (pooled world slots, like cinders and bolts)
-		Godot.Collections.Array<Godot.Sprite2D> _cogS = new();    // the gear art slot per cog
-		Godot.Collections.Array<Godot.ColorRect> _cogR = new();   // the ember-square fallback per cog (paints only while the rail is absent)
-		Godot.Collections.Array<double> _cogLife = new();         // seconds left per cog
-		Godot.Collections.Array<double> _cogSpin = new();         // tumble rad/s per slot (alternates: two drops never read the same way)
+		// The _cogN/_cogS/_cogR/_cogLife/_cogSpin pool retired with the FX cog lane (user hand-play
+		// 2026-11-30: one cog type, the real pk=3 Pickup only) - see the constants above.
 		double _marthaHpBonus = 0.0;      // ditto: flat hp points on top of her 40
 		double _marthaVamp = 0.0;         // Vampiric Core (Hew card): hp she has drunk this run, clamped to her own ceiling
 		double _marthaCrit = 0.0;    // ROUND 12: flat crit points from gear parts (rides the bite roll below)
@@ -1089,7 +1092,7 @@ public partial class Game : Godot.Node2D
 		{
 			if (!m.joined || m.downed || m.eliminated)
 				continue; // a stranded recruit is not squad yet: escorts do not chase it
-			double dd = m.GlobalPosition.DistanceSquaredTo(from);
+			double dd = WrapDelta(from, m.GlobalPosition).LengthSquared(); // LAP: nearest by the SHORTEST hop, seam-safe like the gem/cog censuses
 			if (dd < bestD)
 			{
 				bestD = dd;
@@ -1124,7 +1127,7 @@ public partial class Game : Godot.Node2D
 		{
 			if (!m.joined || m.eliminated)
 				continue;
-			double dd = m.GlobalPosition.DistanceSquaredTo(from);
+			double dd = WrapDelta(from, m.GlobalPosition).LengthSquared(); // LAP: nearest by the SHORTEST hop, seam-safe like the gem/cog censuses
 			if (dd < bestD)
 			{
 				bestD = dd;
@@ -1565,7 +1568,7 @@ public partial class Game : Godot.Node2D
 		{
 			if (_gems[q].GlobalPosition.X <= -8000.0f)
 				continue; // free slot: nothing to fold into
-			double d = _gems[q].GlobalPosition.DistanceTo(pos);
+			double d = WrapDelta(pos, _gems[q].GlobalPosition).Length(); // LAP: nearest orb by the SHORTEST hop
 			if (d < bestD)
 			{
 				bestD = d;
@@ -2932,28 +2935,10 @@ public void RegisterEnemy(Combatant e)
 			_boltLife.Add(0.0);
 			_boltDelay.Add(0.0);
 		}
-		// Hew gear/cog pool (FX-lap law): part drops tumble a cog AT the kill site, spin + fall + fade
-		// in UpdateCogFx. Pooled exactly like the bolts and cinders above; art-null-safe via cogFxTex.
-		for (int i = 0; i < COG_POOL; i++)
-		{
-			Godot.Node2D gn = new Godot.Node2D();
-			Godot.Sprite2D gs = new Godot.Sprite2D();
-			gs.Set("texture_filter", 0); // NEAREST like every other pool sprite
-			gs.Scale = new Vector2(0.5f, 0.5f); // assistant pick (retune by eye): a dropped cog reads small
-			gn.AddChild(gs);
-			Godot.ColorRect gr = new Godot.ColorRect();
-			gr.Size = new Vector2(7.0f, 7.0f); // cog-sized ember square (the art-absent fallback)
-			gr.Position = new Vector2(-3.5f, -3.5f); // centred under the node (Control origin = corner)
-			gr.Color = new Color(0.85f, 0.6f, 0.25f, 1.0f); // brass: a cog is hardware, not ember-orange
-			gn.AddChild(gr);
-			gn.GlobalPosition = new Vector2(-9000.0f, -9000.0f); // free-slot sentinel (same as every pool)
-			AddChild(gn);
-			_cogN.Add(gn);
-			_cogS.Add(gs);
-			_cogR.Add(gr);
-			_cogLife.Add(0.0);
-			_cogSpin.Add(i % 2 == 0 ? 5.0 : -5.0); // rad/s tumble, alternating direction (assistant pick)
-		}
+		// The Hew gear/cog POOL retired with the FX cog lane (user hand-play 2026-11-30: "there should
+		// be only one"): a granted part parks a real Pickup (pk=3) at the kill site, which spins and
+		// never expires. Nothing else on the field wears the gear art, so a fading cog silhouette
+		// cannot appear here any more - no slots to build, no UpdateCogFx pass to drive.
 		// Yu's familiars: pooled like the bolts and the gems, so a rank-3 multiattack ritual
 
 		// never allocates a node mid-horde. Shell-first so the creature reads as a body; the
@@ -3141,6 +3126,9 @@ public void RegisterEnemy(Combatant e)
 	// the walk direction). Bodies keep their slot past death, so the kind check is the skip.
 	private float NearestThreatAngle(PartyMember l, double mult)
 	{
+		// LAP (user hand-play 2026-11-30): census + facing fold through WrapDelta like the chase lanes -
+		// a mob one hop past a seam is a real ~100 px threat, and the leader aim rail must score (and
+		// face) it across the hop or kills starve while bodies stand on the pile
 		Godot.Node2D best = null;
 		float bestD = 1e9f;
 		for (int i = 0; i < _enemies.Count; i++)
@@ -3149,7 +3137,7 @@ public void RegisterEnemy(Combatant e)
 			if (c == null || c.kind == "dead")
 				continue;
 			Godot.Node2D n = _enemies[i];
-			float dd = n.GlobalPosition.DistanceTo(l.GlobalPosition);
+			float dd = WrapDelta(l.GlobalPosition, n.GlobalPosition).Length();
 			if (dd >= bestD)
 				continue;
 			bestD = dd;
@@ -3159,7 +3147,7 @@ public void RegisterEnemy(Combatant e)
 		{
 			if (!b.active || b.hp <= 0.0f)
 				continue; // parked bosses are not threats yet
-			float dd = b.GlobalPosition.DistanceTo(l.GlobalPosition);
+			float dd = WrapDelta(l.GlobalPosition, b.GlobalPosition).Length();
 			if (dd < bestD)
 			{
 				bestD = dd;
@@ -3168,7 +3156,7 @@ public void RegisterEnemy(Combatant e)
 		}
 		if (best == null || bestD > (float)l.EffRange() * (float)mult)
 			return -1e30f;
-		Vector2 v = best.GlobalPosition - l.GlobalPosition;
+		Vector2 v = WrapDelta(l.GlobalPosition, best.GlobalPosition);
 		if (v.X == 0.0f && v.Y == 0.0f)
 			return -1e30f; // standing on the threat: keep the walk facing
 		return (float)System.Math.Atan2(v.Y, v.X);
@@ -3448,6 +3436,7 @@ public void RegisterEnemy(Combatant e)
 		if (_pilot && leaderLive && dir.LengthSquared() <= 0.0025f)
 		{
 			// orbit while everyone is up; walk onto a downed body and stop to channel revive
+			// LAP: bench lane, folded through WrapDelta like the live rails all the same
 			PartyMember down = null;
 			foreach (PartyMember mm in _party)
 			{
@@ -3459,7 +3448,7 @@ public void RegisterEnemy(Combatant e)
 			}
 			if (down != null)
 			{
-				Vector2 to = down.GlobalPosition - leader.GlobalPosition;
+				Vector2 to = WrapDelta(leader.GlobalPosition, down.GlobalPosition);
 				if (to.LengthSquared() > 576.0f)
 					dir = to.Normalized();
 			}
@@ -3471,7 +3460,7 @@ public void RegisterEnemy(Combatant e)
 				Boss b = GetActiveBoss();
 				if (b != null)
 				{
-					Vector2 to = b.GlobalPosition - leader.GlobalPosition;
+					Vector2 to = WrapDelta(leader.GlobalPosition, b.GlobalPosition);
 					float dist = to.Length();
 					if (dist > 110.0f)
 						dir = to.Normalized();
@@ -3498,7 +3487,7 @@ public void RegisterEnemy(Combatant e)
 						Combatant c = (Combatant)_enemies[i];
 						if (c == null || c.kind == "dead" || c.hp <= 0.0f)
 							continue;
-						float dd = c.GlobalPosition.DistanceSquaredTo(leader.GlobalPosition);
+						float dd = WrapDelta(leader.GlobalPosition, c.GlobalPosition).LengthSquared();
 						if (dd < nd)
 						{
 							nd = dd;
@@ -3506,7 +3495,7 @@ public void RegisterEnemy(Combatant e)
 						}
 					}
 					if (nearest != null)
-						faceTo = nearest.GlobalPosition - leader.GlobalPosition;
+						faceTo = WrapDelta(leader.GlobalPosition, nearest.GlobalPosition);
 				}
 			}
 		}
@@ -3794,7 +3783,7 @@ public void RegisterEnemy(Combatant e)
 			// is immune while the channel is progressing (reviveShield) so a swarm
 			// can't screw the rescue out, plus 2 s of post-revive invulnerability.
 			bool channeling = leaderLive && !moved
-							  && leader.GlobalPosition.DistanceTo(m.GlobalPosition) < REVIVE_RANGE;
+							  && WrapDelta(leader.GlobalPosition, m.GlobalPosition).Length() < REVIVE_RANGE; // LAP: folded adjacency - the channel works across a seam hop, not the 2400 px way around
 			if (channeling && m.reviveProgress <= 0.0f)
 				GD.Print("[10thAge] channel START on " + m.displayName + "'s body - stand still "
 						 + (int)REVIVE_CHANNEL + "s; the body is immune while it runs");
@@ -3865,7 +3854,8 @@ public void RegisterEnemy(Combatant e)
 		UpdateSummons(delta); // Yu's familiars: run at prey, detonate on contact OR on the fuse
 		UpdateCinderFx(delta); // cinder blooms: the pops the last CinderBurst loosed, grow + fade
 		UpdateChainFx(delta); // fx-feel9: chain bolts reveal + fade (Baldrun leader-bonus streaks)
-		UpdateCogFx(delta); // FX-lap: Hew's part cogs tumble, fall and fade at the drop site
+		// The UpdateCogFx pass went out WITH the FX cog pool (user hand-play 2026-11-30 one-cog law):
+		// the real pk=3 Pickup cog spins and seam-folds in its own Pickup._Process, like the gems.
 		UpdateMarthaFx(delta); // FX-lap: Martha's bite stamp decays and her broken iron crackles on its own cadence
 		UpdatePuffs(delta); // grit on foot plants: the map finally reads the horde as walking (user 2026-11-09)
 
@@ -5064,7 +5054,20 @@ public void RegisterEnemy(Combatant e)
 		// OUTSIDE the bubble never became prey and she hugged the seat. The ring now rides Hew's OWN
 		// reach (MAX keeps MARTHA_HUNT as the floor for short-ranged kits): anything he can shoot at
 		// she runs OUT to bite. AREA parts never widen the cannon (EffRange pins it), so this is HIS.
+		// ROUND 23 FALLBACK law (user 2026-11-30 hand-play: "If Hew gets too far away, her highest
+		// priority is always to run back to his side before seeking a new target"): HOME arms once
+		// she strays past MARTHA_LEASH of Hew. The walk below then steps toward HIS flank instead of
+		// after the prey, so the round-13 Hew-reach ring only ever decides WHAT is prey - it can never
+		// pull her further off the guard. This is also the user's "she never runs back to him for
+		// repairs" bug: the round-10 FLEE flip only replaced the step while prey sat OUT of her band,
+		// and the bite branch (in band) never moved her at all, so in a dense horde a chipped Martha
+		// stood in place, soaked, and died alone at the edge of the ring - far enough from Hew that
+		// the 1 hp/s MARTHA_NEAR weld never ticked (the frozen 47/99 read).
+		// The bands themselves stay as shipped (34 px seat, 120 px leash, MARTHA_FLEE_SPD home run):
+		// only the PRIORITY changes, and chipping (FLEE) still homes from any distance.
 		double huntRing = System.Math.Max(MARTHA_HUNT, hew.EffRange()); // ROUND 13: her hunt ring IS Hew reach
+		Vector2 homeOff = WrapDelta(hew.GlobalPosition, _marthaBody.GlobalPosition); // her offset FROM Hew
+		bool homeRun = _marthaFlee || homeOff.Length() > MARTHA_LEASH; // ROUND 23: chipped OR past his side band
 		foreach (Godot.Node2D n in enemies)
 		{
 			Combatant nc = (Combatant)n;
@@ -5102,7 +5105,19 @@ public void RegisterEnemy(Combatant e)
 			Vector2 off = WrapDelta(_marthaBody.GlobalPosition, pn.GlobalPosition);
 			double d2 = off.X * off.X + off.Y * off.Y;
 			bool ult = hew.ultT > 0.0; // Maximum Firepower!: +25% damage AND +25% attack speed on HER
-			if (d2 > touch * touch)
+			// ROUND 23 (user hand-play 2026-11-30: "her highest priority is always to run back to his
+			// side before seeking a new target. Currently she seems to sit tanking everything and
+			// dies alone ... I believe her low-HP return to Hew is also broken as she never runs back
+			// to him for repairs"): the WALK and the CHOMP get SEPARATE tests. The old shape moved her
+			// ONLY while prey sat OUT of her bite band, so iron that had already reached her froze her
+			// inside the bite branch in the middle of a horde: she soaked, never walked home, and the
+			// 1 hp/s MARTHA_NEAR weld (which needs her inside 100 px of Hew) never ticked - the frozen
+			// 47/99 read minutes into the run. Hew's reach ring still decides WHAT is prey; HOME now
+			// outranks it. Round-10 "she can still attack enemies while moving" and round-17 "the bite
+			// band chomps whatever gets that close" both stay - they just stop being an accident of the
+			// if/else.
+			bool inBand = d2 <= touch * touch; // ROUND 23: her OWN band, the same math the chomp uses below
+			if (!inBand)
 			{
 				// chomp band not reached yet: scuttle along the SHORTEST (wrap) route toward the prey
 				Vector2 step = off.Normalized(); // ROUND 10: while FLEEING the step flips HOME - she runs back to Hew, not after the prey (the user's flee law), and only the BITE BAND chomps (the user's "if they get close enough")
@@ -5115,9 +5130,13 @@ public void RegisterEnemy(Combatant e)
 	 step = new Vector2(0.0f, 0.0f); // on Hew's flank: stand and weld, prey out of band stays out
 	 }
 	 _marthaBody.GlobalPosition = WrapNearCamera(_marthaBody.GlobalPosition + step * (float)(MARTHA_SPEED * _marthaMvf * (_marthaFlee ? MARTHA_FLEE_SPD : 1.0) * mvf * delta));
-				_marthaCd = 0.0; // re-set, not banked: she only bites from a standstill inside the band
+					// ROUND 23: ONLY the chase step costs the cadence. Zeroing it on a HOME frame would
+				// leave the in-band chomp below a fresh clock every frame - a walking-home Martha
+				// with iron already in band would bite on every tick instead of every 1.5 s.
+				if (!inBand)
+					_marthaCd = 0.0; // re-set, not banked: she only bites from a standstill inside the band
 			}
-			else
+			if (inBand)  // ROUND 23: its OWN test, not an else: the walk above may move her on the SAME frame
 			{
 				_marthaCd -= delta;
 				if (_marthaCd <= 0.0)
@@ -5253,12 +5272,14 @@ public void RegisterEnemy(Combatant e)
 			MarthaVampSip(blast); // the shockwave is HER damage too, so it drinks
 		}
 	}
-//T// HEW "Upgrades!" leader bonus (user 2026-11-22): 5% per defeated enemy for a part boosting a
-//T// RANDOM stat for ALL characters (and Martha), run-permanent, applied INSTANTLY on the kill (no
-//T// pickup node to chase) and DIMINISHING: the n-th part of a kind lands at base x 0.9^n (assistant
-//T// pick - the user left stacking open and a flat 5% read as a snowball). Bosses never feed the lane:
-//T// OnEnemyKilled returns before this call for them. Downed bodies DO take parts (they are still on
-//T// the field); eliminated ones do not, and every character reads the SAME run-wide tally.
+//T// HEW "Upgrades!" leader bonus (user 2026-11-22, law amended by hand-play 2026-11-30: "every part
+//T// drops as a real cog. The bonus is only added after the cog is picked up"): 5% per defeated
+//T// enemy for a part boosting a RANDOM stat for ALL characters (and Martha), run-permanent and
+//T// DIMINISHING (the n-th part of a kind lands at base x 0.9^n, an assistant pick). NOTHING welds
+//T// on the kill: every granted part parks a never-expiring pk=3 field cog at the kill site and the
+//T// bonus lands only when a walker claims it. Bosses never feed the lane: OnEnemyKilled returns
+//T// before this call for them; a weld sweep still reaches downed bodies (they are on the field)
+//T// and every character reads the SAME run-wide tally.
 	private void UpgradePartDrop(Vector2 at) // FX-lap: the kill site rides in so the part can DROP visibly
 	{
 		if (LeaderBonusKey() != 13)
@@ -5274,29 +5295,24 @@ public void RegisterEnemy(Combatant e)
 		// kind travels on the field cog (Pickup.gearKind), so Pickup.cs re-states the same table.
 		int kind = (int)(Rng.Randf() * 7.0); // ROUND 13: SEVEN kinds, uniform
 		// the ROUND 12 belt-and-braces clamp went with the eighth kind: Randf is < 1, so * 7.0 lands 0..6 always
-		// ROUND 8 GEAR RAIL (user: "make hews gear parts drop like xp would and make it stay on the
-		// ground until picked up"): 5% of the GRANTED parts (ROUND 11: was 2.5%) do not weld on the spot - they become
-		// a real cog Pickup (pk=3) parked at the kill site, which never times out and welds only
-		// when someone walks over it. The weld half is shared (ApplyGearPart below), so a ground
-		// part is IDENTICAL to an instant one except for the wait. Pilot census kept for the smoke.
-		if (Rng.Randf() < GEAR_PART_CH)
-		{
-			_upGearLoose++; // pilot census: loose cogs vs welds
-			SpawnPickup(at, 3, kind); // pk=3: the gear cog; kind travels on the pickup
-			// ROUND 9 (user: "cog drops should always stay, like how XP works, and not grey out"):
-			// the FX tumble is REMOVED from the loose lane. It fell and FADED at the same spot the
-			// real cog parked on, so hand-play read the fading grey overlay as the drop vanishing -
-			// the persistent cog itself (full colour, spinning) is now the only thing at the site.
-			return; // NO instant weld: the part waits on the ground until someone walks over it
-		}
-		ApplyGearPart(kind, at);
+		// ROUND 8 GEAR RAIL law made WHOLE (user hand-play 2026-11-30: "There should be only one,
+		// every part drops as a real cog. The bonus is only added after the cog is picked up"):
+		// EVERY granted part becomes a real cog Pickup (pk=3) parked at the kill site - full colour,
+		// spinning, never timing out - and welds only when someone walks over it. The instant-weld
+		// half and ROUND 11's 5% GEAR_PART_CH roll are retired (the hand-play saw TWO cog reads and
+		// could not tell them apart), so one drop, one route: the fading tumble FX never comes back
+		// on top of the cog either - the ROUND 9 law, unchanged.
+		_upGearLoose++; // pilot census: every granted part is now a loose field cog
+		SpawnPickup(at, 3, kind); // pk=3: the gear cog; kind travels on the pickup
+		// the method ENDS here: the bonus waits for the walk-over; ApplyGearPart below re-enters
+		// only through CollectGearPart when the Pickup rail (pk=3) claims the cog
 	}
-	// ROUND 8: the weld half split out so the gear rail GROUND lane can re-enter it: identical
-	// damp/tally math, squad loop and Martha mirror. `at` only feeds the visible cog puff.
-	// A ground cog re-enters through CollectGearPart below: the landed cog carries the landing
-	// read and the walk-over re-puffs the fuse - like XP and every other Pickup, a walker hears
-	// BOTH the drop and the fuse. (round-8 draft, retune by hand)
-	private void ApplyGearPart(int kind, Vector2 at)
+	// The weld body, reached ONLY through CollectGearPart now the instant lane went out with the
+	// user's "every part drops as a real cog" law (2026-11-30): identical damp/tally math, squad
+	// loop and Martha mirror. The old `at` seat fed the decorative cog puff, which retired WITH
+	// the puff: the physical cog is the only read, so the weld half no longer needs a site. The
+	// drop read lives on SpawnPickup and the weld read on the pilot print below.
+	private void ApplyGearPart(int kind)
 	{
 		double damp; // the n-th part of THIS kind applies at base x 0.9^n
 		// ROUND 13 (user hand-play 2026-11-25): SEVEN kinds now, in the user's own order - 0 hp | 1 attack
@@ -5323,7 +5339,9 @@ public void RegisterEnemy(Combatant e)
 		string[] tag = { "hp", "damage", "attack speed", "move speed", "radius", "collection range", "xp" }; // pilot read only
 		if (_pilot)
 			GD.Print("[10thAge] (upgrades) part: " + tag[kind] + " x" + tally + " (dim " + (float)damp + ")");
-		DropCogFx(at); // FX-lap: the part the roll granted, DROPS visibly - a cog tumbles where the kill fell
+		// The DropCogFx puff retired WITH the FX cog lane (user hand-play 2026-11-30: "only one [cog]"):
+		// the physical cog is the whole read, so a weld adds no gear silhouette of its own. This body
+		// is now reached ONLY from CollectGearPart, i.e. after a walker claimed the cog.
 		// ROUND 13 pool, the user's own order (hand-play 2026-11-25: "HP, attack damage, attack speed, move
 		// speed, area, collection range, XP ... a 5% bonus at base ... continue their diminishing returns"):
 		// the multiplier tags ride base 1.0, so +0.05 x damp IS the +5% read; HEALTH stays flat points
@@ -5387,12 +5405,15 @@ public void RegisterEnemy(Combatant e)
 		// / _marthaEva stay declared and read: the soak, bite and dodge lanes above still fold them for the
 		// elixirs and auras that feed them, they simply never come up from a cog again.
 	}
-	// ROUND 8: the gear rail's GROUND re-entry: a picked-up cog welds EXACTLY like a rolled one
-	// (shared damp/tally math through ApplyGearPart). Called by the Pickup rail (pk=3), which
-	// passes the cog's spot so the fuse puffs where the walker found it.
+	// ROUND 8: the gear rail's GROUND re-entry, and now the ONLY route into ApplyGearPart: the Pickup
+	// rail (pk=3) hands over the cog's kind and the spot a walker claimed it at (user hand-play 2026-11-30:
+	// "the bonus is only added after the cog is picked up"). Nothing welds on the kill any more, so the
+	// damp/tally math lands HERE, and `at` feeds the claim read only - ApplyGearPart no longer wants a site.
 	public void CollectGearPart(int kind, Vector2 at)
 	{
-		ApplyGearPart(kind, at);
+		ApplyGearPart(kind);
+		if (_pilot)
+			GD.Print("[10thAge] (gear) cog claimed at (" + (int)at.X + "," + (int)at.Y + ")");
 	}
 	// ROUND 8 (user: "treat Martha like another party member" for ally/party buffs): she is not in
 	// _party, so she SAMPLES the standing squad's buff clocks at the top of every Martha tick. She
@@ -5439,58 +5460,12 @@ public void RegisterEnemy(Combatant e)
 		// always promised: no throw, no spam, the fallback paints instead.
 		try { return GD.Load(path) as Godot.Texture2D; } catch { return null; }
 	}
-	private void DropCogFx(Vector2 at)
-	{
-		// first free slot looses a cog AT the drop site; art when the rail wired one, ember square when
-		// not - the greybox never depends on the art (same contract as the bolt paint above).
-		for (int i = 0; i < _cogLife.Count; i++)
-		{
-			if (_cogLife[i] > 0.0)
-				continue; // live cogs keep their own frames
-			_cogLife[i] = COG_LIFE;
-			Godot.Node2D gn = _cogN[i];
-			gn.GlobalPosition = WrapNearCamera(at); // ROUND 17: fold the spawn anchor - a drop authored across a seam would ride the old view
-			gn.Position = new Vector2(0.0f, 0.0f); // the fall below drives Position: clear any banked offset
-			_cogS[i].Texture = cogFxTex; // null art: the sprite draws nothing, the square below takes the paint
-			_cogS[i].Modulate = new Color(1.0f, 1.0f, 1.0f, 1.0f);
-			_cogR[i].Modulate = new Color(1.0f, 1.0f, 1.0f, cogFxTex == null ? 1.0f : 0.0f); // fallback paints only while the rail is absent
-			_cogS[i].Visible = true;
-			_cogR[i].Visible = true;
-			break; // ONE cog per part: the part count and the cog count stay equal
-		}
-	}
-	private void UpdateCogFx(float delta)
-	{
-		// cogs tumble (rotation on the slot node), fall COG_DROP px over their life, and fade in the
-		// last half: the world clock like every pool above (soft-pause discipline, no real-time leak).
-		for (int i = 0; i < _cogLife.Count; i++)
-		{
-			if (_cogLife[i] <= 0.0)
-				continue; // idle slot: hidden and parked already
-			_cogLife[i] -= delta;
-			Godot.Node2D gn = _cogN[i];
-			if (_cogLife[i] <= 0.0)
-			{
-				_cogLife[i] = 0.0;
-				_cogS[i].Visible = false;
-				_cogR[i].Visible = false;
-				gn.GlobalPosition = new Vector2(-9000.0f, -9000.0f); // free-slot sentinel like every pool
-				continue;
-			}
-			// ROUND 17 (user hand-play: the cog "drops" stayed stuck in a line after a wrap): the
-			// live anchor rode raw coords while the camera slid ~2400 px on a leader wrap, so the
-			// fall drew at the OLD seam. Fold the anchor; the Position fall below rides the folded
-			// global, and free slots hold the -9000 sentinel untouched (the _cogLife guard above
-			// skips them first).
-			gn.GlobalPosition = WrapNearCamera(gn.GlobalPosition);
-			gn.Set("rotation", (float)(gn.GetRotation() + _cogSpin[i] * delta)); // tumble on the slot node so art AND fallback read it
-			gn.Position = new Vector2(gn.Position.X, gn.Position.Y + (float)(COG_DROP * delta / COG_LIFE)); // the approved fall: ~10 px over the life
-			float a = _cogLife[i] > COG_LIFE * 0.5 ? 1.0f : (float)(_cogLife[i] / (COG_LIFE * 0.5)); // fade only in the back half: the drop stays crisp
-			_cogS[i].Modulate = new Color(1.0f, 1.0f, 1.0f, a);
-			if (cogFxTex == null)
-				_cogR[i].Modulate = new Color(1.0f, 1.0f, 1.0f, a); // the square follows the same fade beat
-		}
-	}
+	// LAP (user hand-play 2026-11-30: "There should be only one, every part drops as a real cog"):
+	// DropCogFx and UpdateCogFx went out WITH the pool, the COG_* constants and the cogFxTex wiring
+	// that fed them - all four retired together, so nothing here can paint a second gear cog. The
+	// only gear read on the field is Pickup.cs pk=3: full-colour hew_gear art, spinning, never
+	// timing out, welds when a walker crosses it. ROUND 17's cog-anchor fold is moot with the lane
+	// gone: Pickup.cs already folds the cog through WrapNearCamera the way the gems do.
 	private void UpdateMarthaFx(float delta)
 	{
 		// Martha's stamp clocks: the bite chomp decays on its own ~0.18 s, and the broken iron looses
@@ -5632,7 +5607,7 @@ private void UpdateSpirits(float delta)
 		{
 			if (!mm.joined || mm.downed || mm.eliminated)
 				continue; // stranded / fallen: no bubble
-			Vector2 mt = mm.GlobalPosition - s.GlobalPosition;
+			Vector2 mt = WrapDelta(s.GlobalPosition, mm.GlobalPosition);
 			float md = mt.Length();
 			if (md < 110.0f * (float)mm.stat[StatTags.COLLECTION_RANGE] * (mm.elixMagT > 0.0 ? 1.10f : 1.0f) * (float)LeaderCollectMul() && md < dist)
 			{
@@ -5731,6 +5706,10 @@ private void UpdateSpirits(float delta)
 		// The round-8 lane below is history: she rides the census now, so the one-frame mirror lag stands.
 		// The fold covers XP gems here; the field-stream fold in Pickup.cs and her cog bite in UpdateMartha
 		// carry the same law, so "any type" is covered on all three routes.
+		// LAP (user hand-play 2026-11-30, Hew-leader run: a gem pile sat just ACROSS a seam while Hew
+		// stood on it, xp frozen): like Pickup.cs's cog ride, BOTH censuses below measure through
+		// WrapDelta, so a body one hop past a seam is NEAR and the magnet stream rides that hop -
+		// never the 2400 px way around. The contact test re-reads the folded delta the same way.
 		float marthaGemBubble = MarthaCollectBubble(); // ROUND 13: ONE source for her bubble radius - the Pickup cog rail asks the SAME accessor, // and her collection-range parts (_marthaCol) now widen it
 
 		if (_magnetT > 0.0)
@@ -5754,7 +5733,10 @@ private void UpdateSpirits(float delta)
 			{
 				if (!mm.joined || mm.downed || mm.eliminated)
 					continue; // downed/eliminated bodies + stranded recruits: no bubble
-				Vector2 mt = mm.GlobalPosition - gem.GlobalPosition;
+				// LAP: folded delta (Pickup.cs's cog law) - nearest member by the SHORTEST hop;
+				// the stream below rides this same vector, so a seam hop is a real pull (raw
+				// subtraction made a body across a seam look ~2400 px away and starved)
+				Vector2 mt = WrapDelta(gem.GlobalPosition, mm.GlobalPosition);
 				float md = mt.Length();
 				if ((md < 110.0f * (float)mm.stat[StatTags.COLLECTION_RANGE] * (mm.elixMagT > 0.0 ? 1.10f : 1.0f) * (float)LeaderCollectMul() || _magnetT > 0.0) && md < dist) // Magnetism elixir: bubble +10% | Inquisitive Mind: bubble +15% while Brook leads | XP magnet (rare kill drop): whole-field while the clock runs
 				{
@@ -5767,7 +5749,7 @@ private void UpdateSpirits(float delta)
 			// and claiming the stream CLEARS any member so exactly one owner drags one gem.
 			if (marthaGemBubble >= 0.0f)
 			{
-				Vector2 mm2 = _marthaBody.GlobalPosition - gem.GlobalPosition;
+				Vector2 mm2 = WrapDelta(gem.GlobalPosition, _marthaBody.GlobalPosition);
 				float md2 = mm2.Length();
 				if ((md2 < marthaGemBubble || _magnetT > 0.0) && md2 < dist)
 				{
