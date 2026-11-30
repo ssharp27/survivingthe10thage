@@ -446,10 +446,18 @@ func _populate_card(card: Panel, data: Dictionary) -> void:
 			# ROUND 22 (user: "Camp should follow the same logic for upgrades as the pause
 			# menu and show them on hover"): the pause reads Game.cs' upgrade_block key for
 			# its tooltip; the camp reads the SAME key into its own upgrade_texts rail. The
-			# fallback rebuilds the pause's condensed block from the raw picks train so a
-			# row that ships no block still answers honestly ("no picks yet" default).
-			upgrade_texts[ci] = str(data.get("upgrade_block", ""))
-			upgrade_texts[ci] = upgrade_texts[ci] if upgrade_texts[ci] != "" else _upgrade_block(str(data.get("picks", "no picks yet")))
+			# (ROUND 24 supersede: the fallback BELOW this rail is gone - CampCard now sends the
+			# pause's OWN upgrade_block key, so the camp reads the pause's block and nothing else.)
+			upgrade_texts[ci] = str(data.get("upgrade_block", "no picks yet")) # honest default, never a rebuild
+			# ROUND 24 (user hand-play 2026-11-30 camp lap: "the hover-over-upgrades tooltip still
+			# paints the old upgrade style, copy the pause menu's new style"). The fallback ABOVE
+			# is gone: CampCard() now sends the pause's OWN upgrade_block key (Game.cs: the same
+			# UpgradeBlock(m) PauseCard feeds), so the camp reads exactly the condensed block the
+			# pause prints - byte-identical ink, never a re-derived chain. UpgradeBlock answers
+			# "no picks yet" for a PC with nothing taken; the read's OWN default (line below
+			# the read) answers the same words if a row ever ships without the key - never a rebuild
+			# and the deprecated _upgrade_block(picks) one-line-per-pick chain the user screenshotted
+			# (Camp Old Style.png) is off the tooltip path for good.
 		var art_tr: TextureRect = body.get_node("Art") as TextureRect
 		# NO png = skip (the pause card's art rail): a kit without a mini still shows its column.
 		# load() on a res:// path is cached, so re-pointing the node each frame is free - that is
@@ -601,6 +609,19 @@ func _process(_delta: float) -> void:
 	# the raw mouse point (no event needed); this card is PROCESS_MODE_ALWAYS so the
 	# rail keeps ticking even under the camp's tree pause - same call-site shape as
 	# PauseMenu.gd's _process.
+	# ROUND 24 (user hand-play 2026-11-30 camp lap: "i added more people and still only 2
+	# of them paint on the campfire roster"). The camp node is instantiated ONCE for the whole
+	# run, so the roster rails only painted from the FIRST camp's snapshot: later recruits
+	# (Hew, Yu, Brook) never got a plate and the plates the first camp did offer kept stale
+	# rails (the camp read Yu at 67/83 while the live HUD strip read 73/93). Game.cs now
+	# re-offers party_data on EVERY ShowCampfire; this card re-derives the bars EVERY frame
+	# the camp is visible, so a body that joined since the node was built shows up and no
+	# rail can lag the sim. _refresh_bars only rebuilds when the measured grid width CHANGES
+	# (its 0.5 px guard), so a per-frame call only re-runs _populate_card over the five
+	# plates - the art load() is cached, which is the same no-stall law that let the pause
+	# repaint per frame (this node is PROCESS_MODE_ALWAYS, so it ticks under the camp's tree
+	# pause too).
+	_refresh_bars()
 	_hover_update()
 	# the plate re-fits the popup's settled GLOBAL rect every frame (root child; cheap
 	# two-line math), so deferred layout passes after _ready can never stale it.
@@ -766,28 +787,10 @@ func _pct_plain(p: float) -> String:
 # ported so the camp shows upgrades EXACTLY the way the pause menu does (user:
 # "Camp should follow the same logic for upgrades as the pause menu and show them
 # on hover") ---
-func _upgrade_block(picks: String) -> String:
-	# copied verbatim from PauseMenu.gd: Game.cs sends picks as "a, b, c"; the mockup
-	# reads one upgrade per row. A long pick list (a level-20 veteran) would spill past
-	# the panel, so the block prints the head and says how many more there are - the
-	# count never lies (the pop-up is tall, not a plate rail, so the pause's 9-row cap
-	# is the camp's cap too)
-	if picks == "" or picks == "no picks yet":
-		return "no picks yet"
-	var parts: Array = picks.split(", ")
-	var keep: int = parts.size()
-	if keep > 9:
-		keep = 9
-	var out: String = ""
-	for i in range(keep):
-		if i > 0:
-			out += "\n"
-		out += parts[i]
-	if parts.size() > keep:
-		if out != "":
-			out += "\n"
-		out += "+" + str(parts.size() - keep) + " more"
-	return out
+# ROUND 24 (user hand-play 2026-11-30 camp lap): the camp's copy of PauseMenu.gd's _upgrade_block
+# is DELETED. CampCard() now ships the pause's OWN upgrade_block key (UpgradeBlock(m)), so the
+# one-line-per-pick chain the user screenshotted (Camp Old Style.png) has no code path left -
+# the tooltip can only paint the condensed block the pause prints.
 
 func _wrap_words(txt: String, per_line: int) -> String:
 	# copied verbatim from PauseMenu.gd: pre-wrap at word boundaries so the tooltip

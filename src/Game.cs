@@ -8038,8 +8038,18 @@ private void UpdateSpirits(float delta)
 			// camp cannot emit target_changed any more and this route is removed. The pause
 			// card keeps the single route into _OnPauseTarget below.
 		}
-		else
-			_campfire.Set("party_data", CampfireCards()); // re-offer after a cancel
+		// ROUND 24 (user hand-play 2026-11-30 camp lap: "i added more people and still
+		// only 2 of them paint on the campfire roster"). The camp node is instantiated ONCE for
+		// the whole run - only the null-guard branch ever offered party_data, so every later
+		// camp re-showed the FIRST camp's rows: later recruits (Hew, Yu, Brook) never got a
+		// plate and the first camp's rails stayed stale (the camp read Yu at 67/83 while the
+		// live HUD strip read 73/93). So the offer is now unconditional: EVERY ShowCampfire
+		// re-offers the live roster, and Campfire.gd's _process re-derives the bars while the
+		// camp is up (its width guard makes that cheap). The null-guard branch keeps its own
+		// offer because party_data must land BEFORE AddChild - the screen builds its cards in
+		// _ready().
+		_campfire.Set("party_data", CampfireCards()); // every camp re-offers the live roster rows
+		_campfire.Set("stage_name", StageName()); // and the live stage name
 		_campfire.Show();
 		// THE CAMP PAUSE ARM (user 2026-11-15 hand-play: "It doesn't pause anymore." at the
 		// campfire): same contract as ShowPauseCard - nothing here ever armed the freeze, so
@@ -8496,6 +8506,15 @@ private void UpdateSpirits(float delta)
 		card["picks"] = m.pickHistory == "" ? "no picks yet" : m.pickHistory;
 		// the chips speak the ROSTER idx (see the law above the signal in Campfire.gd)
 		card["idx"] = m.memberIndex;
+		// ROUND 24 (user 2026-11-30 hand-play camp lap: "the hover-over-upgrades tooltip still
+		// paints the old upgrade style, copy the pause menu's new style"): Campfire.gd READS the
+		// pause's OWN upgrade_block key at :451, but CampCard never SENT it, so every camp hover fell
+		// through to Campfire.gd's _upgrade_block(picks) - the deprecated raw one-line-per-pick chain
+		// the user screenshotted (Camp Old Style.png). This line is PauseCard.cs:8575 VERBATIM: the
+		// SAME UpgradeBlock(m) the pause feeds, copied not rederived, so a camp hover and a pause
+		// hover cannot disagree about one track's condensed line or its compounded total. The picks
+		// rail above now feeds only the rest-flow rules - no plate paints it and no hover reads it.
+		card["upgrade_block"] = UpgradeBlock(m); // PauseCard.cs:8575 verbatim: ONE condensed line per track, compounded
 		// the live target logic this plate highlights, same value the pause card feeds its chips
 		// (PauseCard.cs:8549 idiom)
 		card["target_mode"] = m.targetMode;
