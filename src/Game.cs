@@ -2503,35 +2503,74 @@ public void RegisterEnemy(Combatant e)
 	// screen-edge law; something that CROSSES it and only stops acting beyond it = fold/raw-
 	// distance law. Draw-only Line2D at the vis band (z -10: above floor/patches/ring, below
 	// bodies + pickups); WrapNearCamera/WrapDelta math stays untouched. Removal: grep TEMP-EDGE.
-	private Godot.Line2D[] _bEdges = new Godot.Line2D[4]; // 0 top | 1 bottom | 2 left | 3 right (TEMP-EDGE)
+	// TEMP-EDGE nodes are plain fields + one named point pair, because every construct here must
+	// match an idiom the project already compiles: BuildTrainingRing (Game.cs:7772-7781) builds a
+	// Line2D with new Line2D(), sets Name/ZIndex/Width/Modulate/Position and assigns Points from a
+	// NAMED Vector2[] (never an inline array literal). `in` is a RESERVED C# word, so the inset pad
+	// is named pad below.
+	private Godot.Line2D _bTop = null;    // TEMP-EDGE
+	private Godot.Line2D _bBottom = null; // TEMP-EDGE
+	private Godot.Line2D _bLeft = null;   // TEMP-EDGE
+	private Godot.Line2D _bRight = null;  // TEMP-EDGE
 	private void UpdateBoundaryLines() // TEMP-EDGE
 	{
-		if (_bEdges[0] == null)
+		// built once; re-pinned every frame below (the frame is only honest after the layout pass,
+		// and a DPI-scaled window grows _visHalf)
+		if (_bTop == null)
 		{
-			for (int i = 0; i < 4; i++)
-			{
-				Godot.Line2D ln = new Godot.Line2D();
-				ln.Name = "TempEdge" + i;
-				ln.ZIndex = -10; // vis band (the training-ring tag band): above floor, under bodies
-				ln.Width = 6.0f; // TEMP-EDGE: fat enough that a stuck item reads clearly on it
-				ln.Modulate = new Color(0.92f, 0.25f, 0.25f, 0.85f); // TEMP-EDGE
-				AddChild(ln);
-				_bEdges[i] = ln;
-			}
+			_bTop = new Line2D();
+			_bTop.Name = "TempEdgeTop";
+			_bTop.ZIndex = -10; // vis band (the training-ring tag band): above floor, under bodies
+			_bTop.Width = 6.0f; // TEMP-EDGE: fat enough that a stuck item reads clearly on it
+			_bTop.Modulate = new Color(0.92f, 0.25f, 0.25f, 0.85f); // TEMP-EDGE
+			_bBottom = new Line2D();
+			_bBottom.Name = "TempEdgeBottom";
+			_bBottom.ZIndex = -10;
+			_bBottom.Width = 6.0f;
+			_bBottom.Modulate = new Color(0.92f, 0.25f, 0.25f, 0.85f); // TEMP-EDGE
+			_bLeft = new Line2D();
+			_bLeft.Name = "TempEdgeLeft";
+			_bLeft.ZIndex = -10;
+			_bLeft.Width = 6.0f;
+			_bLeft.Modulate = new Color(0.92f, 0.25f, 0.25f, 0.85f); // TEMP-EDGE
+			_bRight = new Line2D();
+			_bRight.Name = "TempEdgeRight";
+			_bRight.ZIndex = -10;
+			_bRight.Width = 6.0f;
+			_bRight.Modulate = new Color(0.92f, 0.25f, 0.25f, 0.85f); // TEMP-EDGE
+			// the point pair is filled by the re-pin block below in the same call, so the four nodes
+			// only need to exist here; AddChild keeps them drawn
+			AddChild(_bTop);
+			AddChild(_bBottom);
+			AddChild(_bLeft);
+			AddChild(_bRight);
 		}
 		// pin to the LIVE frame every frame: the window is only honest after the layout pass,
 		// and a DPI-scaled window grows _visHalf, so re-pin always (4 nodes x 2 points = trivial)
+		// TEMP-EDGE: `in` is a reserved C# word, so the inset pad is named pad here
+		// the pad is half the stroke (6 px) plus margin, so the ink is never cropped by the frame
 		Vector2 cen = GetCameraCenter();
 		Vector2 half = GetVisibleHalfExtents();
-		float in = 10.0f; // TEMP-EDGE: half the stroke + margin, so the ink is never cropped
-		_bEdges[0].GlobalPosition = cen;
-		_bEdges[0].Points = new Vector2[] { new Vector2(-(half.X - in), -(half.Y - in)), new Vector2(half.X - in, -(half.Y - in)) };
-		_bEdges[1].GlobalPosition = cen;
-		_bEdges[1].Points = new Vector2[] { new Vector2(-(half.X - in), half.Y - in), new Vector2(half.X - in, half.Y - in) };
-		_bEdges[2].GlobalPosition = cen;
-		_bEdges[2].Points = new Vector2[] { new Vector2(-(half.X - in), -(half.Y - in)), new Vector2(-(half.X - in), half.Y - in) };
-		_bEdges[3].GlobalPosition = cen;
-		_bEdges[3].Points = new Vector2[] { new Vector2(half.X - in, -(half.Y - in)), new Vector2(half.X - in, half.Y - in) };
+		float pad = 10.0f;
+		float w = half.X - pad;
+		float h = half.Y - pad;
+		Vector2[] pts = new Vector2[2]; // TEMP-EDGE: named pair, the proven Points idiom
+		_bTop.GlobalPosition = cen;
+		pts[0] = new Vector2(-w, -h);
+		pts[1] = new Vector2(w, -h);
+		_bTop.Points = pts;
+		_bBottom.GlobalPosition = cen;
+		pts[0] = new Vector2(-w, h);
+		pts[1] = new Vector2(w, h);
+		_bBottom.Points = pts;
+		_bLeft.GlobalPosition = cen;
+		pts[0] = new Vector2(-w, -h);
+		pts[1] = new Vector2(-w, h);
+		_bLeft.Points = pts;
+		_bRight.GlobalPosition = cen;
+		pts[0] = new Vector2(w, -h);
+		pts[1] = new Vector2(w, h);
+		_bRight.Points = pts;
 	}
 
 	// re-scatter the motion-cue patches over the (possibly grown) wrap period
