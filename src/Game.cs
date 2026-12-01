@@ -2495,6 +2495,62 @@ public void RegisterEnemy(Combatant e)
 				 (int)(_visHalf.Y * 2.0f) + " world px | wrap period " + (int)_wrapW + "x" + (int)_wrapH);
 	}
 
+	// TEMP-LAW (2026-12-01): fold math vs period law, the second debug read for the boundary
+	// reports. A legal WrapNearCamera snap shifts a body by EXACTLY one period along one axis
+	// (the seam sits 240 px OUTSIDE the measured frame, so legal folds are never visible). If a
+	// snap distance disagrees with the period law - fold box and period diverged - or the
+	// camera-law holds the leader a whole period from the camera center, that IS the mid-screen
+	// stuck-line signature: print it instead of trusting the eye. Budget 40 prints per lap.
+	// Removal: grep TEMP-LAW / TEMP-EDGE, they leave together.
+	private int _lawBudget = 40; // TEMP-LAW
+	private void LawFoldProbe(Vector2 moved, Vector2 folded, string tag) // TEMP-LAW
+	{
+		if (_lawBudget <= 0)
+		{
+			return;
+		}
+		double dx = System.Math.Abs(moved.X - folded.X);
+		double dy = System.Math.Abs(moved.Y - folded.Y);
+		if (dx < 2.0 && dy < 2.0)
+		{
+			return; // already inside the fold box: nothing snapped
+		}
+		// legal snaps: exactly one period along X, Y, or the corner
+		if ((dx <= 2.0 || System.Math.Abs(dx - _wrapW) <= 2.0) &&
+			(dy <= 2.0 || System.Math.Abs(dy - _wrapH) <= 2.0))
+		{
+			return;
+		}
+		_lawBudget -= 1;
+		Vector2 bc = GetCameraCenter();
+		GD.Print("[10thAge] TEMP-LAW bad fold " + tag + ": moved " + (int)moved.X + "," + (int)moved.Y +
+			" folded " + (int)folded.X + "," + (int)folded.Y +
+			" | period " + (int)_wrapW + "x" + (int)_wrapH +
+			" | cam " + (int)bc.X + "," + (int)bc.Y +
+			" | frame " + (int)(_visHalf.X * 2.0f) + "x" + (int)(_visHalf.Y * 2.0f)); // TEMP-LAW
+	}
+
+	// TEMP-LAW: camera law: the fold box is centred on GetCameraCenter(), so the leader must
+	// stay inside one period of it. A raw offset >= one period means the box (and its seam)
+	// slid INTO the drawn frame - the stuck-line condition. Print while broken, budget below.
+	private void CamLawProbe() // TEMP-LAW
+	{
+		if (_leader == null || _lawBudget <= 0)
+		{
+			return;
+		}
+		// TEMP-LAW: raw (never folded) leader offset vs the fold center: the law says the
+		// camera lerps toward it every frame, so this must stay under one period.
+		Vector2 raw = _leader.GlobalPosition - GetCameraCenter();
+		if (System.Math.Abs(raw.X) >= _wrapW || System.Math.Abs(raw.Y) >= _wrapH)
+		{
+			_lawBudget -= 1;
+			GD.Print("[10thAge] TEMP-LAW cam-law broken: leader raw " + (int)raw.X + "," + (int)raw.Y +
+				" | period " + (int)_wrapW + "x" + (int)_wrapH +
+				" | frame " + (int)(_visHalf.X * 2.0f) + "x" + (int)(_visHalf.Y * 2.0f)); // TEMP-LAW
+		}
+	}
+
 	// TEMP DIAGNOSTIC (2026-12-01 debug aid for the boundary reports - REMOVE when done):
 	// red edges pinned to the VISIBLE frame every frame. The real fold seam sits wrapW/2 from
 	// the camera center = 240 px OUTSIDE this frame (the +480 in the period above), so a
@@ -3247,6 +3303,8 @@ public void RegisterEnemy(Combatant e)
 		// TEMP-EDGE: red frame-edge lines pinned every frame (also during the boot/stage holds,
 		// so they read from the first second); removal: grep TEMP-EDGE.
 		// Draw-only: no physics, no rail touches the fold math.
+		// TEMP-LAW: camera-law read every frame; removal: grep TEMP-LAW. One call per frame.
+		CamLawProbe();
 		UpdateBoundaryLines();
 		RebuildSeparationGrid(); // parent-first: the hash snapshots the registry before any
 		// rail can bail out, so the enemies that process after this always read a fresh grid
@@ -4685,7 +4743,12 @@ public void RegisterEnemy(Combatant e)
 				double d2 = off.X * off.X + off.Y * off.Y;
 				if (d2 > touch * touch)
 				{
-					s.GlobalPosition = WrapNearCamera(s.GlobalPosition + off.Normalized() * (float)(_undSpd[i] * delta)); // shamble toward prey
+					// TEMP-LAW: period-law read on the horde lane; removal: grep TEMP-LAW
+					{
+						Vector2 lawMoved = s.GlobalPosition + off.Normalized() * (float)(_undSpd[i] * delta); // TEMP-LAW
+						s.GlobalPosition = WrapNearCamera(lawMoved); // TEMP-LAW
+						LawFoldProbe(lawMoved, s.GlobalPosition, "undead"); // TEMP-LAW
+					}
 					}
 					else
 					{
@@ -5803,7 +5866,11 @@ private void UpdateSpirits(float delta)
 				continue;
 			// gems sit where bodies died: fold them like everything else, so a player
 			// who wanders off loops back to them instead of losing them off-world
-			gem.GlobalPosition = WrapNearCamera(gem.GlobalPosition);
+			// TEMP-LAW: fold-follow probe on the chip lane: a snap here = the box moved under a still body
+			// Removal: grep TEMP-LAW
+			Vector2 lawWas = gem.GlobalPosition; // TEMP-LAW
+			gem.GlobalPosition = WrapNearCamera(lawWas); // TEMP-LAW
+			LawFoldProbe(lawWas, gem.GlobalPosition, "gem"); // TEMP-LAW
 			// nearest living member whose bubble holds this gem: on overlap the
 			// CLOSEST PC owns the magnet so a gem rides one stream, and pickup
 			// pays that member's own XP_PCT tag (party max 5, gems few: cheap)
@@ -6024,7 +6091,15 @@ private void UpdateSpirits(float delta)
 			// camera ~2400 px, so they never came with the new view. Fold the moved position around
 			// the camera - same torus law as every mover (the parked -8000 slots above skip first);
 			// the despawn below still kills a bolt a touch past the frame, so volley law is untouched.
-			b.GlobalPosition = WrapNearCamera(b.GlobalPosition + _bulletVel[i] * delta);
+			// TEMP-LAW: period-law read on the volley lane; removal: grep TEMP-LAW
+			{
+				// fold-honest move: compute the moved (RAW) position first, keep it for the probe
+				// (the inline WrapNearCamera hid the moved value from inspection)
+				// Removal: grep TEMP-LAW
+				Vector2 lawMoved = b.GlobalPosition + _bulletVel[i] * delta; // TEMP-LAW
+				b.GlobalPosition = WrapNearCamera(lawMoved); // TEMP-LAW
+				LawFoldProbe(lawMoved, b.GlobalPosition, "bullet"); // TEMP-LAW
+			}
 			// HURL tumble (user 2026-11-12 hand-play): only thrown-goblin slots hold a non-zero
 			// spin, so arrows / bolts / fireballs never twitch; the tumble rides the NODE so the
 			// art child AND the fallback square turn. Motion + hit lanes read POSITION: visual only.
@@ -6147,7 +6222,12 @@ private void UpdateSpirits(float delta)
 			_shotLife[i] -= delta;
 			// ROUND 17: same wrap fold as the volley bolts - the party's shots rode raw coords
 			// while the camera slid ~2400 px on a leader wrap, so they drew stuck in a seam line.
-			s.GlobalPosition = WrapNearCamera(s.GlobalPosition + _shotVel[i] * delta);
+			// TEMP-LAW: period-law read on the PC-shot lane; removal: grep TEMP-LAW
+			{
+				Vector2 lawMoved = s.GlobalPosition + _shotVel[i] * delta; // TEMP-LAW
+				s.GlobalPosition = WrapNearCamera(lawMoved); // TEMP-LAW
+				LawFoldProbe(lawMoved, s.GlobalPosition, "shot"); // TEMP-LAW
+			}
 			Vector2 p = s.GlobalPosition;
 			Vector2 bc = GetCameraCenter();
 			if (_shotLife[i] <= 0.0 ||
