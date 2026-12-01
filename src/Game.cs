@@ -7881,8 +7881,8 @@ private void UpdateSpirits(float delta)
 		{
 			// the leader obviously can't recruit itself (user rule); the table itself stays
 			// leader-agnostic so any PC can show up when another one leads the run
-			// TEMP (2026-12-01): !pm.displayName.Equals("Hew") keeps Hew off the recruit draw
-			if (!pm.isLeader && pm.memberIndex < JOIN_W[row].Length && !pm.displayName.Equals("Hew"))
+			// TEMP (2026-12-01): pm.displayName != "Hew" keeps Hew off the recruit draw
+			if (!pm.isLeader && pm.memberIndex < JOIN_W[row].Length && pm.displayName != "Hew")
 				{ pool[poolCount++] = pm.memberIndex; }
 		}
 		for (int s = 0; s < slots && poolCount > 0; s++)
