@@ -1638,3 +1638,44 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   under review with the user (kills read far too slow: base damage, per-level growth, ult gate/uptime, band width
   and a thunder knockback were offered, no numbers landed yet) - this push is FX only; the boundary diagnosis, the
   TEMP-EDGE + TEMP-LAW probes and the Hew pool gate remain as before.
+
+## ROUND-24 FOLLOW-UP 2 (2026-12-01, eleventh push) - HEW HUD2: damage 25, band 28 px, lance ALWAYS full reach, Thundermark DoT
+- USER REPORT (2026-12-01): "Hew struggles the most pre level 10 honestly." Their asks, verbatim intent: bump damage
+  to 25; change the band width to 28; the Thunder Cannon must "always hit at maximum possible range no matter the
+  target" (their example: a target 10 px away is hit AND the shot still travels the full 520 px hitting everything);
+  "Not a fan of the recoil, it looked and worked really jank" - the thunder knockback PROPOSED last round was never
+  landed and stays dead: no recoil code exists in the tree. New DoT THUNDERMARK: "the usual 1 damage per second for
+  5 seconds ... adds a little bit of extra damage and also adds to the vulnerability bonuses".
+- FIX LANDED (guarded hew_hud2_r24.py, exact-line anchors asserted, six PM sites; ONE commit, six files):
+  * Main.tscn Hew node (line 195, found via displayName = "Hew" - the OTHER weaponDamage = 20.0 at line 22 is
+    Baldrun and stayed untouched): 20.0 -> 25.0.
+  * PartyMember.cs CANNON_BAND_PX 14.0 -> 28.0 (the band half-width base; barrel/AREA/lead/ult dials unchanged
+    multipliers on top of the new base).
+  * FULL-REACH lance law: the cannon block now computes aimLen = e.Length() ONLY as the normalize guard, while
+    segLen = (float)HewFireLeash() - the beam punches the WHOLE leash (up to the pinned 520 px), never muzzle->
+    prey. A 10-px prey still eats the hit and the lance rakes everything in the corridor to the cap. The muzzle
+    beam-art span switched to the SAME segLen so the visual reads the full lance, not muzzle->prey.
+  * Thundermark applier: nc.Thundermark(HEW_MARK_DPS, HEW_MARK_T) unconditional on the lance sweep (no rune gate,
+    unlike the fire-rune Burn above it). HEW_MARK_DPS = 1.0 / HEW_MARK_T = 5.0 pinned at the kit (the user's
+    literal numbers; rides NO cards - deliberate, honest to their kit text).
+  * Combatant.cs: its OWN status pair thunderDps/thunderT + Thundermark()/TickThundermark(), mirroring the
+    necrotic idiom byte-shape (stronger-mark owns the tick, window refresh-never-stack, expiry clears the dps,
+    TakeDamage(dps * delta) rides the shared kill scan). Inserted before Slowed().
+  * THE VULNERABILITY RAIL, NOT A NEW NUMBER: the user's "adds to the vulnerability bonuses" rides the EXISTING
+    UniqueDoTs() crossfire rail (+5% damage taken per UNIQUE DoT running, bosses half, user 2026-11-07) - one
+    count line added: if (thunderT > 0.0) n++. The cinder bloom, Drink "burning body" and Plague pass-on rails
+    key on OTHER pairs only, so Thundermark can never be eaten by them.
+  * Tick wires on the own-pair discipline: Enemy.cs after TickNecrotic, Boss.cs after TickNecrotic.
+- POST-EDIT SURVEY: PM 5562 -> 5578 lines, braces 249/249, the ONE lone-LF line (3311) PRESERVED (count=1);
+  Combatant.cs now 343 lines, braces 24/24; Thundermark texts x5 in Combatant (header-pair mention + defs +
+  rail), x1 call + x2 comments in PM, x1 tick in Enemy/Boss each. Main.tscn: exactly one 25.0. The disambiguated
+  Burn site: two identical nc.Burn(fireDps, 5.0) sites existed (tome + cannon lanes); the guarded script took the
+  ONLY one between the cannon segLen and the muzzle line with the if (fireDps > 0.0) guard above it.
+- SIDE LANES KEPT: strikes/splash maths, Explosive Finale (kill detonation blob from the FOLLOW-UP push), the
+  fire rune Burn, TryChainLightning, the commented pending-blast blocks, the ult dials, the gear carve-out and
+  the Martha home-run fix all untouched.
+- MIRROR (syncCogPD.py EXTENDED to 8 files: Combatant.cs, Enemy.cs, Boss.cs joined the list): see the sync run
+  below for byte counts.
+- STILL OWED: the user's MSBuild verdict (arbiter; no local .NET SDK); the boundary diagnosis, TEMP-EDGE + TEMP-
+  LAW probes and the Hew pool gate remain as before. Pre-level-10 pressure is now aimed at by 25 base + 28 px
+  band + full-reach lance + 5 s x 1 dmg Thundermark + the crossfire fee they enable.

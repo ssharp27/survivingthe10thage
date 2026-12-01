@@ -190,6 +190,7 @@ public partial class Boss : Combatant
         TickBleed((double)delta); // bosses bleed too: same own-pair discipline as burn
         TickPoison((double)delta); // bosses get poisoned too: same own-pair discipline
         TickNecrotic((double)delta); // bosses catch necrotic flame too: same own-pair discipline
+        TickThundermark((double)delta); // bosses catch Thundermark too: same own-pair discipline
         Game g = GetParent() as Game;
         if (g == null)
             return;

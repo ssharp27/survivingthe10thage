@@ -445,6 +445,7 @@ public partial class Enemy : Combatant
         TickBleed((double)delta); // Bruno's bleed ticks on the same discipline (own pair)
         TickPoison((double)delta); // Brook's venom ticks on the same own-pair discipline
         TickNecrotic((double)delta); // Hapi's necrotic flame ticks on the same own-pair discipline
+        TickThundermark((double)delta); // Hew's Thundermark ticks on the same own-pair discipline
         Game g = GetParent() as Game; // hoisted: the drink seat gates the spd calc below
         if (g == null)
             return;

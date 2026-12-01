@@ -635,9 +635,16 @@ public partial class PartyMember : Godot.Node2D
 		public int barrelRank = 0;  // Wider Barrel ranks: ROUND 24 the beam band widens +25% per rank (3 ranks = +75%)
 		public double vampRank = 0.0; // Vampiric Core ranks: ROUND 24 heals Martha from HER OWN damage only, 2.5%/rank
 		public int exploRank = 0;   // Explosive Finale ranks: ROUND 24 kill blast 50/75/100% damage at a 30/60/90 px ring
-		static readonly double CANNON_BAND_PX = 14.0;  // half-width of the cannon beam lane (retune by eye)
+		static readonly double CANNON_BAND_PX = 28.0;  // half-width of the cannon beam lane (ROUND 24 FOLLOW-UP 2: user band base 14 -> 28 px half-width)
 		static readonly double CANNON_BEAM_ART_PX = 73.0;  // rail law: art = 146x36 = transparent pad 73 + LANCE 73 = this span denominator
 		static readonly double CANNON_SPLASH_PX = 40.0; // BASE splash radius: the damage ring + the painted blob widen with the area dials at the commit site (user 2026-11-23: "the explosion radius... gets increased with upgrades")
+		//T// ROUND 24 FOLLOW-UP 2 (user 2026-12-01): Thundermark DoT - the lance stamps EVERY body it
+		//T// sweeps with the usual 1 dmg/s for 5 s. PINNED at the applier (the user's literal numbers;
+		//T// rides NO cards). Own Combatant pair so burn/bleed/venom/necrosis + cinder + Drink rails
+		//T// never key on it; it counts in the UniqueDoTs crossfire rail (the user's "adds to the
+		//T// vulnerability bonuses"). Also this round: base damage 20 -> 25 (Main.tscn), band 14 -> 28.
+		static readonly double HEW_MARK_DPS = 1.0;  // Thundermark dmg/s (user 2026-12-01)
+		static readonly double HEW_MARK_T = 5.0;    // Thundermark window seconds (user 2026-12-01)
 		//T// ROUND 24 (user rework list): WEAPON LEVEL tally - the authored per-level growth lane
 		//T// (Game.cs: every level-up adds +0.5 weapon damage to all members) bumps this next to it,
 		//T// so "fire leash +10 px per level" reads a real, honest level count, not a damage guess.
@@ -4967,8 +4974,14 @@ public partial class PartyMember : Godot.Node2D
 			if (ultT > 0.0)
 				splashR *= 1.5; // Maximum Firepower!: the blast ring widens under the ult too
 			Vector2 e = pg.WrapDelta(p, best.GlobalPosition);
-			float segLen = e.Length();
-			if (segLen >= 0.001f)
+			// ROUND 24 FOLLOW-UP 2 (user 2026-12-01): the lance ALWAYS punches the FULL reach, never
+			// muzzle->prey: a prey 10 px away still eats the hit AND the beam keeps flying the whole fire
+			// leash (up to the pinned 520 px), raking every body in the corridor out to the cap. dir still
+			// rides the prey line; the guard below stays on the AIM vector so a same-spot prey cannot
+			// normalize a zero.
+			float aimLen = e.Length();
+			float segLen = (float)HewFireLeash(); // the beam span: FULL reach at EVERY range (user law)
+			if (aimLen >= 0.001f)
 			{
 				Vector2 dir = e.Normalized();
 				for (int i2 = 0; i2 < enemies.Count; i2++)
@@ -4980,7 +4993,7 @@ public partial class PartyMember : Godot.Node2D
 					Vector2 r = pg.WrapDelta(p, c.GlobalPosition);
 					float along = r.X * dir.X + r.Y * dir.Y;
 					if (along < 0.0f - nc.hitR || along > segLen + nc.hitR)
-						continue; // only bodies between the muzzle and the prey get punched
+						continue; // outside the FULL-reach lance span now: bodies past the cap stay untouched
 					float perp = (float)System.Math.Abs(r.X * dir.Y - r.Y * dir.X);
 					if (perp > (float)band + nc.hitR)
 						continue; // the cannon band: what the blast actually sweeps
@@ -4994,6 +5007,9 @@ public partial class PartyMember : Godot.Node2D
 					pg.TryChainLightning(c); // Baldrun seat: the hit may loose a chain
 					if (fireDps > 0.0)
 						nc.Burn(fireDps, 5.0); // fire rune rides any kit, same 5 s window as the fan
+					//T// Thundermark (user 2026-12-01): the stamp rides the LANCE sweep itself, UNCONDITIONAL -
+					//T// no rune gate like the fire bonus; the stronger-mark refresh idiom never stacks it.
+					nc.Thundermark(HEW_MARK_DPS, HEW_MARK_T); // the usual 1 dmg/s for 5 s on EVERY swept body (pinned pair below)
 				}
 //					// BLAST PENDING (user 2026-11-24 round 7): the ring damage + the blob paint ~0.2 s AFTER the beam fires,
 //					// so the shot reads hit > explosion. We snapshot the live bodies and the ring dials at the shot;
@@ -5036,7 +5052,7 @@ public partial class PartyMember : Godot.Node2D
 				Vector2 mv = e - new Vector2(0.0f, -20.0f); // muzzle->prey line: the beam runs gun->prey, the Keeko tome->prey span idiom
 				_muzzleFx.Position = new Vector2(0.0f, -20.0f); // muzzle seat (the padded art pivots at the flare)
 				_muzzleFx.Set("rotation", (float)System.Math.Atan2(mv.Y, mv.X)); // nose rides the shot line
-				_muzzleFx.Scale = new Vector2((float)System.Math.Max(8.0f, mv.Length()) / (float)CANNON_BEAM_ART_PX, 1.0f); // span stretch to REACH the prey (Sprite2D.Scale is the proven resize lane); flare stays pinned at the seat
+				_muzzleFx.Scale = new Vector2((float)System.Math.Max(8.0f, segLen) / (float)CANNON_BEAM_ART_PX, 1.0f); // span stretch to the FULL lance reach (the beam now always flies to the cap) (Sprite2D.Scale is the proven resize lane); flare stays pinned at the seat
 				_muzzleFx.Visible = true;
 				_splashT = 0.18f; // decays muzzle + splash on one beat (assistant pick, retune by eye)
 			}

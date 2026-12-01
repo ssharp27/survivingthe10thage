@@ -93,6 +93,9 @@ public partial class Combatant : Godot.Node2D
 		// Hapi's necrosis lives below in its own pair; count it via the window like burn/bleed/poison
 		if (necrosisT > 0.0)
 			n++;
+		// Hew's Thundermark counts too (user 2026-12-01: the DoT rides the vulnerability fee)
+		if (thunderT > 0.0)
+			n++;
 		return n;
 	}
 
@@ -239,6 +242,38 @@ public partial class Combatant : Godot.Node2D
 		TakeDamage(necrosisDps * delta); // necrotic kills ride the shared kill scan like any other
 		if (necrosisT <= 0.0)
 			necrosisDps = 0.0; // expiry clears the dps (same fix as the burn/bleed/poison pairs)
+	}
+
+	// Hew's Thundermark (user 2026-12-01): bodies pierced by Hew's Thunder Cannon run thunderDps
+	// damage/sec for thunderT seconds (user kit: the usual 1 dmg/s for 5 s, pinned at the applier).
+	// Its OWN status pair mirroring burn/bleed/venom/necrosis: the cinder bloom, the Drink "burning body"
+	// and the Plague pass-on rails can NEVER key on it. It DOES ride the UniqueDoTs crossfire rail
+	// below - the user asked that Thundermark 'adds to the vulnerability bonuses', and that +5%/unique
+	// DoT rail (bosses half) is its only fee. Kills ride the shared kill scan like any other.
+
+	public double thunderDps = 0.0;
+	public double thunderT = 0.0;
+
+	public void Thundermark(double dps, double dur)
+	{
+		if (dps <= 0.0 || dur <= 0.0)
+			return; // a clean shot never sets a window
+		if (dps >= thunderDps)
+			thunderDps = dps; // the stronger mark owns the tick
+		if (dur > thunderT)
+			thunderT = dur; // the window refreshes, never stacks
+	}
+
+	public void TickThundermark(double delta)
+	{
+		if (thunderT <= 0.0)
+			return;
+		thunderT -= delta;
+		if (thunderT < 0.0)
+			thunderT = 0.0;
+		TakeDamage(thunderDps * delta); // thundermark kills ride the shared kill scan like any other
+		if (thunderT <= 0.0)
+			thunderDps = 0.0; // expiry clears the dps (same fix as the burn/bleed/poison/necrotic pairs)
 	}
 
 	public void Slowed(double mul, double duration)
