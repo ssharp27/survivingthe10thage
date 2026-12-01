@@ -380,8 +380,8 @@ public partial class Game : Godot.Node2D
 	// pending 0.1 s ring into this lane and replaced the flat ~60 px pick).
 	// The Leader Bonus lane is separate: every defeated enemy while Hew leads has a 5% chance to drop an
 	// UPGRADE part (5% damage / 5% attack speed / 5% radius / 1 armour / 5 hp / 5% crit / 5% evasion / 5% move speed (ROUND 12 widened the pool from five kinds) boosting that stat for ALL
-	// characters and Martha, run-permanent and FULL-VALUE (ROUND 24: every cog lands at FULL base - the
-	// 0.9^n diminishing pick retired); Game.cs counts
+	// characters and Martha, run-permanent; DIMINISHING for the party (n-th part = base x 0.9^n) and FULL-VALUE
+	// for MARTHA only (ROUND 24 carve-out: she alone lost the diminishing pick); Game.cs counts
 	// the kinds and calls PartyMember.applyUpgradeBonus + the Martha fields.
 	// NOTE: no claw-specific guards remain (2026-11-23 restore) - every track, claw and Hew alike, keeps rank.
 	static readonly int[] OPT_BARREL = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 1, 0, 0, 0 };
@@ -865,16 +865,16 @@ public partial class Game : Godot.Node2D
 		// HEW "Upgrades!" leader bonus (user 2026-11-22): every defeated enemy has a 5% chance to
 		// drop a part that boosts a RANDOM stat for ALL characters (and Martha): 5% Damage / 5%
 		// Attack Speed / 5% Radius / +1 Armour / +5 HP, run-permanent. Parts land INSTANTLY on the
-		// kill (no pickup node to chase) and FULL-VALUE (ROUND 24 user law: Martha's cog bonuses LOST their
-		// diminishing returns - the 0.9^n assistant pick retired to damp = 1.0, so a lucky run no longer
-		// plateaus). Counters are RUN-WIDE: every character reads the
+		// kill (no pickup node to chase) and DIMINISH for the party: the n-th part of a kind applies at base x 0.9^n
+		// (the ROUND 12 assistant pick is BACK); MARTHA alone lands FULL-VALUE (ROUND 24 carve-out: only Martha
+		// lost the diminishing returns). Counters are RUN-WIDE: every character reads the
 		// SAME tally, which is what "for ALL characters" means.
 		// ROUND 13 (user hand-play 2026-11-25): the pool re-spec'd to SEVEN kinds, so the ROUND 12 ARMOUR /
 		// CRIT / EVASION tallies retired WITH the draw - the tags and the lanes that read them (the soak, the
 		// bite, the dodge) stay exactly where they are: elixirs, leader auras and the cards still feed them.
 		// ROUND 13: collection range and XP joined the pool, so they get their own run-wide tally.
 		int _upHpN = 0;   // ROUND 13: the seven tallies, in the user's own order (hp | damage | attack speed | move speed | radius | collection range | xp)
-		int _upDmgN = 0;  // parts of each kind dropped this run (pilot read only - ROUND 24 retired the dampener to 1.0)
+		int _upDmgN = 0;  // parts of each kind dropped this run (drives the party 0.9^n damp again; Martha reads 1.0)
 		int _upSpdN = 0;
 		int _upMvfN = 0;
 		int _upRadN = 0;
@@ -5443,7 +5443,7 @@ public void RegisterEnemy(Combatant e)
 		// continue their diminishing returns as previously mentioned" - SEVEN kinds, uniform, in the
 		// user's own order: 0 hp | 1 attack damage | 2 attack speed | 3 move speed | 4 area | 5 collection range | 6 xp.
 		// ROUND 12's EIGHT is SUPERSEDED (armour, crit and evasion dropped OUT; collection range and XP came in);
-		// the 5% base is the 0.05 in ApplyGearPart below - ROUND 24 pinned the dampener at 1.0, so every cog lands a FULL 5%.
+		// the 5% base is the 0.05 in ApplyGearPart below - party cogs STILL diminish (0.9^n); only MARTHA lands a FULL 5%.
 		// kind travels on the field cog (Pickup.gearKind), so Pickup.cs re-states the same table.
 		int kind = (int)(Rng.Randf() * 7.0); // ROUND 13: SEVEN kinds, uniform
 		// the ROUND 12 belt-and-braces clamp went with the eighth kind: Randf is < 1, so * 7.0 lands 0..6 always
@@ -5466,26 +5466,27 @@ public void RegisterEnemy(Combatant e)
 	// drop read lives on SpawnPickup and the weld read on the pilot print below.
 	private void ApplyGearPart(int kind)
 	{
-		double damp; // ROUND 24 (user): Martha's cog bonuses LOST their diminishing returns - pinned 1.0
+		double damp; // the PARTY rail: the n-th part of THIS kind applies at base x 0.9^n (ROUND 24 keeps it)
+		double mDamp = 1.0; // MARTHA rail (ROUND 24 carve-out, user law): her cogs ALONE land at FULL base
 		// ROUND 13 (user hand-play 2026-11-25): SEVEN kinds now, in the user's own order - 0 hp | 1 attack
 		// damage | 2 attack speed | 3 move speed | 4 area | 5 collection range | 6 xp. Their "continue
-		// diminishing returns" law is OVERRIDDEN by ROUND 24: damp stays pinned at 1.0, each cog lands at
-		// FULL base value; the run-wide tallies below are kept for the pilot read only.
+		// diminishing returns" law is BACK for the party (ROUND 24 carve-out: only MARTHA lost the 0.9^n
+		// dampener) - the per-kind tallies below drive the party damp again; Martha reads mDamp = 1.0.
 		int tally; // how many of this kind have landed (the pilot read only)
 		if (kind == 0)
-		{ damp = 1.0; _upHpN++; tally = _upHpN; }
+		{ damp = System.Math.Pow(0.9, (double)_upHpN); _upHpN++; tally = _upHpN; }
 		else if (kind == 1)
-		{ damp = 1.0; _upDmgN++; tally = _upDmgN; }
+		{ damp = System.Math.Pow(0.9, (double)_upDmgN); _upDmgN++; tally = _upDmgN; }
 		else if (kind == 2)
-		{ damp = 1.0; _upSpdN++; tally = _upSpdN; }
+		{ damp = System.Math.Pow(0.9, (double)_upSpdN); _upSpdN++; tally = _upSpdN; }
 		else if (kind == 3)
-		{ damp = 1.0; _upMvfN++; tally = _upMvfN; }
+		{ damp = System.Math.Pow(0.9, (double)_upMvfN); _upMvfN++; tally = _upMvfN; }
 		else if (kind == 4)
-		{ damp = 1.0; _upRadN++; tally = _upRadN; }
+		{ damp = System.Math.Pow(0.9, (double)_upRadN); _upRadN++; tally = _upRadN; }
 		else if (kind == 5)
-		{ damp = 1.0; _upColN++; tally = _upColN; }
+		{ damp = System.Math.Pow(0.9, (double)_upColN); _upColN++; tally = _upColN; }
 		else
-		{ damp = 1.0; _upXpN++; tally = _upXpN; }
+		{ damp = System.Math.Pow(0.9, (double)_upXpN); _upXpN++; tally = _upXpN; }
 		// ROUND 13: the ROUND 12 ARMOUR / CRIT / EVASION tallies retired WITH the draw (see the fields
 		// above) - the tags and the lanes that read them stay, the gear just stopped feeding them.
 		string[] tag = { "hp", "damage", "attack speed", "move speed", "radius", "collection range", "xp" }; // pilot read only
@@ -5496,8 +5497,8 @@ public void RegisterEnemy(Combatant e)
 		// is now reached ONLY from CollectGearPart, i.e. after a walker claimed the cog.
 		// ROUND 13 pool, the user's own order (hand-play 2026-11-25: "HP, attack damage, attack speed, move
 		// speed, area, collection range, XP ... a 5% bonus at base ... continue their diminishing returns"):
-		// the multiplier tags ride base 1.0, so +0.05 x damp IS the +5% read - ROUND 24 pins damp at 1.0,
-		// so every cog lands a FULL +5% (the quote's diminishing line is history, superseded); HEALTH stays flat points
+		// the multiplier tags ride base 1.0, so +0.05 x damp IS the +5% read: the n-th PARTY cog lands 5% x 0.9^n,
+		// while Martha reads mDamp = 1.0 for the FULL +5% (ROUND 24 carve-out; the quote's diminishing line is history); HEALTH stays flat points
 		// (ROUND 7 law, untouched: the weld raises the ceiling and the PM _hpMaxSeen tracker follows the line once).
 		// ROUND 12's ARMOUR / CRIT / EVASION kinds are GONE from the draw: their tags and the lanes that read
 		// them stay, because the elixirs, leader auras and the cards still feed them - only the gear stopped granting them.
@@ -5527,7 +5528,8 @@ public void RegisterEnemy(Combatant e)
 			else
 				m.stat[StatTags.XP_PCT] += 0.05 * damp; // ROUND 13: +5% XP (points on the tag: the gem rail reads 1.0 + this)
 		}
-		// Martha is not in _party, so she reads the SAME tally through her own fields
+		// Martha is not in _party, so she reads the SAME tallies through her own fields - but NOT the same damp:
+		// ROUND 24 carve-out (user): MARTHA alone lost the diminishing returns, her block below rides mDamp = 1.0.
 		// ROUND 13 (user hand-play 2026-11-25: the pool is now "HP, attack damage, attack speed, move speed,
 		// area, collection range, XP", all at a 5% base): the seven kinds again, in the user's own order.
 		// Her _marthaCol and _marthaXp mirror the squad's COLLECTION_RANGE and XP_PCT tags - she has no stat
@@ -5535,24 +5537,24 @@ public void RegisterEnemy(Combatant e)
 		// rides her gem + cog bubbles.
 		if (kind == 0)
 		{
-			_marthaHpBonus += 5.0 * damp;
+			_marthaHpBonus += 5.0 * mDamp;
 			// her ceiling reads MARTHA_HP + _marthaHpBonus + MARTHA_VITALS exactly as the WELD gate and
 			// her soak lane do, so the weld lifts both at once; a standing Martha gets the line today.
 			if (_marthaHp > 0.0)
-				_marthaHp += 5.0 * damp; // a standing Martha gets the weld right now
+				_marthaHp += 5.0 * mDamp; // a standing Martha gets the weld right now
 		}
 		else if (kind == 1)
-			_marthaDmg *= 1.0 + 0.05 * damp;
+			_marthaDmg *= 1.0 + 0.05 * mDamp;
 		else if (kind == 2)
-			_marthaSpd *= 1.0 + 0.05 * damp;
+			_marthaSpd *= 1.0 + 0.05 * mDamp;
 		else if (kind == 3)
-			_marthaMvf *= 1.0 + 0.05 * damp; // ROUND 12: move multiplier on her scuttle
+			_marthaMvf *= 1.0 + 0.05 * mDamp; // ROUND 12: move multiplier on her scuttle
 		else if (kind == 4)
-			_marthaRad *= 1.0 + 0.05 * damp;
+			_marthaRad *= 1.0 + 0.05 * mDamp;
 		else if (kind == 5)
-			_marthaCol *= 1.0 + 0.05 * damp; // ROUND 13: collection-range multiplier (her gem + cog bubbles x)
+			_marthaCol *= 1.0 + 0.05 * mDamp; // ROUND 13: collection-range multiplier (her gem + cog bubbles x)
 		else
-			_marthaXp += 0.05 * damp; // ROUND 13: XP points, paid where her gems land (the 4-arg hop)
+			_marthaXp += 0.05 * mDamp; // ROUND 13: XP points, paid where her gems land (the 4-arg hop)
 		// ROUND 13: ROUND 12's ARMOUR / CRIT / EVASION welds are GONE from the draw - the pool the user
 		// dictated has no armour, and crit/evasion stopped being a gear kind. Her _marthaArm / _marthaCrit
 		// / _marthaEva stay declared and read: the soak, bite and dodge lanes above still fold them for the

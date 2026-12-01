@@ -1557,3 +1557,28 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
 - MIRROR (syncCogPD.py, 5 files): Game.cs 499,236 B == repo (up from 494,366 by the rework), PartyMember.cs 213,911 B (up from 210,849), Main.tscn 6,008 B, Campfire.gd 50,511 B, Campfire.tscn 6,413 B, all CRLF-only. NO new probe run this lap - the rework is C# only and the headless probe compiles no C# (STANDING HONESTY LAW).
 - VALVES: ONE godot process per DIRECTORY, seats/probes only in `copyPD_qa3`; no PNGs; nothing freezes in-game (all seven items are damage/tally/kill-blast data, no timing gates added); plan docs untracked; ledger append-only.
 - BUILD VERDICT STILL OWED: the user's MSBuild is the arbiter; nothing here claims a clean build. STILL OWED (unchanged): the boundary diagnosis - TEMP-EDGE + TEMP-LAW probes STAY deployed and the Hew recruit-pool gate stays; the next fresh run reports any `TEMP-LAW bad fold <tag>` / `cam-law broken` prints.
+
+
+## ROUND-24 GEAR CARVE-OUT FOLLOW-UP (2026-12-01, eighth push) - the FULL-VALUE cog law was MARTHA-ONLY
+- USER CORRECTION: the seventh-push block landed all seven dampeners at 1.0 for EVERYONE, but the user's law was
+  "only Martha gains full stats from cogs and the rest of the party has diminishing returns". The ledger stays
+  append-only, so the correction is recorded HERE, not by rewriting the block above.
+- CARVE-OUT LANDED in ApplyGearPart (Game.cs): (a) the seven damp lines restored byte-EXACTLY to their
+  pre-ROUND-24 text (`{ damp = System.Math.Pow(0.9, (double)_upN); _upN++; tally = _upN; }`, diffed against
+  `git show bf23d56:src/Game.cs`) so the PARTY rail is back: the n-th part of a kind lands at base x 0.9^n;
+  (b) a new `double mDamp = 1.0;` MARTHA rail right under `damp` (Game.cs:5470), and the eight `_martha*` lines
+  (5539-5557) switched from `* damp` to `* mDamp` - she alone lands cogs FULL-VALUE; (c) the party loop (5511-5528)
+  keeps reading `damp`, the pilot print (5493) now shows the party dim again.
+- COMMENT LAWS re-stated to the carve-out in four places: the ApplyGearPart header (5469-5474), the ROUND-12 lane
+  header (~868-870: DIMINISH for the party, FULL-VALUE for MARTHA alone), the UpgradePartDrop pool line (~5446),
+  and the leader-bonus line (~380) - plus the Martha-mirror lead-in (5530-5532).
+- EDIT METHOD: the seven damp restores + eight mDamp swaps ran through guarded `gear_carve_r24.py` (asserts:
+  restores=7, swaps=8, live `System.Math.Pow(0.9, (double)_up` count = 7 file-wide, `mDamp` occurrences = 12 =
+  1 decl + 3 comment mentions + 8 uses); prose lines stayed on the edit tool and survived. Script gotcha (honest):
+  first run opened WITHOUT newline='' so universal-newline translation broke the CRLF-only assert - fixed, file untouched.
+- MIRROR (syncCogPD.py, 5 files): Game.cs 499,855 B == repo (499,236 -> +619 by the carve-out), others unchanged
+  (PartyMember.cs 213,911 / Main.tscn 6,008 / Campfire.gd 50,511 / Campfire.tscn 6,413), all CRLF-only. No probe run
+  (C#-only change, probe compiles no C# - standing honesty law).
+- VALVES unchanged: ONE godot process per DIRECTORY, seats/probes only in `copyPD_qa3`; no PNGs; nothing freezes
+  in-game (pure number data); plan docs untracked. BUILD VERDICT STILL OWED (user's MSBuild is the arbiter); the
+  boundary diagnosis, the TEMP-EDGE + TEMP-LAW probes and the Hew pool gate remain as before.
