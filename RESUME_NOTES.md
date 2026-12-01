@@ -1582,3 +1582,27 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
 - VALVES unchanged: ONE godot process per DIRECTORY, seats/probes only in `copyPD_qa3`; no PNGs; nothing freezes
   in-game (pure number data); plan docs untracked. BUILD VERDICT STILL OWED (user's MSBuild is the arbiter); the
   boundary diagnosis, the TEMP-EDGE + TEMP-LAW probes and the Hew pool gate remain as before.
+
+
+## ROUND-24 MARTHA HOME-RUN FIX (2026-12-01, ninth push) - the ROUND-23 fallback law was DEAD CODE
+- USER REPORT (2026-12-01 hand-play): "Martha still doesn't return to Hew for repairs" despite the ROUND-23
+  fallback law that shipped in `bf23d56`. ROOT CAUSE FOUND IN CODE (no console needed): `bool homeRun` (Game.cs:5219)
+  was COMPUTED AND NEVER READ - grep proves it had exactly one occurrence file-wide. The walk under `if (!inBand)`
+  only flipped home on `_marthaFlee`, so (a) healthy Martha past the 120 px leash kept CHASING prey off the guard
+  forever, and (b) a chipped Martha with iron already IN her bite band never moved at all (the walk sat inside
+  `if (!inBand)`, the bite branch never moved her) - which is exactly the frozen-weld signature the ROUND-23 header
+  predicted but the code never implemented.
+- FIX LANDED (guarded `martha_home_r24.py`, anchors asserted): the 19-line walk block (5269-5287) replaced by a
+  24-line one: `if (homeRun)` FIRST (HOME outranks the prey step EVEN when prey sits in band - shortest wrap route
+  to the 34 px flank seat, MARTHA_FLEE_SPD while chipped / plain scuttle when merely off-band), `else if (!inBand)`
+  keeps the ROUND-13 scuttle-out law for healthy iron inside the leash with `_marthaCd = 0.0` on the chase step ONLY
+  (ROUND-23 cadence law kept verbatim intent: HOME frames never hand the in-band chomp a fresh clock). The `if (inBand)`
+  chomp test below is untouched - the run home still chomps whatever rides her band (round-10 law kept).
+- POST-EDIT COUNTS: `homeRun` now x4 file-wide (decl + 2 new comment mentions + the live `if (homeRun)`), script-asserted;
+  brace delta of the swapped region 0 = 0, byte-survey of the function span balanced.
+- EDIT METHOD HONESTY: the block carries mixed tab/space runs, so the guarded script (exact-line anchors + asserts)
+  did the swap; the `edit` tool stayed out of tab-heavy payloads per the standing fallback.
+- MIRROR (syncCogPD.py, 5 files): see the sync run below for byte counts; all CRLF-only.
+- VALVES unchanged: ONE godot process per DIRECTORY, no PNGs, nothing freezes in-game, plan docs untracked.
+  BUILD VERDICT STILL OWED (user's MSBuild is the arbiter); Hew-feel work awaits the user's symptom detail; the
+  boundary diagnosis, the TEMP-EDGE + TEMP-LAW probes and the Hew pool gate remain as before.

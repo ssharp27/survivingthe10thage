@@ -5266,24 +5266,29 @@ public void RegisterEnemy(Combatant e)
 			// band chomps whatever gets that close" both stay - they just stop being an accident of the
 			// if/else.
 			bool inBand = d2 <= touch * touch; // ROUND 23: her OWN band, the same math the chomp uses below
-			if (!inBand)
+			// ROUND 24 FIX (the user's "Martha still doesn't return to Hew for repairs"): the ROUND-23 law above never
+			// actually LANDED - `homeRun` (5219) was DEAD CODE (computed, never read), so healthy Martha past the 120 px
+			// leash kept CHASING prey off the guard and chipped Martha with iron already in her bite band never moved at
+			// ALL (the walk sat INSIDE `if (!inBand)` and the home flip only rode `_marthaFlee`) - either way the 1 hp/s
+			// MARTHA_NEAR weld still never ticked. HOME now arms on `homeRun` (chipped OR past the leash) and OUTRANKS
+			// the prey step, EVEN when prey sits in band; the chomp below keeps its OWN test, so the run home still
+			// chomps whatever rides her band (round-10 "attack while moving" kept) on her cadence beat, not per frame.
+			if (homeRun)
 			{
-				// chomp band not reached yet: scuttle along the SHORTEST (wrap) route toward the prey
-				Vector2 step = off.Normalized(); // ROUND 10: while FLEEING the step flips HOME - she runs back to Hew, not after the prey (the user's flee law), and only the BITE BAND chomps (the user's "if they get close enough")
-		 if (_marthaFlee)
-	 {
-	 Vector2 flee = WrapDelta(hew.GlobalPosition, _marthaBody.GlobalPosition); // her offset FROM Hew
-	 if (flee.Length() > 34.0f)
-	 step = -flee.Normalized(); // the run home replaces the chase step (34 px flank seat, assistant pick)
-	 else
-	 step = new Vector2(0.0f, 0.0f); // on Hew's flank: stand and weld, prey out of band stays out
-	 }
-	 _marthaBody.GlobalPosition = WrapNearCamera(_marthaBody.GlobalPosition + step * (float)(MARTHA_SPEED * _marthaMvf * (_marthaFlee ? MARTHA_FLEE_SPD : 1.0) * mvf * delta));
-					// ROUND 23: ONLY the chase step costs the cadence. Zeroing it on a HOME frame would
-				// leave the in-band chomp below a fresh clock every frame - a walking-home Martha
-				// with iron already in band would bite on every tick instead of every 1.5 s.
-				if (!inBand)
-					_marthaCd = 0.0; // re-set, not banked: she only bites from a standstill inside the band
+				// HOME by the shortest wrap route to the 34 px flank seat: MARTHA_FLEE_SPD while chipped (the ROUND 10
+				// home-run) or plain scuttle when merely off-band (the ROUND 23 leash law). The cadence clock is NOT
+				// re-set on these frames (ROUND 23 law kept): a walking-home Martha bites on her 1.5 s beat, not per frame.
+				Vector2 flee = WrapDelta(hew.GlobalPosition, _marthaBody.GlobalPosition); // her offset FROM Hew
+				if (flee.Length() > 34.0f)
+					_marthaBody.GlobalPosition = WrapNearCamera(_marthaBody.GlobalPosition - flee.Normalized() * (float)(MARTHA_SPEED * _marthaMvf * (_marthaFlee ? MARTHA_FLEE_SPD : 1.0) * mvf * delta));
+			}
+			else if (!inBand)
+			{
+				// healthy iron INSIDE the leash: scuttle out toward prey along the SHORTEST (wrap) route (the ROUND 13
+				// hunt law - "above 25% she should always be running out to attack targets within Hew's range").
+				Vector2 step = off.Normalized();
+				_marthaBody.GlobalPosition = WrapNearCamera(_marthaBody.GlobalPosition + step * (float)(MARTHA_SPEED * _marthaMvf * mvf * delta));
+				_marthaCd = 0.0; // ONLY the chase step costs the cadence: re-set, not banked - she bites from a standstill in band
 			}
 			if (inBand)  // ROUND 23: its OWN test, not an else: the walk above may move her on the SAME frame
 			{
