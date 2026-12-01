@@ -648,6 +648,22 @@ public partial class PartyMember : Godot.Node2D
 			//T// the PINNED 520 reach - Hew starts firing at things sooner the higher he goes.
 			return System.Math.Min(HEW_FIRE_LEASH_BASE + HEW_FIRE_LEASH_STEP * (double)(weaponLevel - 1), HEW_FIRE_LEASH_MAX);
 		}
+		//T// ROUND 24 FOLLOW-UP (user 2026-12-01): "the FX should be removed from [the cannon shot] and
+		//T// used for exploding enemies instead" - the thunder EXPLOSION art paints ONLY where enemies
+		//T// DETONATE. Game.cs ExplosiveFinale stamps this very blob slot at a kill blast; the cannon
+		//T// shot itself never paints it any more (the shot-site block above is commented out). Body-anchored
+		//T// child like the claw-v5 stamps: the hook poses the world coord (fold discipline), and the
+		//T// shared _splashT beat in _Process hides it off ~0.18 s (world clock: soft-pause discipline).
+		public void PaintKillBlast(Vector2 at, double ringPx)
+		{
+			if (_splashFx == null)
+				return; // no blob slot ("" art): the detonation still damages, it just paints nothing
+			_splashFx[0].GlobalPosition = at; // the detonation world coord (claw-v5 stamp discipline)
+			float puff = (float)(2.0 * ringPx / 32.0); // blob art is 32 px across: span the damage ring
+			_splashFx[0].Scale = new Vector2(puff, puff); // one scaled blob, not a star (user 2026-11-23)
+			_splashFx[0].Visible = true;
+			_splashT = 0.18f; // the thunder-puff decay below hides it off-beat
+		}
 		//T// ROUND 24 (user rework list): Wider Barrel widens ONLY the band (+25%/rank, see the
 		//T// cannon block); Vampiric Core reads MARTHA'S OWN damage only (see Game.cs MarthaVampSip
 		//T// callers - the Hew blast no longer feeds it); Explosive Finale is the pending ring folded
@@ -4999,14 +5015,19 @@ public partial class PartyMember : Godot.Node2D
 			}
 			// ROUND 24: the pending 0.1 s blast ring is REMOVED and folded into Explosive Finale (Game.cs),
 			// so the thunder blob paints on THIS beat, spanning the (AREA/lead-only) splash ring.
-			if (_splashFx != null)
-			{
-				_splashFx[0].GlobalPosition = best.GlobalPosition; // the blob rides the prey world coord (fold discipline)
-				float puff = (float)(2.0 * splashR / 32.0); // blob art is 32 px across: draw it spanning the damage ring
-				_splashFx[0].Scale = new Vector2(puff, puff); // one scaled blob, not a star
-				_splashFx[0].Visible = true; // the blob now paints on the shot beat; the pending resolve never runs
-				_splashT = 0.18f; // its own beat: the thunder-puff decay below hides muzzle/flash/blob off it
-			}
+			// ROUND 24 FOLLOW-UP (user 2026-12-01): the thunder blob NO LONGER paints at the SHOT - the user's
+			 "FX should be removed from that and used for exploding enemies instead". Explosive Finale (Game.cs)
+			 now stamps this SAME blob at every kill DETONATION through PaintKillBlast below. The beam +
+			 muzzle + burst alone read the shot; the muzzle block below still arms the _splashT decay beat,
+			 so the shot FX keep clearing off their ~0.18 s clock.
+//			if (_splashFx != null)
+//			{
+//				_splashFx[0].GlobalPosition = best.GlobalPosition; // the blob rides the prey world coord (fold discipline)
+//				float puff = (float)(2.0 * splashR / 32.0); // blob art is 32 px across: draw it spanning the damage ring
+//				_splashFx[0].Scale = new Vector2(puff, puff); // one scaled blob, not a star
+//				_splashFx[0].Visible = true; // the blob now paints on the shot beat; the pending resolve never runs
+//				_splashT = 0.18f; // its own beat: the thunder-puff decay below hides muzzle/flash/blob off it
+//			}
 			// flash band RETIRED per user request 2026-11-23: the beam-art lane carries the whole shot now
 			if (_cannonFx != null)
 				_cannonFx.Visible = false; // never draws again (the node stays built so every hide lane keeps compiling)
@@ -5026,6 +5047,7 @@ public partial class PartyMember : Godot.Node2D
 				_flashFx.Visible = true; // decays with the shared _splashT beat below
 			}
 			// Blob MOVED to the pending-blast resolve (user 2026-11-24 round 7): the thunder puff paints ~0.2 s
+			// ROUND 24 FOLLOW-UP (user 2026-12-01): the blob retired from the SHOT for good - ONLY detonations paint it now (PaintKillBlast).
 			// after the beam fires so the shot reads hit > explosion; the muzzle + flash above stay instant.
 		}
 

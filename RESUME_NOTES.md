@@ -1606,3 +1606,35 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
 - VALVES unchanged: ONE godot process per DIRECTORY, no PNGs, nothing freezes in-game, plan docs untracked.
   BUILD VERDICT STILL OWED (user's MSBuild is the arbiter); Hew-feel work awaits the user's symptom detail; the
   boundary diagnosis, the TEMP-EDGE + TEMP-LAW probes and the Hew pool gate remain as before.
+
+## ROUND-24 FOLLOW-UP: THUNDER FX REROUTE (2026-12-01, tenth push) - the shot-site explosion art moved to kill detonations
+- USER REPORT (2026-12-01 hand-play): "he still has the explosion at the end of his thunder cannon shot - the FX should
+  be removed from that and used for exploding enemies instead". ROOT CAUSE (code, no console needed): the ROUND-24
+  pending-blast removal (shipped 2aee929) left the thunder blob painting on the SHOT beat itself - PartyMember.cs
+  cannon block kept a live `if (_splashFx != null)` site stamping the blob at the PREY, while the pending resolve
+  above the thunder-puff decay is dead `//` code. So the impact-end explosion the user flagged was the shot paint,
+  not the retired ring.
+- FIX LANDED (guarded hew_fx_reroute_r24.py, anchors asserted): the 8-line shot-site paint block COMMENTED OUT (verbatim
+  `//` prefix, the law restated in a FOLLOW-UP note above it), and the art rerouted to DETONATIONS: new
+  `public void PaintKillBlast(Vector2 at, double ringPx)` on PartyMember (right after HewFireLeash) stamps the SAME
+  single blob slot at a kill blast - body-anchored `GlobalPosition = at` (claw-v5 stamp discipline), one scaled blob
+  spanning the ranked ring (`puff = 2.0 * ringPx / 32.0`, the blob art is 32 px across; the user's "just scaling up
+  the current FX" law kept), and it re-arms the shared `_splashT = 0.18f` decay beat (world clock: soft-pause kept,
+  nothing freezes). Game.cs ExplosiveFinale calls `hew.PaintKillBlast(at, ringPx)` right after the ranked `ringPx`
+  (30/60/90 px), so the kill that fired the ring pops visibly BEFORE the shockwave loop; "" art = no stamp, the blast
+  still bites.
+- SIDE LANES KEPT: muzzle stamp + muzzle burst still read the SHOT and still arm the `_splashT` beat (the user only
+  flagged the impact-end blob), so the decay site at the muzzle keeps hiding muzzle/flash/blob off-beat; the on-death
+  splash hide lane, the dead pending-resolve block and the Explosive Finale damage maths are untouched.
+- POST-EDIT SURVEY: PM 5540 -> 5562 lines (paint block +5 net, moved-note +1, PaintKillBlast +16), braces 249/249;
+  Game.cs 9113 -> 9117 lines, braces 817/817. `PaintKillBlast` x3 in PartyMember.cs (def + 2 comment mentions) and
+  x1 in Game.cs (the call only); `_splashFx != null` sites unchanged in text; `_splashT = 0.18f;` beats 3 -> 4 (the
+  new method). The file's ONE pre-existing lone-LF line (3311, shield-FX region) is PRESERVED by design - the guarded
+  split/join kept it lone-LF, so the diff stays byte-minimal.
+- EDIT METHOD HONESTY: tab-heavy payloads again, so the guarded script (exact-line anchors + asserts) did the swap;
+  the `edit` tool stayed out of it per the standing fallback.
+- MIRROR (syncCogPD.py, 5 files): see the sync run below for byte counts.
+- STILL OWED: the user's MSBuild verdict (the arbiter - no local .NET SDK here); the Hew DPS rework is a PROPOSAL
+  under review with the user (kills read far too slow: base damage, per-level growth, ult gate/uptime, band width
+  and a thunder knockback were offered, no numbers landed yet) - this push is FX only; the boundary diagnosis, the
+  TEMP-EDGE + TEMP-LAW probes and the Hew pool gate remain as before.

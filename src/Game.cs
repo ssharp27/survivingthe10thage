@@ -5415,6 +5415,10 @@ public void RegisterEnemy(Combatant e)
 			return;
 		//T// ROUND 24 (user): the ring is RANKED too - 30/60/90 px at rank 1/2/3 (replaces the flat 60 px pick)
 		double ringPx = EXPLO_BLAST_STEP * (double)hew.exploRank;
+		//T// ROUND 24 FOLLOW-UP (user 2026-12-01): the thunder EXPLOSION FX rides the DETONATION, not the
+		//T// cannon shot - stamp Hew's blob slot here, spanning the ranked ring ("" art = no stamp, the
+		//T// blast still bites). The kill that fired this ring pops visibly before the shockwave loop.
+		hew.PaintKillBlast(at, ringPx); // the FX lane: the shot no longer paints the thunder puff
 		double r2 = ringPx * ringPx;
 		foreach (Godot.Node2D n in GetEnemies())
 		{
