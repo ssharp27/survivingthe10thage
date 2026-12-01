@@ -14,7 +14,7 @@ using Godot;
 
 /// a few bodies crowded the group);
 
-/// Mosiah = narrow fast rapier (single target + pierce, hits one body at a time);
+/// Mosiah = narrow fast rapier (PIERCE FROM BASELINE, user 2026-12-01: the thrust already rakes a second body);
 
 /// Asper = longbow (party-side shot pool, multishot fan); Alvora = Spirit Guardians
 
@@ -779,6 +779,11 @@ public partial class PartyMember : Godot.Node2D
 	// reach / damage / cooldown instead, so the maul fan stays a fixed ~150 deg arc.
 
 	public int pierce = 0; // "deeper thrust": the rapier lane can skewer extra bodies
+	//T// ROUND 24 FOLLOW-UP 3 (user 2026-12-01): "Make Mosiah's attacks pierce as a baseline now.
+	//T// All other characters can do it, so it makes sense." One extra body past the pick at
+	//T// rank ZERO: the rapier never reads a single body again. Pinned at the kit, not a card
+	//T// rank (his Deeper Thrusts card now carries RANGE ONLY), not a scene override.
+	static readonly int RAPIER_BASE_PIERCE = 1; // baseline skewer rank: the rapier lane reads baseline + card + leader
 
 	// guiding light ranks: VULNERABILITY per rank (+0.10/rank). Stored on the member, spent
 
@@ -5138,13 +5143,20 @@ public partial class PartyMember : Godot.Node2D
 
 			// Rapier: thrust + pierce. The point lands on the pick; ranks let up to
 
-			// 1+pierce bodies share the lane and get skewered by the same lunge.
+			// 1+baseline+pierce bodies share the lane and get skewered by the same lunge (baseline pinned at the kit).
 
 			// Mosiah seat (user 2026-10-25): while he owns the leader seat the lane skewers
 
 			// one extra body (rank cap 4 total; base cap stays 3). pg handle = GetParent()
 
-			int laneRank = pierce + pg.LeaderPierceBonus();
+			//T// ROUND 24 FOLLOW-UP 3 (user 2026-12-01): Mosiah pierces from BASELINE now - the lane
+			//T// is Mosiah-only (Baldrun falls to the cleaver fan, Brook to the dagger kit, every
+			//T// ranged verb has its own kit branch), so the rank is pinned HERE at the kit, never
+			//T// on the stat store and never as a Main.tscn override (only [Export] props survive the
+			//T// PCK). His Deeper Thrusts card is RANGE-ONLY now: Game.cs OPT_PIERCE row 4 zeroed and
+			//T// the label renamed, so nothing double-pierces. The leader seat and the cap still ride
+			//T// the same sum below.
+			int laneRank = RAPIER_BASE_PIERCE + pierce + pg.LeaderPierceBonus(); // the skewer starts at the BASELINE (user 2026-12-01)
 
 			if (laneRank > 4)
 

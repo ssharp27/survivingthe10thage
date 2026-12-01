@@ -1679,3 +1679,37 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
 - STILL OWED: the user's MSBuild verdict (arbiter; no local .NET SDK); the boundary diagnosis, TEMP-EDGE + TEMP-
   LAW probes and the Hew pool gate remain as before. Pre-level-10 pressure is now aimed at by 25 base + 28 px
   band + full-reach lance + 5 s x 1 dmg Thundermark + the crossfire fee they enable.
+
+## ROUND-24 FOLLOW-UP 3 (2026-12-01, twelfth push) - MOSIAH BASELINE PIERCE + his Deeper Thrusts card goes RANGE-ONLY
+- USER REPORT (2026-12-01): "Make Mosiah's attacks pierce as a baseline now. All other characters can do it, so it
+  makes sense. So now one of his upgrades will only increase his range, which is fine for now."
+- FIX LANDED (guarded mos_pierce_r24.py, exact-line anchors asserted unique; ONE commit, TWO files - PartyMember.cs +
+  Game.cs):
+  * PINNED KIT CONSTANT, NOT a stat-store or a scene override: static readonly int RAPIER_BASE_PIERCE = 1; sits under
+    the pierce field (line 781, the [Export]-vs-PCK law again: only [Export] props survive the PCK, and this is a kit
+    fact, not a saved property). The rapier lane's rank read became laneRank = RAPIER_BASE_PIERCE + pierce +
+    pg.LeaderPierceBonus() - the lane is the ELSE of the melee commit (if (cleaver) takes Baldrun's fan), and the only
+    members that reach it are Baldrun (cleaver) and Mosiah (no weaponKit in Main.tscn): every other verb has its own
+    kit branch (shot/aura/summon/shield/axe/dagger/beam/pillar/claw/cannon), so a kit-level baseline is honest, no
+    displayName == "Mosiah" test needed.
+  * RANK CONSERVATION: baseline 1 + card + leader still clamps at the existing cap (laneRank > 4 -> 4); at rank 0 the
+    lane now fills 2 bodies, at the cap 5. The lane comment reads 1+baseline+pierce bodies so the maths stays readable.
+  * THE CARD BECOMES RANGE-ONLY (the user's one-of-his-upgrades ask): OPT_LABEL row 4 "Deeper Thrusts (+16% Range,
+    Pierce +1)" -> "Longer Thrusts (+16% Range)"; OPT_PIERCE row 4 1 -> 0 (row 8 Asper Piercing Shot and row 22
+    Stack keep their pierce CARDS, untouched). OPT_RANGE row 4 stays 1.16f so the range rank is unchanged.
+  * CARD LABEL PARSE: CondensePick walks the raw comma chain and recomputes from the SAME tables, so a one-segment
+    "(+16% Range)" label compounds as 1.16^rank (Game.cs 8888-89): the card cannot lie, and dropping the Pierce
+    segment leaves nothing for ScaleLabel to inflate.
+  * CLASS HEADER kept honest: "Mosiah = narrow fast rapier (PIERCE FROM BASELINE, user 2026-12-01: the thrust already
+    rakes a second body);".
+- POST-EDIT SURVEY: PM 5578 -> 5590 lines (+12 comment/const lines), braces 249/249, the ONE pre-existing lone-LF line
+  (3311, shield-FX hide lane) PRESERVED (count=1); RAPIER_BASE_PIERCE x2 in PM (declaration + the lane read) and x1 in
+  Game.cs (the OPT_PIERCE comment names where Mosiah's pierce now lives). Game.cs 9117 lines, braces 817/817, "Longer
+  Thrusts" x1, "Deeper Thrusts" x0 in Game.cs. OPT_PIERCE width stayed 64, row 8 = 1 and row 22 = 1 verified in the
+  dump. OPT_MEMBER rows 3/4/5 = 1 (Mosiah), so the range-only card is still HIS card.
+- SIDE LANES KEPT: the bolt-pool pierce budget (SpawnShot pen, Asper card + Mosiah LEADER seat), TryChainLightning per
+  skewered body, the leader-seat seat bonus (+1 pierce while Mosiah leads, Game.cs 7043 text unchanged), the melee-trio
+  SmashBulletsArc on the same lane, MULTISTRIKE re-thrusts, Baldrun's fan, the Hew HUD2 pass, the Martha home-run fix,
+  the gear carve-out and the FX reroute all untouched.
+- STILL OWED: the user's MSBuild verdict on the pushed tree (arbiter; no local .NET SDK); the boundary diagnosis and
+  the TEMP-EDGE + TEMP-LAW probes stay until that diagnosis lands (removed TOGETHER only then).
