@@ -2495,6 +2495,45 @@ public void RegisterEnemy(Combatant e)
 				 (int)(_visHalf.Y * 2.0f) + " world px | wrap period " + (int)_wrapW + "x" + (int)_wrapH);
 	}
 
+	// TEMP DIAGNOSTIC (2026-12-01 debug aid for the boundary reports - REMOVE when done):
+	// red edges pinned to the VISIBLE frame every frame. The real fold seam sits wrapW/2 from
+	// the camera center = 240 px OUTSIDE this frame (the +480 in the period above), so a
+	// seam line can never be seen: the visible frame edge is what the user calls the boundary
+	// and where bodies mirror. READ next hand-play: something visibly FROZEN on the red edge =
+	// screen-edge law; something that CROSSES it and only stops acting beyond it = fold/raw-
+	// distance law. Draw-only Line2D at the vis band (z -10: above floor/patches/ring, below
+	// bodies + pickups); WrapNearCamera/WrapDelta math stays untouched. Removal: grep TEMP-EDGE.
+	private Godot.Line2D[] _bEdges = new Godot.Line2D[4]; // 0 top | 1 bottom | 2 left | 3 right (TEMP-EDGE)
+	private void UpdateBoundaryLines() // TEMP-EDGE
+	{
+		if (_bEdges[0] == null)
+		{
+			for (int i = 0; i < 4; i++)
+			{
+				Godot.Line2D ln = new Godot.Line2D();
+				ln.Name = "TempEdge" + i;
+				ln.ZIndex = -10; // vis band (the training-ring tag band): above floor, under bodies
+				ln.Width = 6.0f; // TEMP-EDGE: fat enough that a stuck item reads clearly on it
+				ln.Modulate = new Color(0.92f, 0.25f, 0.25f, 0.85f); // TEMP-EDGE
+				AddChild(ln);
+				_bEdges[i] = ln;
+			}
+		}
+		// pin to the LIVE frame every frame: the window is only honest after the layout pass,
+		// and a DPI-scaled window grows _visHalf, so re-pin always (4 nodes x 2 points = trivial)
+		Vector2 cen = GetCameraCenter();
+		Vector2 half = GetVisibleHalfExtents();
+		float in = 10.0f; // TEMP-EDGE: half the stroke + margin, so the ink is never cropped
+		_bEdges[0].GlobalPosition = cen;
+		_bEdges[0].Points = new Vector2[] { new Vector2(-(half.X - in), -(half.Y - in)), new Vector2(half.X - in, -(half.Y - in)) };
+		_bEdges[1].GlobalPosition = cen;
+		_bEdges[1].Points = new Vector2[] { new Vector2(-(half.X - in), half.Y - in), new Vector2(half.X - in, half.Y - in) };
+		_bEdges[2].GlobalPosition = cen;
+		_bEdges[2].Points = new Vector2[] { new Vector2(-(half.X - in), -(half.Y - in)), new Vector2(-(half.X - in), half.Y - in) };
+		_bEdges[3].GlobalPosition = cen;
+		_bEdges[3].Points = new Vector2[] { new Vector2(half.X - in, -(half.Y - in)), new Vector2(half.X - in, half.Y - in) };
+	}
+
 	// re-scatter the motion-cue patches over the (possibly grown) wrap period
 	private void RescatterFloorPatches()
 	{
@@ -3166,6 +3205,10 @@ public void RegisterEnemy(Combatant e)
 	{
 		float delta = (float)d;
 		MeasureWindow(); // keep frame/period honest for any window size (DPI scaling)
+		// TEMP-EDGE: red frame-edge lines pinned every frame (also during the boot/stage holds,
+		// so they read from the first second); removal: grep TEMP-EDGE.
+		// Draw-only: no physics, no rail touches the fold math.
+		UpdateBoundaryLines();
 		RebuildSeparationGrid(); // parent-first: the hash snapshots the registry before any
 		// rail can bail out, so the enemies that process after this always read a fresh grid
 		if (_selHold)
