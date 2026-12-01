@@ -510,8 +510,15 @@ public partial class PartyMember : Godot.Node2D
 
 			static readonly double CLAW_RAKE = 0.62;    // v5 art pivot as a fraction of reach - the daggers' jabLen number: the rake always rides maximum distance
 
-			static readonly double HEW_FIRE_LEASH = 260.0;   // v5 close-engage gate (assistant pick, retunable): the cannon SEES at the PINNED 520 but only fires this close to its own body (hand-play 2026-11-23: advance and attack when close enough to hit)
-			static readonly double HEW_BLAST_DELAY = 0.1;   // user 2026-11-24 (round 8): the pending-blast beat TIGHTENED to 0.1 s - the ring damage and the painted blob land ~0.1 s AFTER the beam fires so the shot reads hit > explosion (their "0.1 s", retune by eye)
+			//T// ROUND 24 (user rework list): the close-engage leash now GROWS +10 px per weapon
+			//T// level, capped at the pinned 520 reach (weaponLevel counts the authored +0.5 damage
+			//T// growth lanes at Game.cs level-ups; assistant mapping of the spec's "per level").
+			//T// The old pinned HEW_FIRE_LEASH constant is replaced by HewFireLeash() below.
+			//T// ROUND 24: the 0.1 s pending-blast constant is REMOVED with the pending ring - the
+			//T// blast folds into Explosive Finale, so the delay beat no longer exists.
+			static readonly double HEW_FIRE_LEASH_BASE = 260.0; // ROUND 24: leash at weapon level 1 = the round-22 260 px gate
+			static readonly double HEW_FIRE_LEASH_STEP = 10.0;  // ROUND 24 (user): +10 px of fire leash per weapon level
+			static readonly double HEW_FIRE_LEASH_MAX = 520.0;  // ROUND 24 cap: never past the PINNED 520 cannon reach
 
 	// Yu's familiars (M2, user dictation 2026-10-22): the fuse is the summon's LIFETIME, and
 
@@ -622,12 +629,29 @@ public partial class PartyMember : Godot.Node2D
 
 		// Hew "Thunder Cannon" kit fields (user 2026-11-22): the card ranks live here and read the
 		// new OPT_BARREL/OPT_VAMP/OPT_EXPLO columns; px maths live at the commit site.
-		public int barrelRank = 0;  // Wider Barrel ranks: the beam lane widens its band per rank
-		public double vampRank = 0.0; // Vampiric Core ranks (1%/rank heals Martha per damage dealt)
-		public int exploRank = 0;   // Explosive Finale ranks: 25/50/75% blast on Hew/Martha kills
+		//T// ROUND 24 (user rework list): the kit was dead in play, so the card maths move out to the
+		//T// read sites - band +25% per rank (not +16%), Vampiric reads MARTHA'S OWN damage only, and
+		//T// Explosive Finale is the 50/75/100% kill blast the pending ring folded into (30/60/90 px).
+		public int barrelRank = 0;  // Wider Barrel ranks: ROUND 24 the beam band widens +25% per rank (3 ranks = +75%)
+		public double vampRank = 0.0; // Vampiric Core ranks: ROUND 24 heals Martha from HER OWN damage only, 2.5%/rank
+		public int exploRank = 0;   // Explosive Finale ranks: ROUND 24 kill blast 50/75/100% damage at a 30/60/90 px ring
 		static readonly double CANNON_BAND_PX = 14.0;  // half-width of the cannon beam lane (retune by eye)
 		static readonly double CANNON_BEAM_ART_PX = 73.0;  // rail law: art = 146x36 = transparent pad 73 + LANCE 73 = this span denominator
 		static readonly double CANNON_SPLASH_PX = 40.0; // BASE splash radius: the damage ring + the painted blob widen with the area dials at the commit site (user 2026-11-23: "the explosion radius... gets increased with upgrades")
+		//T// ROUND 24 (user rework list): WEAPON LEVEL tally - the authored per-level growth lane
+		//T// (Game.cs: every level-up adds +0.5 weapon damage to all members) bumps this next to it,
+		//T// so "fire leash +10 px per level" reads a real, honest level count, not a damage guess.
+		public int weaponLevel = 1; // bumped by the Game.cs level growth lane, one per level-up
+		public double HewFireLeash()
+		{
+			//T// ROUND 24 (user): the cannon's fire leash grows +10 px per weapon level, capped at
+			//T// the PINNED 520 reach - Hew starts firing at things sooner the higher he goes.
+			return System.Math.Min(HEW_FIRE_LEASH_BASE + HEW_FIRE_LEASH_STEP * (double)(weaponLevel - 1), HEW_FIRE_LEASH_MAX);
+		}
+		//T// ROUND 24 (user rework list): Wider Barrel widens ONLY the band (+25%/rank, see the
+		//T// cannon block); Vampiric Core reads MARTHA'S OWN damage only (see Game.cs MarthaVampSip
+		//T// callers - the Hew blast no longer feeds it); Explosive Finale is the pending ring folded
+		//T// in at 50/75/100% kill damage, ring 30/60/90 px (see ExplosiveFinale in Game.cs).
 
 	// Alvora "Guardian Awakening" (user 2026-10-26): ring reach x2 MULTIPLIED after the
 
@@ -2087,7 +2111,7 @@ public partial class PartyMember : Godot.Node2D
 	{
 
 		// Hew "Thunder Cannon" (user 2026-11-22): the attack can NEVER be faster than its base
-		// 2.0 - speed bonuses instead buy damage in RollDamage, at HALF rate.
+		// 2.0 - speed bonuses instead buy damage in RollDamage at FULL rate (ROUND 24: was HALF rate).
 		if (weaponKit == "cannon")
 			return cooldown;
 		return cooldown / AtkSpdMul(); // now reads the SHARED multiplier (the claw stagger divides by it too)
@@ -2180,14 +2204,14 @@ public partial class PartyMember : Godot.Node2D
 
 			amount *= 1.10; // Boldness elixir: +10% on every hit while brewed
 
-		// Hew "Thunder Cannon" (user 2026-11-22): attack-speed bonuses convert to DAMAGE at HALF
-		// rate instead of speeding the blast (EffCooldown pins the 2.0 cadence). The ult's +25%
-		// speed is AUTHORED in the 1.25 above and never re-counted here.
+		// Hew "Thunder Cannon" (user 2026-11-22): attack-speed bonuses convert to DAMAGE instead of
+		// speeding the blast (EffCooldown pins the 2.0 cadence). ROUND 24 (user): the conversion is FULL
+		// rate now (was half). The ult's +25% speed is AUTHORED in the 1.25 above and never re-counted here.
 		if (weaponKit == "cannon")
 		{
 			double asSpd = stat[StatTags.ATTACK_SPEED] * (insT > 0.0 ? INS_SPD : 1.0) * (rageT > 0.0 ? RAGE_SPD : 1.0) * LeaderAtkSpdMul();
 			if (asSpd > 1.0)
-				amount *= 1.0 + 0.5 * (asSpd - 1.0);
+				amount *= asSpd; // ROUND 24: speed cards convert at 1.0x damage per 1.0x speed
 		}
 
 		// multistrike CHANCE (Brook's lucky-strikes card + Assassination window): on a proc THIS
@@ -2727,46 +2751,46 @@ public partial class PartyMember : Godot.Node2D
 
 		}
 
-		// Pending-blast resolve (user 2026-11-24 round 7): ~0.2 s after the cannon fires, the ring damage and
-		// the blob land. Bodies are RE-TESTED on the beat (spent entries take nothing), and the ring is re-cut
-		// against the live pool with the wrap law, so a fold between shot and beat never drags the blast.
-		if (_blastPending)
-		{
-			_blastT -= delta;
-			if (_blastT <= 0.0)
-			{
-				_blastPending = false;
-				Game pgb = GetParent() as Game;
-				if (pgb != null && _blastNodes != null)
-				{
-					for (int bi = 0; bi < _blastNodes.Length; bi++)
-					{
-						Godot.Node2D c = _blastNodes[bi];
-						if (c == null)
-							continue; // trailing snapshot slots past the count
-						Combatant nc = (Combatant)c;
-						if (nc == null || nc.kind == "dead" || nc.hp <= 0.0f)
-							continue; // bodies spent before the blast landed take nothing
-						Vector2 r2 = pgb.WrapDelta(_blastPos, c.GlobalPosition);
-						if (r2.Length() - nc.hitR > (float)_blastR)
-							continue; // outside the (upgrade-widened) splash ring at the beat
-						nc.TakeDamage(_blastHalf); // the spec small splash, one beat late (user 2026-11-24)
-						pgb.MarthaVampSip(_blastHalf); // ditto on the splash ring: the half-blast is her drink too
-						if (nc.hp <= 0.0f)
-							pgb.ExplosiveFinale(c.GlobalPosition, _blastHalf);
-					}
-					_blastNodes = null; // one blast per snapshot
-					if (_splashFx != null)
-					{
-						_splashFx[0].GlobalPosition = _blastPos; // thunder-blast rides the WRAPPED world coord of the MAIN prey (claw-v5 anchor discipline)
-						float puff = (float)(2.0 * _blastR / 32.0); // the blob art is 32 px across: draw it spanning the damage ring, art and ring stay honest
-						_splashFx[0].Scale = new Vector2(puff, puff); // one scaled blob, not a star (user 2026-11-23)
-						_splashFx[0].Visible = true; // the blob now paints on THIS beat, after the beam hit (user 2026-11-24)
-						_splashT = 0.18f; // the blob's own beat: decay below hides muzzle/flash/blob off it
-					}
-				}
-			}
-		}
+		//T// ROUND 24 (user rework list): the ENTIRE pending-blast resolve is COMMENTED OUT below -
+		//T// the 0.1 s ring is REMOVED and folded into Explosive Finale (Game.cs: 50/75/100% kill
+		//T// damage at a 30/60/90 px ring). The pending fields stay declared but nothing reads them.
+		//if (_blastPending)
+		//{
+		//	_blastT -= delta;
+//			if (_blastT <= 0.0)
+//			{
+//				_blastPending = false;
+//				Game pgb = GetParent() as Game;
+//				if (pgb != null && _blastNodes != null)
+//				{
+//					for (int bi = 0; bi < _blastNodes.Length; bi++)
+//					{
+//						Godot.Node2D c = _blastNodes[bi];
+//						if (c == null)
+//							continue; // trailing snapshot slots past the count
+//						Combatant nc = (Combatant)c;
+//						if (nc == null || nc.kind == "dead" || nc.hp <= 0.0f)
+//							continue; // bodies spent before the blast landed take nothing
+//						Vector2 r2 = pgb.WrapDelta(_blastPos, c.GlobalPosition);
+//						if (r2.Length() - nc.hitR > (float)_blastR)
+//							continue; // outside the (upgrade-widened) splash ring at the beat
+//						nc.TakeDamage(_blastHalf); // the spec small splash, one beat late (user 2026-11-24)
+//						pgb.MarthaVampSip(_blastHalf); // ditto on the splash ring: the half-blast is her drink too
+//						if (nc.hp <= 0.0f)
+//							pgb.ExplosiveFinale(c.GlobalPosition, _blastHalf);
+//					}
+//					_blastNodes = null; // one blast per snapshot
+//					if (_splashFx != null)
+//					{
+//						_splashFx[0].GlobalPosition = _blastPos; // thunder-blast rides the WRAPPED world coord of the MAIN prey (claw-v5 anchor discipline)
+//						float puff = (float)(2.0 * _blastR / 32.0); // the blob art is 32 px across: draw it spanning the damage ring, art and ring stay honest
+//						_splashFx[0].Scale = new Vector2(puff, puff); // one scaled blob, not a star (user 2026-11-23)
+//						_splashFx[0].Visible = true; // the blob now paints on THIS beat, after the beam hit (user 2026-11-24)
+//						_splashT = 0.18f; // the blob's own beat: decay below hides muzzle/flash/blob off it
+//					}
+//				}
+//			}
+//		}
 		// Thunder-puff decay (lap-6 FX): the splash star and muzzle stamp live ~0.18 s then drop; own clock
 		// because the cannon kit never arms _fxT (world clock: soft-pause discipline, no real-time leak)
 		if (_splashT > 0.0f)
@@ -4560,9 +4584,10 @@ public partial class PartyMember : Godot.Node2D
 		// then aborts the whole shot every frame, so a distant furthest prey LOCKS the cannon for the run. When
 		// the chosen prey is past the leash, retarget the CLOSEST body inside it: the cannon still fires, the
 		// furthest law just degrades to on-leash prey while a body is close.
-		if (cannonKit && bestD > HEW_FIRE_LEASH)
+		if (cannonKit && bestD > HewFireLeash())
 		{
-			best = PickPrey(pg, enemies, p, (float)HEW_FIRE_LEASH, false, false, false, facing, arcEff);
+			// ROUND 24: leash = 260 + 10/level, capped at the pinned 520 (HewFireLeash())
+			best = PickPrey(pg, enemies, p, (float)HewFireLeash(), false, false, false, facing, arcEff);
 			bestD = PickPreyD; // closest-inside-leash (or empty = 1e9, which the guard below walks on)
 		}
 
@@ -4575,12 +4600,12 @@ public partial class PartyMember : Godot.Node2D
 
 		// way too far away still... advance and attack when a monster is close enough to hit"). The
 
-		// cannon SEES at the PINNED 520 but only fires inside HEW_FIRE_LEASH, so the march walks up
+		// cannon SEES at the PINNED 520 but only fires inside HewFireLeash() (ROUND 24: 260 + 10/level, cap 520), so the march walks up
 
 		// instead of sniping; cdTimer never burns, so an out-of-leash frame is a pure walk frame.
 
 
-		if (cannonKit && bestD > HEW_FIRE_LEASH)
+		if (cannonKit && bestD > HewFireLeash())
 
 			return; // too far to hit: close in on the next frame
 
@@ -4906,20 +4931,23 @@ public partial class PartyMember : Godot.Node2D
 		}
 
 		// Hew "Thunder Cannon" (user 2026-11-22): the blast is ONE hitscan lane at the prey - it
-		// pierces and wounds EVERY body it passes, plus a blast ring around the MAIN target that widens with the SAME upgrades the band rides (user 2026-11-23)
+		// pierces and wounds EVERY body it passes, plus a blast ring around the MAIN target that widens with the
+		// SAME radius upgrades the band rides (user 2026-11-23; ROUND 24: Wider Barrel now rides the BAND only)
 		// The band widens with radius upgrades (AREA stat, Wider Barrel ranks, lead bonus, ult);
 		// reach never lengthens (EffRange pins the cannon). Assistant picks (retune by eye):
-		// band half-width AND splash ring ride those dials now (the damage ring widens too - see below), muzzle origin (0,-20).
+		// band half-width rides barrel/AREA/lead/ult; ROUND 24: the splash ring keeps AREA/lead/ult only,
+		// muzzle origin (0,-20).
 		else if (cannonKit)
 		{
 			// band half-width: base x Wider Barrel ranks x the shared radius dials (x1.5 while ult runs)
-			double band = CANNON_BAND_PX * (1.0 + 0.16 * (double)barrelRank) * stat[StatTags.AREA] * LeaderAreaMul();
+			// ROUND 24 (user): Wider Barrel is +25/50/75% on the BAND only (no splash widening)
+			double band = CANNON_BAND_PX * (1.0 + 0.25 * (double)barrelRank) * stat[StatTags.AREA] * LeaderAreaMul();
 			if (ultT > 0.0)
 				band *= 1.5; // Maximum Firepower!: +50% beam radius/area (the ult's AUTHORED number)
-			// splash ring: the SAME dials the band just read. The user's ask (2026-11-23): the explosion
-			// "gets increased with upgrades" - so the DAMAGE ring and the painted blob scale together (flagged
-			// gameplay change: the ring was flat 40 px before; it now widens with Wider Barrel ranks / AREA / lead).
-			double splashR = CANNON_SPLASH_PX * (1.0 + 0.16 * (double)barrelRank) * stat[StatTags.AREA] * LeaderAreaMul();
+			// splash ring: the 40 px base rides AREA / lead / ult only. ROUND 24 (user): Wider Barrel is
+			// the BAND only now - the barrel dial is dropped from the ring (it was flat 40 px before the
+			// upgrade rounds; it still scales with the shared radius dials, just never with barrelRank).
+			double splashR = CANNON_SPLASH_PX * stat[StatTags.AREA] * LeaderAreaMul();
 			if (ultT > 0.0)
 				splashR *= 1.5; // Maximum Firepower!: the blast ring widens under the ult too
 			Vector2 e = pg.WrapDelta(p, best.GlobalPosition);
@@ -4942,32 +4970,42 @@ public partial class PartyMember : Godot.Node2D
 						continue; // the cannon band: what the blast actually sweeps
 					nc.TakeDamage(dmg * Strikes()); // MULTISTRIKE repeats the whole blast, like every verb
 
-					// Vampiric Core + Explosive Finale (Hew cards) ride the PIERCED bodies too: she drinks what
-					// her blast bites, and one of its kills detonates the ring
-					pg.MarthaVampSip(dmg * Strikes());
+					// ROUND 24 (user): Vampiric Core is MARTHA'S OWN damage only (self lifesteal) - Hew's
+					// pierced bodies no longer feed her sip. Explosive Finale still detonates on its kills.
+					//pg.MarthaVampSip(dmg * Strikes()); // retired ROUND 24: Hew blast is not Martha damage
 					if (nc.hp <= 0.0f)
 					pg.ExplosiveFinale(c.GlobalPosition, dmg * Strikes());
 					pg.TryChainLightning(c); // Baldrun seat: the hit may loose a chain
 					if (fireDps > 0.0)
 						nc.Burn(fireDps, 5.0); // fire rune rides any kit, same 5 s window as the fan
 				}
-					// BLAST PENDING (user 2026-11-24 round 7): the ring damage + the blob paint ~0.2 s AFTER the beam fires,
-					// so the shot reads hit > explosion. We snapshot the live bodies and the ring dials at the shot;
-					// the resolve beat above the thunder-puff decay in _Process pays the damage and paints the blob.
-					_blastNodes = new Godot.Node2D[enemies.Count];
-					int bn = 0;
-					for (int i2 = 0; i2 < enemies.Count; i2++)
-					{
-						Godot.Node2D cn = enemies[i2];
-						Combatant nc2 = (Combatant)cn;
-						if (nc2 != null && nc2.kind != "dead")
-							_blastNodes[bn++] = cn; // live snapshot: the resolve re-tests life on its own beat
-					}
-					_blastPending = true;
-					_blastT = HEW_BLAST_DELAY;      // ROUND 8: the tightened 0.1 s beat (user "0.1 s"), damage lands just after the beam fires
-					_blastHalf = dmg * 0.5;         // the spec small splash: half the blast, paid at the beat (GAMEPLAY: same numbers, one beat late)
-					_blastR = splashR;              // the upgrade-widened ring, captured at the shot
-					_blastPos = best.GlobalPosition; // the MAIN prey world coord: the ring rides the fold
+//					// BLAST PENDING (user 2026-11-24 round 7): the ring damage + the blob paint ~0.2 s AFTER the beam fires,
+//					// so the shot reads hit > explosion. We snapshot the live bodies and the ring dials at the shot;
+//					// the resolve beat above the thunder-puff decay in _Process pays the damage and paints the blob.
+//					_blastNodes = new Godot.Node2D[enemies.Count];
+//					int bn = 0;
+//					for (int i2 = 0; i2 < enemies.Count; i2++)
+//					{
+//						Godot.Node2D cn = enemies[i2];
+//						Combatant nc2 = (Combatant)cn;
+//						if (nc2 != null && nc2.kind != "dead")
+//							_blastNodes[bn++] = cn; // live snapshot: the resolve re-tests life on its own beat
+//					}
+//					_blastPending = true;
+//					_blastT = HEW_BLAST_DELAY;      // ROUND 8: the tightened 0.1 s beat (user "0.1 s"), damage lands just after the beam fires
+//					_blastHalf = dmg * 0.5;         // the spec small splash: half the blast, paid at the beat (GAMEPLAY: same numbers, one beat late)
+//					_blastR = splashR;              // the upgrade-widened ring, captured at the shot
+//					_blastPos = best.GlobalPosition; // the MAIN prey world coord: the ring rides the fold
+			}
+			// ROUND 24: the pending 0.1 s blast ring is REMOVED and folded into Explosive Finale (Game.cs),
+			// so the thunder blob paints on THIS beat, spanning the (AREA/lead-only) splash ring.
+			if (_splashFx != null)
+			{
+				_splashFx[0].GlobalPosition = best.GlobalPosition; // the blob rides the prey world coord (fold discipline)
+				float puff = (float)(2.0 * splashR / 32.0); // blob art is 32 px across: draw it spanning the damage ring
+				_splashFx[0].Scale = new Vector2(puff, puff); // one scaled blob, not a star
+				_splashFx[0].Visible = true; // the blob now paints on the shot beat; the pending resolve never runs
+				_splashT = 0.18f; // its own beat: the thunder-puff decay below hides muzzle/flash/blob off it
 			}
 			// flash band RETIRED per user request 2026-11-23: the beam-art lane carries the whole shot now
 			if (_cannonFx != null)

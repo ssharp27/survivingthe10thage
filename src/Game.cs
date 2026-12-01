@@ -259,7 +259,7 @@ public partial class Game : Godot.Node2D
 		"Lucky Stabs (+5% Crit Chance)", "Sneak Attack (+5% Multistrike Chance)",
 											   "Fire Rune (+1 Burn Damage/sec for 5s)", "Harder Thrusts (+15% Crit Damage)",
 											   "Eagle Eye (+5% Crit Chance)", "Difficult Terrain (10% Slow for 2.5s)",
-											   "Echoing Explosions (+5% Multistrike Chance)", "Arcane Power (+12% Damage)", "Faster Channeling (+16% Attack Speed)", "Split Beams (+1 Beam Target)", "Arcane Reach (+10% Beam Range)", "Arcane Echo (+5% Multistrike Chance)", "Overflowing Necrosis (+12% Damage)", "Swift Curse (+16% Attack Speed)", "Multi-Flame (+1 Pillar Target)", "Necrotic Plague (Flame DoT passes on touch)", "Greater Pestilence (+15% Pillar Radius)" , "Sharper Claws (+12% Damage)", "Savage Attacks (+16% Attack Speed)", "Primal Might (+1 Claw Attack)", "Haemorrhaging Bleed (Bleed slows 10%)", "Longer Claws (+15% Range)" , "Remove Inhibitors (+12% Damage)", "Wider Barrel (+16% Beam Width)", "Efficient Gears (+16% Attack Speed)", "Vampiric Core (Martha Heals 2.5% of All Damage Dealt)", "Explosive Finale (Kill Blast 25/50/75% Damage)" }; // 2026-11-23 restore: claw rows 55-59 ride the SAME x/3 rank track as every other character (user law: "any characters we build follow the same formula of 3 skill ranks for all upgrades - this may be reworked down the line, but for now this is law"); an OFF/ON carve-out and a "+20% / Longest Claws" spec were assistant-authored text misfiled as user ground truth (opencode.db session_message has zero user-role hits for "+20%" or "Longest Claws") | rows 60-64 = Hew's Thunder Cannon kit (user 2026-11-22, spec verbatim: "Remove Inhibitors: +12% damage. Wider Barrel: +16% area. Efficient Gears: +16% attack speed. Vampiric Core: Martha heals 1% of all damage dealt. Explosive Finale: Hew and Martha kills explode for 25/50/75% damage")
+											   "Echoing Explosions (+5% Multistrike Chance)", "Arcane Power (+12% Damage)", "Faster Channeling (+16% Attack Speed)", "Split Beams (+1 Beam Target)", "Arcane Reach (+10% Beam Range)", "Arcane Echo (+5% Multistrike Chance)", "Overflowing Necrosis (+12% Damage)", "Swift Curse (+16% Attack Speed)", "Multi-Flame (+1 Pillar Target)", "Necrotic Plague (Flame DoT passes on touch)", "Greater Pestilence (+15% Pillar Radius)" , "Sharper Claws (+12% Damage)", "Savage Attacks (+16% Attack Speed)", "Primal Might (+1 Claw Attack)", "Haemorrhaging Bleed (Bleed slows 10%)", "Longer Claws (+15% Range)" , "Remove Inhibitors (+12% Damage)", "Wider Barrel (+25% Beam Width)", "Efficient Gears (+16% Attack Speed)", "Vampiric Core (Martha Heals 2.5% of Her Own Damage)", "Explosive Finale (Kill Blast 50/75/100% Damage)" }; // 2026-11-23 restore: claw rows 55-59 ride the SAME x/3 rank track as every other character (user law: "any characters we build follow the same formula of 3 skill ranks for all upgrades - this may be reworked down the line, but for now this is law"); an OFF/ON carve-out and a "+20% / Longest Claws" spec were assistant-authored text misfiled as user ground truth (opencode.db session_message has zero user-role hits for "+20%" or "Longest Claws") | rows 60-64 = Hew's Thunder Cannon kit (user 2026-11-22, spec verbatim: "Remove Inhibitors: +12% damage. Wider Barrel: +16% area. Efficient Gears: +16% attack speed. Vampiric Core: Martha heals 1% of all damage dealt. Explosive Finale: Hew and Martha kills explode for 25/50/75% damage" | ROUND 24 (user rework): labels carry the RETUNED numbers - Wider Barrel +25%/rank on the BAND only, attack-speed cards convert to damage at FULL rate, Vampiric Core = Martha's OWN damage only, Explosive Finale 50/75/100% kill blast at 30/60/90 px ranked ring
 	static readonly int[] OPT_MEMBER = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 0, 1, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 0, 1, 2, 3, 4, 9, 9, 9, 9, 9 , 10, 10, 10, 10, 10 , 11, 11, 11, 11, 11 , 12, 12, 12, 12, 12 };
 	static readonly float[] OPT_CD = { 1.0f, 1.0f, 0.86f, 0.86f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.86f, 1.0f, 1.0f, 1.0f , 1.0f, 0.86f, 1.0f, 1.0f, 1.0f , 1.0f, 0.86f, 1.0f, 1.0f, 1.0f , 1.0f, 1.0f, 0.86f, 1.0f, 1.0f }; // row 56 Savage Attacks: cd x0.86 = +16% attack speed (hand-play brief) | row 62 Efficient Gears: cd x0.86 = +16% (shared lane; HEW clamps the authored 2.0 s and reroutes speed to damage at HALF rate)
 	static readonly float[] OPT_RANGE = { 1.15f, 1.0f, 1.0f, 1.0f, 1.16f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.16f, 1.0f, 1.0f, 1.0f, 1.16f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f , 1.0f, 1.0f, 1.0f, 1.0f, 1.0f , 1.0f, 1.0f, 1.0f, 1.0f, 1.15f , 1.0f, 1.0f, 1.0f, 1.0f, 1.0f }; // row 59 Longer Claws: +15% range PER RANK (user brief seq 129914) | Hew keeps reach PINNED at 520: Wider Barrel rides OPT_BARREL and widens only the beam band
@@ -368,16 +368,20 @@ public partial class Game : Godot.Node2D
 	// Hew Thunder Cannon kit cards (user 2026-11-22; rows 60-64 of the 65-wide tables, OPT_MEMBER 12 gates
 	// them to Hew). Remove Inhibitors rides the SHARED OPT_DMG lane (1.12), Efficient Gears rides the SHARED
 	// OPT_CD lane (0.86 - but HEW clamps the authored 2.0 s cooldown and reroutes attack-speed bonuses to
-	// damage at HALF rate per the spec, while MARTHA's bite really speeds up), and Wider Barrel deliberately
+	// damage at FULL rate (ROUND 24: conversion doubled from the half-rate pick), while MARTHA's bite really speeds up), and Wider Barrel deliberately
 	// does NOT ride OPT_RANGE - Hew's reach is PINNED at the authored 520 and only the beam BAND widens.
-	// THREE new columns carry the bespoke kits: OPT_BARREL = Wider Barrel presence switch (band x1.16/rank
-	// at the cannon march; radius upgrades widen the beam too, spec "the beam gets wider with radius upgrades"),
-	// OPT_VAMP = Vampiric Core presence (Martha heals 2.5% of ALL damage dealt by the party (ROUND 12: halved, capped at her 40 hp
-	// pool), OPT_EXPLO = Explosive Finale presence (Hew and Martha kills explode for 25/50/75% of the kill's
-	// damage by rank, ~60 px blast at the corpse).
+	// THREE new columns carry the bespoke kits: OPT_BARREL = Wider Barrel presence switch (band x1.25/rank
+	// at the cannon march - ROUND 24: +25% per rank, BAND ONLY, the splash ring never rides barrel; radius
+	// upgrades widen the beam too, spec "the beam gets wider with radius upgrades"),
+	// OPT_VAMP = Vampiric Core presence (ROUND 24: Martha heals 2.5% of her OWN damage only - self lifesteal,
+	// the ROUND 12 halve-against-40-hp-pool note stands for her own reads; Hew's cannon blast no longer feeds
+	// her sip), OPT_EXPLO = Explosive Finale presence (Hew and Martha kills explode for 50/75/100% of the
+	// kill's damage by rank at a 30/60/90 px RANKED blast ring at the corpse - ROUND 24 folded Hew's own
+	// pending 0.1 s ring into this lane and replaced the flat ~60 px pick).
 	// The Leader Bonus lane is separate: every defeated enemy while Hew leads has a 5% chance to drop an
 	// UPGRADE part (5% damage / 5% attack speed / 5% radius / 1 armour / 5 hp / 5% crit / 5% evasion / 5% move speed (ROUND 12 widened the pool from five kinds) boosting that stat for ALL
-	// characters and Martha, run-permanent, diminishing per kind (n-th part = base x 0.9^n); Game.cs counts
+	// characters and Martha, run-permanent and FULL-VALUE (ROUND 24: every cog lands at FULL base - the
+	// 0.9^n diminishing pick retired); Game.cs counts
 	// the kinds and calls PartyMember.applyUpgradeBonus + the Martha fields.
 	// NOTE: no claw-specific guards remain (2026-11-23 restore) - every track, claw and Hew alike, keeps rank.
 	static readonly int[] OPT_BARREL = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 1, 0, 0, 0 };
@@ -861,16 +865,16 @@ public partial class Game : Godot.Node2D
 		// HEW "Upgrades!" leader bonus (user 2026-11-22): every defeated enemy has a 5% chance to
 		// drop a part that boosts a RANDOM stat for ALL characters (and Martha): 5% Damage / 5%
 		// Attack Speed / 5% Radius / +1 Armour / +5 HP, run-permanent. Parts land INSTANTLY on the
-		// kill (no pickup node to chase) and DIMINISH: the n-th part of a kind applies at base x 0.9^n
-		// (assistant pick - the user left the stacking open and straight 5% compounding read as a
-		// snowball), so a lucky run still plateaus. Counters are RUN-WIDE: every character reads the
+		// kill (no pickup node to chase) and FULL-VALUE (ROUND 24 user law: Martha's cog bonuses LOST their
+		// diminishing returns - the 0.9^n assistant pick retired to damp = 1.0, so a lucky run no longer
+		// plateaus). Counters are RUN-WIDE: every character reads the
 		// SAME tally, which is what "for ALL characters" means.
 		// ROUND 13 (user hand-play 2026-11-25): the pool re-spec'd to SEVEN kinds, so the ROUND 12 ARMOUR /
 		// CRIT / EVASION tallies retired WITH the draw - the tags and the lanes that read them (the soak, the
 		// bite, the dodge) stay exactly where they are: elixirs, leader auras and the cards still feed them.
 		// ROUND 13: collection range and XP joined the pool, so they get their own run-wide tally.
 		int _upHpN = 0;   // ROUND 13: the seven tallies, in the user's own order (hp | damage | attack speed | move speed | radius | collection range | xp)
-		int _upDmgN = 0;  // parts of each kind dropped this run (drives the 0.9^n dampener)
+		int _upDmgN = 0;  // parts of each kind dropped this run (pilot read only - ROUND 24 retired the dampener to 1.0)
 		int _upSpdN = 0;
 		int _upMvfN = 0;
 		int _upRadN = 0;
@@ -983,7 +987,7 @@ public partial class Game : Godot.Node2D
 		// (clones PrecisionElixirCrit = 0.10 added to the crit chance)
 		double _muElixMagT = 0.0;       // Wildcraft elixir (any member): her bubble +10%
 		// (clones the +10% the brew puts on the leader's collection bubble - her own 110 px)
-		const double EXPLO_BLAST = 60.0; // assistant pick (retunable): px ring an Explosive Finale kill detonates into
+		const double EXPLO_BLAST_STEP = 30.0; // ROUND 24 (user): ring px PER Explosive Finale rank - 30/60/90 px at rank 1/2/3
 		// The Kaka (Yu ult, user 2026-10-26): six EMPOWERED copies of the ritual familiars -
 		// same pool, steering, fuse and no-split blast, only doubled reach and bite. The x2
 		// multiplies AFTER the rank scaling: the member passes already-scaled kit numbers and
@@ -5392,8 +5396,8 @@ public void RegisterEnemy(Combatant e)
 		if (_marthaHp > cap)
 			_marthaHp = cap;
 	}
-//T// Explosive Finale (Hew's card): a Hew or Martha kill detonates a 25/50/75% blast into the horde.
-//T// Ranks live on the Hew member (Game.cs has no upgrade registry of its own), so the lane reads
+//T// Explosive Finale (Hew's card): a Hew or Martha kill detonates a 50/75/100% kill blast (ROUND 24
+//T// retune) at a ranked 30/60/90 px ring into the horde. Ranks live on the Hew member (Game.cs has no
 //T// them through FindHew. The ring never chains: the scan skips bodies that are already spent, so
 //T// the one kill that fired it cannot fan out across the squad.
 	public void ExplosiveFinale(Vector2 at, double dealt)
@@ -5401,10 +5405,12 @@ public void RegisterEnemy(Combatant e)
 		PartyMember hew = FindHew();
 		if (hew == null || hew.exploRank <= 0)
 			return; // the card is not in the pile: nothing detonates
-		double blast = dealt * 0.25 * (double)hew.exploRank; // 25 / 50 / 75% of the kill that made it
+		double blast = dealt * 0.25 * (1.0 + (double)hew.exploRank); // ROUND 24 (user): 50 / 75 / 100% of the kill that made it
 		if (blast <= 0.0)
 			return;
-		double r2 = EXPLO_BLAST * EXPLO_BLAST; // assistant pick: the ring's px radius
+		//T// ROUND 24 (user): the ring is RANKED too - 30/60/90 px at rank 1/2/3 (replaces the flat 60 px pick)
+		double ringPx = EXPLO_BLAST_STEP * (double)hew.exploRank;
+		double r2 = ringPx * ringPx;
 		foreach (Godot.Node2D n in GetEnemies())
 		{
 			Combatant nc = (Combatant)n;
@@ -5420,10 +5426,11 @@ public void RegisterEnemy(Combatant e)
 //T// HEW "Upgrades!" leader bonus (user 2026-11-22, law amended by hand-play 2026-11-30: "every part
 //T// drops as a real cog. The bonus is only added after the cog is picked up"): 5% per defeated
 //T// enemy for a part boosting a RANDOM stat for ALL characters (and Martha), run-permanent and
-//T// DIMINISHING (the n-th part of a kind lands at base x 0.9^n, an assistant pick). NOTHING welds
-//T// on the kill: every granted part parks a never-expiring pk=3 field cog at the kill site and the
-//T// bonus lands only when a walker claims it. Bosses never feed the lane: OnEnemyKilled returns
-//T// before this call for them; a weld sweep still reaches downed bodies (they are on the field)
+//T// FULL-VALUE (ROUND 24 user law: Martha's cog bonuses LOST their diminishing returns; the old 0.9^n
+//T// assistant pick retired). NOTHING welds on the kill: every granted part parks a never-expiring pk=3
+//T// field cog at the kill site and the bonus lands only when a walker claims it. Bosses never feed the
+//T// lane: OnEnemyKilled returns before this call for them; a weld sweep still reaches downed bodies
+//T// (they are on the field)
 //T// and every character reads the SAME run-wide tally.
 	private void UpgradePartDrop(Vector2 at) // FX-lap: the kill site rides in so the part can DROP visibly
 	{
@@ -5436,7 +5443,7 @@ public void RegisterEnemy(Combatant e)
 		// continue their diminishing returns as previously mentioned" - SEVEN kinds, uniform, in the
 		// user's own order: 0 hp | 1 attack damage | 2 attack speed | 3 move speed | 4 area | 5 collection range | 6 xp.
 		// ROUND 12's EIGHT is SUPERSEDED (armour, crit and evasion dropped OUT; collection range and XP came in);
-		// the 5% base is the 0.05 in ApplyGearPart below and the 0.9^n dampener is untouched.
+		// the 5% base is the 0.05 in ApplyGearPart below - ROUND 24 pinned the dampener at 1.0, so every cog lands a FULL 5%.
 		// kind travels on the field cog (Pickup.gearKind), so Pickup.cs re-states the same table.
 		int kind = (int)(Rng.Randf() * 7.0); // ROUND 13: SEVEN kinds, uniform
 		// the ROUND 12 belt-and-braces clamp went with the eighth kind: Randf is < 1, so * 7.0 lands 0..6 always
@@ -5459,26 +5466,26 @@ public void RegisterEnemy(Combatant e)
 	// drop read lives on SpawnPickup and the weld read on the pilot print below.
 	private void ApplyGearPart(int kind)
 	{
-		double damp; // the n-th part of THIS kind applies at base x 0.9^n
+		double damp; // ROUND 24 (user): Martha's cog bonuses LOST their diminishing returns - pinned 1.0
 		// ROUND 13 (user hand-play 2026-11-25): SEVEN kinds now, in the user's own order - 0 hp | 1 attack
-		// damage | 2 attack speed | 3 move speed | 4 area | 5 collection range | 6 xp. "They will continue
-		// their diminishing returns as previously mentioned": the SAME 0.9^n per-kind dampener rides, one
-		// run-wide tally per kind, so a lucky run still plateaus.
+		// damage | 2 attack speed | 3 move speed | 4 area | 5 collection range | 6 xp. Their "continue
+		// diminishing returns" law is OVERRIDDEN by ROUND 24: damp stays pinned at 1.0, each cog lands at
+		// FULL base value; the run-wide tallies below are kept for the pilot read only.
 		int tally; // how many of this kind have landed (the pilot read only)
 		if (kind == 0)
-		{ damp = System.Math.Pow(0.9, (double)_upHpN); _upHpN++; tally = _upHpN; }
+		{ damp = 1.0; _upHpN++; tally = _upHpN; }
 		else if (kind == 1)
-		{ damp = System.Math.Pow(0.9, (double)_upDmgN); _upDmgN++; tally = _upDmgN; }
+		{ damp = 1.0; _upDmgN++; tally = _upDmgN; }
 		else if (kind == 2)
-		{ damp = System.Math.Pow(0.9, (double)_upSpdN); _upSpdN++; tally = _upSpdN; }
+		{ damp = 1.0; _upSpdN++; tally = _upSpdN; }
 		else if (kind == 3)
-		{ damp = System.Math.Pow(0.9, (double)_upMvfN); _upMvfN++; tally = _upMvfN; }
+		{ damp = 1.0; _upMvfN++; tally = _upMvfN; }
 		else if (kind == 4)
-		{ damp = System.Math.Pow(0.9, (double)_upRadN); _upRadN++; tally = _upRadN; }
+		{ damp = 1.0; _upRadN++; tally = _upRadN; }
 		else if (kind == 5)
-		{ damp = System.Math.Pow(0.9, (double)_upColN); _upColN++; tally = _upColN; }
+		{ damp = 1.0; _upColN++; tally = _upColN; }
 		else
-		{ damp = System.Math.Pow(0.9, (double)_upXpN); _upXpN++; tally = _upXpN; }
+		{ damp = 1.0; _upXpN++; tally = _upXpN; }
 		// ROUND 13: the ROUND 12 ARMOUR / CRIT / EVASION tallies retired WITH the draw (see the fields
 		// above) - the tags and the lanes that read them stay, the gear just stopped feeding them.
 		string[] tag = { "hp", "damage", "attack speed", "move speed", "radius", "collection range", "xp" }; // pilot read only
@@ -5489,7 +5496,8 @@ public void RegisterEnemy(Combatant e)
 		// is now reached ONLY from CollectGearPart, i.e. after a walker claimed the cog.
 		// ROUND 13 pool, the user's own order (hand-play 2026-11-25: "HP, attack damage, attack speed, move
 		// speed, area, collection range, XP ... a 5% bonus at base ... continue their diminishing returns"):
-		// the multiplier tags ride base 1.0, so +0.05 x damp IS the +5% read; HEALTH stays flat points
+		// the multiplier tags ride base 1.0, so +0.05 x damp IS the +5% read - ROUND 24 pins damp at 1.0,
+		// so every cog lands a FULL +5% (the quote's diminishing line is history, superseded); HEALTH stays flat points
 		// (ROUND 7 law, untouched: the weld raises the ceiling and the PM _hpMaxSeen tracker follows the line once).
 		// ROUND 12's ARMOUR / CRIT / EVASION kinds are GONE from the draw: their tags and the lanes that read
 		// them stay, because the elixirs, leader auras and the cards still feed them - only the gear stopped granting them.
@@ -6683,8 +6691,13 @@ private void UpdateSpirits(float delta)
 			// first cut shipped - players were trending too strong), stacking under the
 			// card's pick (and landing even when every rank is capped). The free
 			// reach/speed ranks stay reverted per user; damage-only stands.
+			//T// ROUND 24 (user rework list): the SAME lane tallies weaponLevel so "fire leash +10 px
+			//T// per level" (Hew) reads an honest level count, not a damage-derived guess.
 			foreach (PartyMember m in _party)
+			{
 				m.weaponDamage += 0.5f;
+				m.weaponLevel++; // ROUND 24: one per level-up, read by Hew's fire leash
+			}
 			GD.Print("[10thAge] level " + _level + " growth: all members +0.5 weapon dmg flat");
 			// human-test: fixed cards felt same-y every level - roll variety instead (see
 			// RollOptions): M2 grows the card with the squad, one still-open track per member
@@ -8175,7 +8188,7 @@ private void UpdateSpirits(float delta)
 		{ m.bleedSlow += OPT_BLEEDSLOW[option]; } // Haemorrhaging Bleed (Athios row 58): +10%/rank slow stamped beside the Bleed (user brief seq 129914: "Bleed effect now also slows the enemy by 10%", per rank)
 		{ m.barrelRank += OPT_BARREL[option]; } // Wider Barrel (Hew row 61) keeps RANK like every other track: the cannon band widens +16%/rank, reach stays PINNED at 520
 		{ m.vampRank += OPT_VAMP[option]; } // Vampiric Core (Hew row 63) is a presence switch: Martha heals 2.5%/rank of all party damage (ROUND 12: was 1% authored, 5% at round 7) (Game.cs reads presence via GetMemberByIndex(12))
-		{ m.exploRank += OPT_EXPLO[option]; } // Explosive Finale (Hew row 64) keeps rank: Hew/Martha kills blast 25/50/75% of the kill damage (Game.cs kill attribution)
+		{ m.exploRank += OPT_EXPLO[option]; } // Explosive Finale (Hew row 64) keeps rank: Hew/Martha kills blast 50/75/100% of the kill damage at a 30/60/90 px ranked ring (ROUND 24; Game.cs kill attribution)
 		m.pickHistory += (m.pickHistory == "" ? "" : ", ") + m.weaponName + " " +
 						 OPT_LABEL[option] + " x" + _pickRank[option];
 		GD.Print("[10thAge] upgrade: " + m.displayName + " " + OPT_LABEL[option] +
