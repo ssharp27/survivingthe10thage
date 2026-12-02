@@ -5037,10 +5037,10 @@ public partial class PartyMember : Godot.Node2D
 			// ROUND 24: the pending 0.1 s blast ring is REMOVED and folded into Explosive Finale (Game.cs),
 			// so the thunder blob paints on THIS beat, spanning the (AREA/lead-only) splash ring.
 			// ROUND 24 FOLLOW-UP (user 2026-12-01): the thunder blob NO LONGER paints at the SHOT - the user's
-			 "FX should be removed from that and used for exploding enemies instead". Explosive Finale (Game.cs)
-			 now stamps this SAME blob at every kill DETONATION through PaintKillBlast below. The beam +
-			 muzzle + burst alone read the shot; the muzzle block below still arms the _splashT decay beat,
-			 so the shot FX keep clearing off their ~0.18 s clock.
+			// "FX should be removed from that and used for exploding enemies instead". Explosive Finale (Game.cs)
+			// now stamps this SAME blob at every kill DETONATION through PaintKillBlast below. The beam +
+			// muzzle + burst alone read the shot; the muzzle block below still arms the _splashT decay beat,
+			// so the shot FX keep clearing off their ~0.18 s clock.
 //			if (_splashFx != null)
 //			{
 //				_splashFx[0].GlobalPosition = best.GlobalPosition; // the blob rides the prey world coord (fold discipline)

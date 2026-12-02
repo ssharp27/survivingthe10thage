@@ -1713,3 +1713,29 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   the gear carve-out and the FX reroute all untouched.
 - STILL OWED: the user's MSBuild verdict on the pushed tree (arbiter; no local .NET SDK); the boundary diagnosis and
   the TEMP-EDGE + TEMP-LAW probes stay until that diagnosis lands (removed TOGETHER only then).
+
+## ROUND-24 BUILD-FIX FOLLOW-UP 2 (2026-12-02, thirteenth push) - FIRST REPORTED MSBuild verdict: the tree did not compile
+- USER VERDICT (2026-12-02, the arbiter, screenshot): src/PartyMember.cs 24 issues, all clustered at (5040,88)
+  (5040,104) (5041,16) (5041,21) (5041,31) (5041,40) (5041,56) (5041,79) (5042,20) (5042,31) (5042,52) ...
+  every one an "expected ;" style error. This CORRECTS the record: no verdict had ever been reported for
+  945d35c / 76d53f8 / c81018f, and NONE of them compiled.
+- ROOT CAUSE (found, not guessed): the 945d35c FX reroute wrote a FIVE-line prose block where only the
+  FIRST line carried the // marker - PartyMember.cs lines 5040-5043 sat as BARE TEXT inside the cannon block:
+  "FX should be removed from that and used for exploding enemies instead". Explosive Finale (Game.cs) /
+  now stamps this SAME blob at every kill DETONATION ... / muzzle + burst alone read the shot; ... /
+  so the shot FX keep clearing off their ~0.18 s clock. C# parsed them as statements, hence the 24 issues.
+- FIX LANDED (guarded buildfix_comment_r25.py, exact-line anchors asserted unique AND asserted NOT to start
+  with //, applied DESCENDING): all four lines got the // marker back at the surrounding tab indent. COMMENTS
+  ONLY - zero behaviour change, so the FX reroute law (blob paints at kill detonations via PaintKillBlast,
+  never at the shot) is unchanged and the commented _splashFx block below still stays commented.
+- PROSE AUDIT ADDED TO THE TOOLKIT (the reason this class of breakage was catchable locally): the scanner walks
+  every line, tracks /* */ block-comment state, and flags anything that reads as prose with no statement
+  operator. Result AFTER the fix: PartyMember.cs 2 flags, both the PRE-EXISTING /** doc-comment continuations
+  at 2153/2155 (harmless, shipped before); Game.cs 0; Combatant.cs 0; Enemy.cs 0; Boss.cs 0. So no other
+  lost-marker accident exists in the five C# files this lap chain touched.
+- POST-EDIT SURVEY: PM 5590 lines (UNCHANGED - the four lines were repaired in place), braces 249/249, the ONE
+  pre-existing lone-LF line (3311) PRESERVED (count=1). Game.cs untouched by this push (9117 lines, braces 817/817).
+  The mirror re-synced byte-exact across the 8 files; see the sync run below for byte counts.
+- STILL OWED: the NEXT MSBuild verdict on c81018f + this fix (the arbiter again - do not assume clean until
+  reported); the Mosiah playtest list and the boundary-bug capture live in docs/round24-owed-tests.md (untracked);
+  TEMP-EDGE + TEMP-LAW still ship together with the boundary diagnosis, not before.
