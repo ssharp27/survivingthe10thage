@@ -229,6 +229,17 @@ public partial class Game : Godot.Node2D
 	double _xpTotal = 0.0;
 	int _level = 1;
 	double _xpNext = 6.0;
+	// TEMP-TRACK (lap-24 XP-stall repro, user 2026-12-02): bench-only census of kills by kind,
+	// the RAW XP those kills dropped, and the gem XP still pending on the field. Valve:
+	// M1_DBG_XP (unset = every read below stays zero). Removal: grep TEMP-TRACK
+	bool _dbgXpOn = false;
+	int _dbgKills = 0;
+	double _xpExpected = 0.0;
+	int _dbgGemLive = 0;
+	double _dbgGemLiveXp = 0.0;
+	string[] _dbgKindK = new string[16];
+	int[] _dbgKindC = new int[16];
+	int _dbgKindN = 0;
 	// (human pickers never time out now - user-locked; this constant is intentionally
 	// unused in human play, kept as the tuning knob in case the pilot gate ever needs it)
 	readonly double PICKER_AUTO_TIMEOUT = 6.0;
@@ -1348,6 +1359,30 @@ public partial class Game : Godot.Node2D
 		}
 	}
 
+	// TEMP-TRACK: bench-only kill/XP census - kill kind and the RAW XP that kill dropped.
+	// Removal: grep TEMP-TRACK
+	private void DbgTrackKill(string kind, double rawXp)
+	{
+		if (!_dbgXpOn)
+			return; // valve off: every read below stays at zero
+		_dbgKills += 1;
+		_xpExpected += rawXp;
+		for (int i = 0; i < _dbgKindN; i++)
+		{
+			if (_dbgKindK[i] == kind)
+			{
+				_dbgKindC[i] += 1;
+				return;
+			}
+		}
+		if (_dbgKindN < 16)
+		{
+			_dbgKindK[_dbgKindN] = kind;
+			_dbgKindC[_dbgKindN] = 1;
+			_dbgKindN++;
+		}
+	}
+
 	public void AddXp(double value)
 	{
 		_xp += value;
@@ -1429,6 +1464,8 @@ public partial class Game : Godot.Node2D
 			}
 		}
 		UpgradePartDrop(c.GlobalPosition); // Hew's Upgrades! lane: a 5% part ON this kill — the site rides in so the approved FX can drop a cog where it landed
+		// TEMP-TRACK: kill census BEFORE kind is overwritten below; raw XP = the gem drop's own math. Removal: grep TEMP-TRACK
+		DbgTrackKill(c.kind, ((Enemy)c).xpValue * (((Enemy)c).elite ? 2.0f : 1.0f)); // TEMP-TRACK
 		SpawnGem(c.GlobalPosition, ((Enemy)c).xpValue * (((Enemy)c).elite ? 2.0f : 1.0f)); // ROUND 14: ELITE bounty x2 (USER). Read AT THE KILL, never at the spawn stamp, so one law owns the gem and a body can never pay x4
 		MaybeDropPickup(c); // rare kill drop, before the body leaves the registry
 		c.kind = "dead"; // drop the registry entry in the kill scan
@@ -2848,6 +2885,25 @@ public void RegisterEnemy(Combatant e)
 		}
 		}
 		}
+		// TEMP-TRACK: bench valves for the lap-24 XP-stall repro. M1_DBG_XP = census on; M1_TEST_HP
+		// = cap bump for joined members (unset = no change). Removal: grep TEMP-TRACK
+		_dbgXpOn = OS.GetEnvironment("M1_DBG_XP") != null && OS.GetEnvironment("M1_DBG_XP") != "";
+		if (_dbgXpOn)
+		{
+			GD.Print("[10thAge] (test) xp-stall census live");
+		}
+		string thv = OS.GetEnvironment("M1_TEST_HP") == null ? "" : OS.GetEnvironment("M1_TEST_HP");
+		int thAcc = 0; // TEMP-TRACK: same hand-rolled digit parse as the M1_TIMEWARP valve above
+		foreach (char thCh in thv)
+		{
+			if (thCh >= '0' && thCh <= '9')
+				thAcc = thAcc * 10 + (thCh - '0');
+		}
+		if (thAcc > 0)
+		{
+			PartyMember.TEST_HP = (double)thAcc; // TEMP-TRACK: joined members ride EffMaxHp, so joins seed at the raised cap
+			GD.Print("[10thAge] (test) TEMP cap bump +" + thAcc + " hp for joined members live");
+		}
 		// camera first, so the frame (and wrap period) are MEASURED from the real window
 		// before any stage geometry is built
 		_camera = GetNode("Camera2D") as Godot.Camera2D;
@@ -4018,6 +4074,18 @@ public void RegisterEnemy(Combatant e)
 			if (_pilotTick <= 0.0)
 			{
 				_pilotTick = 15.0;
+			// TEMP-TRACK: one census line per pilot tick - kills by kind vs granted XP vs pending gem XP.
+			// Removal: grep TEMP-TRACK
+			if (_dbgXpOn)
+			{
+				string tk = "";
+				for (int ti = 0; ti < _dbgKindN; ti++)
+					tk += " " + _dbgKindK[ti] + ":" + _dbgKindC[ti];
+				GD.Print("[10thAge] (dbg-xp) t=" + (int)GetRunTime() + " kills " + _dbgKills + " by kind:" + tk +
+							" | xp expected raw " + (int)_xpExpected + " | xp granted " + (int)_xpTotal +
+							" | pending gems " + _dbgGemLive + " worth " + (int)_dbgGemLiveXp +
+							" | lv " + _level + " xp " + (int)_xp + "/" + (int)_xpNext);
+			}
 				string hps = "";
 				foreach (PartyMember mm in _party)
 				{
@@ -5843,6 +5911,9 @@ private void UpdateSpirits(float delta)
 
 	private void UpdateGems(float delta)
 	{
+		// TEMP-TRACK: pending-gem reel reset (live = not parked at -8000 below). Removal: grep TEMP-TRACK
+		_dbgGemLive = 0;
+		_dbgGemLiveXp = 0.0;
 		// XP magnet (rare kill drop): the clock drains once per frame here, and the bubble test
 		// below widens to whole-field while it runs. The vacuum itself is UNCHANGED: gems still
 		// ride the 380 px/s stream and pay their own XP_PCT math at pickup.
@@ -5890,6 +5961,8 @@ private void UpdateSpirits(float delta)
 			Vector2 lawWas = gem.GlobalPosition; // TEMP-LAW
 			gem.GlobalPosition = WrapNearCamera(lawWas); // TEMP-LAW
 			LawFoldProbe(lawWas, gem.GlobalPosition, "gem"); // TEMP-LAW
+			_dbgGemLive++; // TEMP-TRACK: counts every live gem, folded or not
+			_dbgGemLiveXp += _gemVals[i]; // TEMP-TRACK
 			// nearest living member whose bubble holds this gem: on overlap the
 			// CLOSEST PC owns the magnet so a gem rides one stream, and pickup
 			// pays that member's own XP_PCT tag (party max 5, gems few: cheap)

@@ -2168,7 +2168,9 @@ public partial class PartyMember : Godot.Node2D
 
 	/** Authored maxHp plus the additive HEALTH tag (points). */
 
-	public double EffMaxHp() { return maxHp + stat[StatTags.HEALTH] + LeaderInspireHp(); } // Inspiring Leader seat: +15 hp ceiling for ALL allies while Wash leads
+	public double EffMaxHp() { return maxHp + stat[StatTags.HEALTH] + LeaderInspireHp() + TEST_HP; } // Inspiring Leader seat: +15 hp ceiling for ALL allies while Wash leads | TEMP-TRACK: M1_TEST_HP bump, 0 when unset. Removal: grep TEMP-TRACK
+	// TEMP-TRACK: TEST_HP mirror of the M1_TEST_HP env valve. Removal: grep TEMP-TRACK
+	public static double TEST_HP = 0.0;
 
 	/** Authored baseSpeed scaled by the MOVEMENT_SPEED tag. */
 
