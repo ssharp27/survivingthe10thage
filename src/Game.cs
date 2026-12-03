@@ -699,10 +699,21 @@ public partial class Game : Godot.Node2D
 		Godot.Collections.Array<bool> _summonBurst = new();    // slot is mid detonation flare
 		Godot.Collections.Array<bool> _summonKaka = new();   // slot is an empowered Kaka familiar (ult): doubled numbers baked at spawn
 		Godot.Collections.Array<double> _summonLuck = new(); // lucky explosions: double-blast chance baked on the slot at spawn
+		// Yu spirit-blast lane (user 2026-12-03: "copy the explosion that you have attached to the
+		// Stack explosion upgrade and use that for Yu, but with a purple colour"; "Stack's
+		// explosion doesn't use any art or pngs, it's done in Godot"): one cinder-law POP per slot
+		// - a shell-only ColorRect (NO PNG lane): child of the SLOT node, not the shell, so the
+		// DetonateSummon lights it, UpdateSummons grows + fades it, the reset paths park it.
+		// The shell's Modulate cascade can never dim the pop.
+		Godot.Collections.Array<Godot.ColorRect> _summonFx = new();
 
 		// Yu minion art (2026-11-01 art pass part 2): true when the flame-stump familiar loaded;
-		// the shell reclaims its Color alpha ONLY while it IS the blast (see DetonateSummon)
+		// the shell stops drawing during a blast (the pop owns it; see DetonateSummon)
 		bool _famArt = false;
+		// Yu spirit-burst ART rail (art/fx/yu_spirit_burst.png, _famBurstArt): benched 2026-12-03 the
+		// moment the user said Stack's blast is code-side - the cinder-law pop replaced it; the dead
+		// bool stayed here one commit too long. RESUME_NOTES carries the full swap record.
+		// (2026-12-03: the _famBurstArt declaration was removed - CS0414 floor would otherwise move.)
 		// bolt-pool pierce memo (leader bonus, user 2026-10-25): while Mosiah owns the
 		// leader seat a bolt punches through one body and keeps flying. _shotPen is the
 		// per-bolt pierce budget stamped at spawn; _shotLast memoizes the body the bolt
@@ -1032,6 +1043,16 @@ public partial class Game : Godot.Node2D
 		const double KAKA_RING = 48.0;  // pick: spawn-circle radius around Yu, same as BEE_R
 		const double KAKA_DMG = 2.0;    // user: damage x2, after the upgrade scaling
 		const double KAKA_R = 2.0;      // user: blast radius x2, after the AREA ranks
+		// Yu spirit-blast lane (user 2026-12-03: "copy the explosion attached to the Stack
+		// explosion upgrade... purple instead", then "Stack's explosion doesn't use any art or
+		// pngs, it's done in Godot"): the detonation looses the SAME shell-only pop CinderBloom
+		// stamps - a 10 px ColorRect core that grows to the ring it ACTUALLY bit and fades to
+		// nothing across the flare beat, riding ZIndex 9 over the bodies. No rail art, no import,
+		// no PNG lane. SPIRIT_FLARE_S replaces the old bare 0.16 so the ramp and its clock cannot
+		// drift apart (the cinder pool hard-codes the same 0.16 beat at CinderBurst).
+		const float SPIRIT_POP_CORE = 10.0f; // ember-core start (CinderBurst's own first frame)
+		// assistant pick: the flare beat the pop stays lit for (was a bare literal at DetonateSummon)
+		const double SPIRIT_FLARE_S = 0.16;
 	Godot.Collections.Array<Godot.Node2D> _enemies = new();
 	Godot.Collections.Array<Boss> _bosses = new();
 	int _liveEnemies = 0;
@@ -3089,6 +3110,9 @@ public void RegisterEnemy(Combatant e)
 		// which is why SpawnSummon has to put the shell back before every reuse.
 		Godot.Texture2D fxStumpTex = GD.Load("res://art/fx/stump.png") as Godot.Texture2D;
 		_famArt = fxStumpTex != null;
+		// Yu blast POP slot: shell-only ColorRect nodes, NO PNG in this lane (user 2026-12-03:
+		// "Stack's explosion doesn't use any art or pngs, it's done in Godot") - the pop itself
+		// is built inside the pool loop below, mirroring the fx-feel8 cinder pool.
 		for (int i = 0; i < 64; i++)
 		{
 			Godot.Node2D s = new Node2D();
@@ -3108,7 +3132,18 @@ public void RegisterEnemy(Combatant e)
 			s.AddChild(cr);
 			s.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
 			AddChild(s);
-			_summons.Add(s);
+				_summons.Add(s);
+			// Yu blast POP slot (user 2026-12-03: Yu copies the STACK blast look, purple: a ColorRect
+			// pop, no PNG - "Stack's explosion doesn't use any art or pngs, it's done in Godot"). Child
+			// of the SLOT node, not the shell: the shell keeps GetChild(0) its familiar sprite.
+		Godot.ColorRect bf = new Godot.ColorRect(); // shell-only node: the cinder pop has no texture
+		bf.Size = new Vector2(SPIRIT_POP_CORE, SPIRIT_POP_CORE); // cinder law: 10 px ember-core start
+		bf.Position = new Vector2(-SPIRIT_POP_CORE * 0.5f, -SPIRIT_POP_CORE * 0.5f); // centred under the slot
+		bf.Color = new Color(0.62f, 0.4f, 0.9f, 1.0f); // spirit violet (the cinder ember was (0.95,0.55,0.18))
+		 s.AddChild(bf); // AFTER the shell so the blast draws over it
+		bf.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // parked: only DetonateSummon looses it
+		 bf.ZIndex = 9; // pops draw OVER the bodies (cinder's own law: bolts stay on top at 10)
+		_summonFx.Add(bf); // index-aligned with _summons: the reset paths park it off by slot
 			_summonVel.Add(new Vector2(0, 0));
 			_summonDmg.Add(0.0);
 			_summonLife.Add(0.0);
@@ -6764,6 +6799,7 @@ private void UpdateSpirits(float delta)
 			cr.Position = new Vector2(-7.0f, -7.0f);
 			Godot.Sprite2D fxs = (Godot.Sprite2D)cr.GetChild(0);
 			fxs.Modulate = new Color(1.0f, 1.0f, 1.0f, 1.0f); // wake the sprite: a detonated slot left it sunk
+			_summonFx[i].Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // park the pop: only the next DetonateSummon looses it
 			if (_famArt)
 				cr.Color = new Color(0.26f, 0.2f, 0.34f, 0.0f); // art rides: shell stops drawing
 			cr.Modulate = new Color(1.0f, 1.0f, 1.0f, 1.0f);
@@ -6820,6 +6856,19 @@ private void UpdateSpirits(float delta)
 			if (_summonBurst[i])
 			{
 				// mid flare: the bite already went off, so this slot only fades and frees itself
+				// Yu spirit-pop flare (user 2026-12-03): the SAME grow-to-blast + fade ramp UpdateCinderFx
+				// drives on the cinder pool - t rides SPIRIT_FLARE_S so the ramp and the clock cannot
+				// drift apart, the pop grows from its 10 px core to 2 * the ring it ACTUALLY bit and
+				// re-centres every frame, then fades to nothing. The shell stays parked: the pop is
+				// the only blast visual.
+				{
+					Godot.ColorRect bf = _summonFx[i];
+					double t = 1.0 - _summonLife[i] / SPIRIT_FLARE_S;
+					float g = (float)(SPIRIT_POP_CORE + _summonR[i] * 2.0 * t);
+					bf.Size = new Vector2(g, g);
+					bf.Position = new Vector2(-g * 0.5f, -g * 0.5f);
+					bf.Modulate = new Color(1.0f, 1.0f, 1.0f, (float)(1.0 - t));
+				}
 				_summonLife[i] -= delta;
 				if (_summonLife[i] <= 0.0)
 					DespawnSummon(i);
@@ -6920,16 +6969,22 @@ private void UpdateSpirits(float delta)
 		}
 		if (_summonKaka[i])
 			GD.Print("[10thAge] (ult) The Kaka burst: " + caught + " body(s) caught in the doubled blast");
-		// the slot BECOMES the blast for a beat: the shell grows to the radius it actually bit
-		// and fades, so the AoE reads without a HUD. Pure nodes - the C# _draw hook is dead in 4.7.
+		// Yu blast (user 2026-12-03: "copy the explosion that you have attached to the Stack
+		// explosion upgrade and use that for Yu, but with a purple colour"; "Stack's explosion
+		// doesn't use any art or pngs, it's done in Godot"): the slot no longer BECOMES the
+		// blast - it looses the SAME cinder-law pop the Cinder Bloom upgrade rides (fx-feel8).
+		// DetonateSummon lights a 10 px violet core; UpdateSummons grows it to 2 * the ring it
+		// ACTUALLY bit and fades it to nothing across SPIRIT_FLARE_S at ZIndex 9. The shell
+		// stops drawing; the familiar still sinks into its own blast.
 		_summonBurst[i] = true;
-		_summonLife[i] = 0.16;
+		_summonLife[i] = SPIRIT_FLARE_S; // the flare clock rides the SAME const as the pop ramp
 		Godot.ColorRect cr = (Godot.ColorRect)s.GetChild(0);
-		cr.Size = new Vector2((float)r * 2.0f, (float)r * 2.0f);
-		cr.Position = new Vector2((float)-r, (float)-r);
-		cr.Modulate = new Color(1.5f, 0.9f, 1.3f, 0.55f);
-		cr.Color = new Color(0.26f, 0.2f, 0.34f, 1.0f); // the shell IS the blast again: reclaim the draw
+		cr.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // shell parked: the pop owns the blast now
+		Godot.ColorRect bf = _summonFx[i]; // the slot's pop node (index-aligned pool)
+		bf.Size = new Vector2(SPIRIT_POP_CORE, SPIRIT_POP_CORE); // light it at the ember-core start
+		bf.Position = new Vector2(-SPIRIT_POP_CORE * 0.5f, -SPIRIT_POP_CORE * 0.5f); // centred under the slot
 		((Godot.Sprite2D)cr.GetChild(0)).Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // the familiar sinks into its own blast
+		bf.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.9f); // lit frame 0 (cinder's own first alpha)
 	}
 
 	private void DespawnSummon(int i)
@@ -6937,6 +6992,7 @@ private void UpdateSpirits(float delta)
 		Godot.Node2D s = _summons[i];
 		s.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
 		((Godot.ColorRect)s.GetChild(0)).Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f);
+		_summonFx[i].Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // park the pop too: a freed slot never leaves a lit flare behind
 		_summonBurst[i] = false;
 	}
 

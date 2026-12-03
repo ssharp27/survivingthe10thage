@@ -2094,3 +2094,35 @@ primitive ColorRect draws.
 - NOTE: RESUME_NOTES.md has pre-existing mixed line endings (1850 CRLF / 215 LF / 2 lone CR
   before this block); appends here use raw binary APPEND with CRLF block lines - the file is
   never rewritten, so the append-only law is not violated.
+
+## ROUND-26 AUDIT BLOCK 4 (2026-12-03 EOD) - YU SPIRIT-BLAST SWAPPED TO CINDER-LAW CODE POP
+- USER RULINGS: "copy the explosion that you have attached to the Stack explosion upgrade and
+  use that for Yu, but with a purple colour" THEN "Stack's explosion doesn't use any art or
+  pngs, it's done in Godot" -> the WRONG PREMISE (hew_splash PNG blob, art-rail v1-v6, ALL
+  user-rejected, art lane BENCHED) is GONE. Stack = Cinder Bloom (OPT_CINDER Game.cs:303,
+  CINDER_R :304, CinderBurst :6618, ColorRect 10px ember (0.95,0.55,0.18) pop pool :3062-3079,
+  grow+fade in UpdateCinderFx 6656-6677, 0.16s). Yu now looses the SAME law, purple:
+- GAME.CS EDITS (committed this block): _summonFx decl -> Array<Godot.ColorRect> (comment
+  carries both user quotes); consts SPIRIT_POP_CORE = 10.0f + SPIRIT_FLARE_S = 0.16 (SPIRIT_BLOB_PX
+  gone); pool builds per-slot ColorRect pop (child of SLOT AFTER shell, ZIndex 9, violet
+  (0.62,0.4,0.9,1), parked alpha 0); DetonateSummon: shell Modulate alpha 0 (pop owns the
+  blast), pop lit frame-0 alpha 0.9 at 10px core, _summonLife = SPIRIT_FLARE_S (no bare 0.16);
+  UpdateSummons flare grows pop to SPIRIT_POP_CORE + 2r*t, re-centres, Modulate alpha (1-t)
+  with t riding SPIRIT_FLARE_S (clock/ramp const shared, cannot drift); SpawnSummon +
+  DespawnSummon park the pop alpha 0 (reuse never inherits a lit flare). _famBurstArt
+  declaration REMOVED with tombstone comment (CS0414 floor kept at 2: CRESCENT_FLOOR +
+  SEL_RING_PAD; total floor 5 = 3x CS0618 plugin + 2x CS0414).
+- SUPERSEDES the earlier 2026-12-03 YU SPIRIT-BURST v2 staging note above: the staged
+  untracked art/fx/yu_spirit_burst.png (both trees) was NEVER committed and NEVER wired -
+  every art cut v1-v6 rejected; staged PNGs leave-alone untracked.
+- BUILD GATE: MSBuild 17.14.23 Debug = clean at the exact 5-warning floor (user's MSBuild
+  remains the arbiter; verdict on this hash OWED). Fresh dll sha1 5624b8fdc3ace158 (1259520 B)
+  staged dotnetoutPD14 + mirror copyPD_qa3 byte-verified refresh (STALE-FIXED x4).
+- SEAT GATE NOT MET HONESTLY: PD613 headless smoke STARTED then was KILLED by the user's
+  EOD shutdown (taskkill /F 35536, rc=1 at 1086s, no clean pass/no crash read). MUST re-run
+  tomorrow morning as PD614 on the refreshed mirror before any runtime claim; NO playtest
+  window claimed, ever (headless seat = smoke only).
+- OWED user verdicts unchanged: this hash build, Yu blast look hand-play (violet square
+  flare grows to the ring it bit, fades ~0.16s, no PNG), bug #1 user-tree rebuild (their
+  bin dll still stale 2026-11-17 zero probe literals), beam width, boss bounce, ogre slam
+  FX, heal/anger marks, docs/fx-style-guide.md veto.
