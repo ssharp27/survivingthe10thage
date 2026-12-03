@@ -930,7 +930,7 @@ public partial class Game : Godot.Node2D
 		const double MARTHA_WELD = 0.75;     // user: pool fraction she welds back to before falling in line
 		const double MARTHA_FLEE_SPD = 2.0;  // assistant pick (retune by eye): home-run speed multiplier while chipped
 		const double MARTHA_NEAR = 100.0;  // assistant pick (retunable): px within which Hew's presence DOUBLES the repair tick
-		const double MARTHA_LEASH = 120.0; // assistant pick (retunable): px past which she runs back to Hew by the shortest (wrap) route
+		const double MARTHA_LEASH = 180.0; // ROUND 25 (user): +50% leash (120 px felt short in hand-play): px past which she runs back to Hew by the shortest (wrap) route
 		const double MARTHA_PULL = 140.0;  // assistant pick (mirrors TAUNT_PULL): how far the horde notices her at all
 		const double MARTHA_FIND = 620.0;  // assistant pick (mirrors UNDEAD_FIND): she chews live prey this far
 		const double MARTHA_HUNT = 200.0;  // assistant pick (retunable): px around HEW inside which prey counts as HERS (flank guard: she guards the squad, not the map - hand-play 2026-11-23)
@@ -2582,140 +2582,6 @@ public void RegisterEnemy(Combatant e)
 	}
 
 
-	// TEMP-LAW (2026-12-01): fold math vs period law, the second debug read for the boundary
-	// reports. A legal WrapNearCamera snap shifts a body by EXACTLY one period along one axis
-	// (the seam sits 240 px OUTSIDE the measured frame, so legal folds are never visible). If a
-	// snap distance disagrees with the period law - fold box and period diverged - or the
-	// camera-law holds the leader a whole period from the camera center, that IS the mid-screen
-	// stuck-line signature: print it instead of trusting the eye. Budget 40 prints per lap.
-	// Removal: grep TEMP-LAW / TEMP-EDGE, they leave together.
-	private int _lawBudget = 40; // TEMP-LAW
-	private void LawFoldProbe(Vector2 moved, Vector2 folded, string tag) // TEMP-LAW
-	{
-		if (_lawBudget <= 0)
-		{
-			return;
-		}
-		double dx = System.Math.Abs(moved.X - folded.X);
-		double dy = System.Math.Abs(moved.Y - folded.Y);
-		if (dx < 2.0 && dy < 2.0)
-		{
-			return; // already inside the fold box: nothing snapped
-		}
-		// legal snaps: exactly one period along X, Y, or the corner
-		if ((dx <= 2.0 || System.Math.Abs(dx - _wrapW) <= 2.0) &&
-			(dy <= 2.0 || System.Math.Abs(dy - _wrapH) <= 2.0))
-		{
-			return;
-		}
-		_lawBudget -= 1;
-		Vector2 bc = GetCameraCenter();
-		GD.Print("[10thAge] TEMP-LAW bad fold " + tag + ": moved " + (int)moved.X + "," + (int)moved.Y +
-			" folded " + (int)folded.X + "," + (int)folded.Y +
-			" | period " + (int)_wrapW + "x" + (int)_wrapH +
-			" | cam " + (int)bc.X + "," + (int)bc.Y +
-			" | frame " + (int)(_visHalf.X * 2.0f) + "x" + (int)(_visHalf.Y * 2.0f)); // TEMP-LAW
-	}
-
-	// TEMP-LAW: camera law: the fold box is centred on GetCameraCenter(), so the leader must
-	// stay inside one period of it. A raw offset >= one period means the box (and its seam)
-	// slid INTO the drawn frame - the stuck-line condition. Print while broken, budget below.
-	private void CamLawProbe() // TEMP-LAW
-	{
-		if (_leader == null || _lawBudget <= 0)
-		{
-			return;
-		}
-		// TEMP-LAW: raw (never folded) leader offset vs the fold center: the law says the
-		// camera lerps toward it every frame, so this must stay under one period.
-		Vector2 raw = _leader.GlobalPosition - GetCameraCenter();
-		if (System.Math.Abs(raw.X) >= _wrapW || System.Math.Abs(raw.Y) >= _wrapH)
-		{
-			_lawBudget -= 1;
-			GD.Print("[10thAge] TEMP-LAW cam-law broken: leader raw " + (int)raw.X + "," + (int)raw.Y +
-				" | period " + (int)_wrapW + "x" + (int)_wrapH +
-				" | frame " + (int)(_visHalf.X * 2.0f) + "x" + (int)(_visHalf.Y * 2.0f)); // TEMP-LAW
-		}
-	}
-
-	// TEMP DIAGNOSTIC (2026-12-01 debug aid for the boundary reports - REMOVE when done):
-	// red edges pinned to the VISIBLE frame every frame. The real fold seam sits wrapW/2 from
-	// the camera center = 240 px OUTSIDE this frame (the +480 in the period above), so a
-	// seam line can never be seen: the visible frame edge is what the user calls the boundary
-	// and where bodies mirror. READ next hand-play: something visibly FROZEN on the red edge =
-	// screen-edge law; something that CROSSES it and only stops acting beyond it = fold/raw-
-	// distance law. Draw-only Line2D at the vis band (z -10: above floor/patches/ring, below
-	// bodies + pickups); WrapNearCamera/WrapDelta math stays untouched. Removal: grep TEMP-EDGE.
-	// TEMP-EDGE nodes are plain fields + one named point pair, because every construct here must
-	// match an idiom the project already compiles: BuildTrainingRing (Game.cs:7772-7781) builds a
-	// Line2D with new Line2D(), sets Name/ZIndex/Width/Modulate/Position and assigns Points from a
-	// NAMED Vector2[] (never an inline array literal). `in` is a RESERVED C# word, so the inset pad
-	// is named pad below.
-	private Godot.Line2D _bTop = null;    // TEMP-EDGE
-	private Godot.Line2D _bBottom = null; // TEMP-EDGE
-	private Godot.Line2D _bLeft = null;   // TEMP-EDGE
-	private Godot.Line2D _bRight = null;  // TEMP-EDGE
-	private void UpdateBoundaryLines() // TEMP-EDGE
-	{
-		// built once; re-pinned every frame below (the frame is only honest after the layout pass,
-		// and a DPI-scaled window grows _visHalf)
-		if (_bTop == null)
-		{
-			_bTop = new Line2D();
-			_bTop.Name = "TempEdgeTop";
-			_bTop.ZIndex = -10; // vis band (the training-ring tag band): above floor, under bodies
-			_bTop.Width = 6.0f; // TEMP-EDGE: fat enough that a stuck item reads clearly on it
-			_bTop.Modulate = new Color(0.92f, 0.25f, 0.25f, 0.85f); // TEMP-EDGE
-			_bBottom = new Line2D();
-			_bBottom.Name = "TempEdgeBottom";
-			_bBottom.ZIndex = -10;
-			_bBottom.Width = 6.0f;
-			_bBottom.Modulate = new Color(0.92f, 0.25f, 0.25f, 0.85f); // TEMP-EDGE
-			_bLeft = new Line2D();
-			_bLeft.Name = "TempEdgeLeft";
-			_bLeft.ZIndex = -10;
-			_bLeft.Width = 6.0f;
-			_bLeft.Modulate = new Color(0.92f, 0.25f, 0.25f, 0.85f); // TEMP-EDGE
-			_bRight = new Line2D();
-			_bRight.Name = "TempEdgeRight";
-			_bRight.ZIndex = -10;
-			_bRight.Width = 6.0f;
-			_bRight.Modulate = new Color(0.92f, 0.25f, 0.25f, 0.85f); // TEMP-EDGE
-			// the point pair is filled by the re-pin block below in the same call, so the four nodes
-			// only need to exist here; AddChild keeps them drawn
-			AddChild(_bTop);
-			AddChild(_bBottom);
-			AddChild(_bLeft);
-			AddChild(_bRight);
-		}
-		// pin to the LIVE frame every frame: the window is only honest after the layout pass,
-		// and a DPI-scaled window grows _visHalf, so re-pin always (4 nodes x 2 points = trivial)
-		// TEMP-EDGE: `in` is a reserved C# word, so the inset pad is named pad here
-		// the pad is half the stroke (6 px) plus margin, so the ink is never cropped by the frame
-		Vector2 cen = GetCameraCenter();
-		Vector2 half = GetVisibleHalfExtents();
-		float pad = 10.0f;
-		float w = half.X - pad;
-		float h = half.Y - pad;
-		Vector2[] pts = new Vector2[2]; // TEMP-EDGE: named pair, the proven Points idiom
-		_bTop.GlobalPosition = cen;
-		pts[0] = new Vector2(-w, -h);
-		pts[1] = new Vector2(w, -h);
-		_bTop.Points = pts;
-		_bBottom.GlobalPosition = cen;
-		pts[0] = new Vector2(-w, h);
-		pts[1] = new Vector2(w, h);
-		_bBottom.Points = pts;
-		_bLeft.GlobalPosition = cen;
-		pts[0] = new Vector2(-w, -h);
-		pts[1] = new Vector2(-w, h);
-		_bLeft.Points = pts;
-		_bRight.GlobalPosition = cen;
-		pts[0] = new Vector2(w, -h);
-		pts[1] = new Vector2(w, h);
-		_bRight.Points = pts;
-	}
-
 	// re-scatter the motion-cue patches over the (possibly grown) wrap period
 	private void RescatterFloorPatches()
 	{
@@ -3406,12 +3272,6 @@ public void RegisterEnemy(Combatant e)
 	{
 		float delta = (float)d;
 		MeasureWindow(); // keep frame/period honest for any window size (DPI scaling)
-		// TEMP-EDGE: red frame-edge lines pinned every frame (also during the boot/stage holds,
-		// so they read from the first second); removal: grep TEMP-EDGE.
-		// Draw-only: no physics, no rail touches the fold math.
-		// TEMP-LAW: camera-law read every frame; removal: grep TEMP-LAW. One call per frame.
-		CamLawProbe();
-		UpdateBoundaryLines();
 		RebuildSeparationGrid(); // parent-first: the hash snapshots the registry before any
 		// rail can bail out, so the enemies that process after this always read a fresh grid
 		if (_selHold)
@@ -4862,12 +4722,8 @@ public void RegisterEnemy(Combatant e)
 				double d2 = off.X * off.X + off.Y * off.Y;
 				if (d2 > touch * touch)
 				{
-					// TEMP-LAW: period-law read on the horde lane; removal: grep TEMP-LAW
-					{
-						Vector2 lawMoved = s.GlobalPosition + off.Normalized() * (float)(_undSpd[i] * delta); // TEMP-LAW
-						s.GlobalPosition = WrapNearCamera(lawMoved); // TEMP-LAW
-						LawFoldProbe(lawMoved, s.GlobalPosition, "undead"); // TEMP-LAW
-					}
+					Vector2 lawMoved = s.GlobalPosition + off.Normalized() * (float)(_undSpd[i] * delta);
+					s.GlobalPosition = WrapNearCamera(lawMoved);
 					}
 					else
 					{
@@ -5550,8 +5406,8 @@ public void RegisterEnemy(Combatant e)
 //T// HEW "Upgrades!" leader bonus (user 2026-11-22, law amended by hand-play 2026-11-30: "every part
 //T// drops as a real cog. The bonus is only added after the cog is picked up"): 5% per defeated
 //T// enemy for a part boosting a RANDOM stat for ALL characters (and Martha), run-permanent and
-//T// FULL-VALUE (ROUND 24 user law: Martha's cog bonuses LOST their diminishing returns; the old 0.9^n
-//T// assistant pick retired). NOTHING welds on the kill: every granted part parks a never-expiring pk=3
+//T// FULL-VALUE UNTIL ROUND 25 (user hand-play 2026-12-03: Martha's FULL stats vacuumed XP map-wide): the ROUND 24 Martha-only
+//T// carve-out is RETIRED - the party AND Martha diminish again (0.9^n per kind). NOTHING welds on the kill: every granted part parks a never-expiring pk=3
 //T// field cog at the kill site and the bonus lands only when a walker claims it. Bosses never feed the
 //T// lane: OnEnemyKilled returns before this call for them; a weld sweep still reaches downed bodies
 //T// (they are on the field)
@@ -5567,7 +5423,7 @@ public void RegisterEnemy(Combatant e)
 		// continue their diminishing returns as previously mentioned" - SEVEN kinds, uniform, in the
 		// user's own order: 0 hp | 1 attack damage | 2 attack speed | 3 move speed | 4 area | 5 collection range | 6 xp.
 		// ROUND 12's EIGHT is SUPERSEDED (armour, crit and evasion dropped OUT; collection range and XP came in);
-		// the 5% base is the 0.05 in ApplyGearPart below - party cogs STILL diminish (0.9^n); only MARTHA lands a FULL 5%.
+		// the 5% base is the 0.05 in ApplyGearPart below - EVERY walker's cog diminishes (0.9^n per kind, party AND Martha; ROUND 24's Martha-only carve-out retired 2026-12-03).
 		// kind travels on the field cog (Pickup.gearKind), so Pickup.cs re-states the same table.
 		int kind = (int)(Rng.Randf() * 7.0); // ROUND 13: SEVEN kinds, uniform
 		// the ROUND 12 belt-and-braces clamp went with the eighth kind: Randf is < 1, so * 7.0 lands 0..6 always
@@ -5591,11 +5447,11 @@ public void RegisterEnemy(Combatant e)
 	private void ApplyGearPart(int kind)
 	{
 		double damp; // the PARTY rail: the n-th part of THIS kind applies at base x 0.9^n (ROUND 24 keeps it)
-		double mDamp = 1.0; // MARTHA rail (ROUND 24 carve-out, user law): her cogs ALONE land at FULL base
+		double mDamp; // MARTHA rail: ROUND 25 = damp below - the ROUND 24 FULL-base carve-out was an exploit (FULL collection range vacuumed XP map-wide)
 		// ROUND 13 (user hand-play 2026-11-25): SEVEN kinds now, in the user's own order - 0 hp | 1 attack
 		// damage | 2 attack speed | 3 move speed | 4 area | 5 collection range | 6 xp. Their "continue
 		// diminishing returns" law is BACK for the party (ROUND 24 carve-out: only MARTHA lost the 0.9^n
-		// dampener) - the per-kind tallies below drive the party damp again; Martha reads mDamp = 1.0.
+		// dampener) - the per-kind tallies below drive the party damp AND Martha now (mDamp = damp, ROUND 25).
 		int tally; // how many of this kind have landed (the pilot read only)
 		if (kind == 0)
 		{ damp = System.Math.Pow(0.9, (double)_upHpN); _upHpN++; tally = _upHpN; }
@@ -5611,6 +5467,7 @@ public void RegisterEnemy(Combatant e)
 		{ damp = System.Math.Pow(0.9, (double)_upColN); _upColN++; tally = _upColN; }
 		else
 		{ damp = System.Math.Pow(0.9, (double)_upXpN); _upXpN++; tally = _upXpN; }
+		mDamp = damp; // ROUND 25 (user): Martha rides the party per-kind 0.9^n ladder - the FULL-base carve-out was exploitable
 		// ROUND 13: the ROUND 12 ARMOUR / CRIT / EVASION tallies retired WITH the draw (see the fields
 		// above) - the tags and the lanes that read them stay, the gear just stopped feeding them.
 		string[] tag = { "hp", "damage", "attack speed", "move speed", "radius", "collection range", "xp" }; // pilot read only
@@ -5622,7 +5479,7 @@ public void RegisterEnemy(Combatant e)
 		// ROUND 13 pool, the user's own order (hand-play 2026-11-25: "HP, attack damage, attack speed, move
 		// speed, area, collection range, XP ... a 5% bonus at base ... continue their diminishing returns"):
 		// the multiplier tags ride base 1.0, so +0.05 x damp IS the +5% read: the n-th PARTY cog lands 5% x 0.9^n,
-		// while Martha reads mDamp = 1.0 for the FULL +5% (ROUND 24 carve-out; the quote's diminishing line is history); HEALTH stays flat points
+		// and Martha reads the SAME damp (ROUND 25 retired the ROUND 24 FULL +5% carve-out: hand-play found it exploitable); HEALTH stays flat points
 		// (ROUND 7 law, untouched: the weld raises the ceiling and the PM _hpMaxSeen tracker follows the line once).
 		// ROUND 12's ARMOUR / CRIT / EVASION kinds are GONE from the draw: their tags and the lanes that read
 		// them stay, because the elixirs, leader auras and the cards still feed them - only the gear stopped granting them.
@@ -5652,8 +5509,8 @@ public void RegisterEnemy(Combatant e)
 			else
 				m.stat[StatTags.XP_PCT] += 0.05 * damp; // ROUND 13: +5% XP (points on the tag: the gem rail reads 1.0 + this)
 		}
-		// Martha is not in _party, so she reads the SAME tallies through her own fields - but NOT the same damp:
-		// ROUND 24 carve-out (user): MARTHA alone lost the diminishing returns, her block below rides mDamp = 1.0.
+		// Martha is not in _party, so she reads the SAME tallies through her own fields - and now the SAME damp (ROUND 25:
+		// MARTHA's ROUND 24 FULL-VALUE carve-out is RETIRED: hand-play showed FULL collection range + FULL damage vacuuming XP map-wide).
 		// ROUND 13 (user hand-play 2026-11-25: the pool is now "HP, attack damage, attack speed, move speed,
 		// area, collection range, XP", all at a 5% base): the seven kinds again, in the user's own order.
 		// Her _marthaCol and _marthaXp mirror the squad's COLLECTION_RANGE and XP_PCT tags - she has no stat
@@ -6003,11 +5860,9 @@ private void UpdateSpirits(float delta)
 				continue;
 			// gems sit where bodies died: fold them like everything else, so a player
 			// who wanders off loops back to them instead of losing them off-world
-			// TEMP-LAW: fold-follow probe on the chip lane: a snap here = the box moved under a still body
-			// Removal: grep TEMP-LAW
-			Vector2 lawWas = gem.GlobalPosition; // TEMP-LAW
-			gem.GlobalPosition = WrapNearCamera(lawWas); // TEMP-LAW
-			LawFoldProbe(lawWas, gem.GlobalPosition, "gem"); // TEMP-LAW
+			// fold-follow on the chip lane (ROUND 23 law): a snap here = the box moved under a still gem
+			Vector2 lawWas = gem.GlobalPosition;
+			gem.GlobalPosition = WrapNearCamera(lawWas);
 			_dbgGemLive++; // TEMP-TRACK: counts every live gem, folded or not
 			_dbgGemLiveXp += _gemVals[i]; // TEMP-TRACK
 			// nearest living member whose bubble holds this gem: on overlap the
@@ -6332,15 +6187,8 @@ private void UpdateSpirits(float delta)
 			// camera ~2400 px, so they never came with the new view. Fold the moved position around
 			// the camera - same torus law as every mover (the parked -8000 slots above skip first);
 			// the despawn below still kills a bolt a touch past the frame, so volley law is untouched.
-			// TEMP-LAW: period-law read on the volley lane; removal: grep TEMP-LAW
-			{
-				// fold-honest move: compute the moved (RAW) position first, keep it for the probe
-				// (the inline WrapNearCamera hid the moved value from inspection)
-				// Removal: grep TEMP-LAW
-				Vector2 lawMoved = b.GlobalPosition + _bulletVel[i] * delta; // TEMP-LAW
-				b.GlobalPosition = WrapNearCamera(lawMoved); // TEMP-LAW
-				LawFoldProbe(lawMoved, b.GlobalPosition, "bullet"); // TEMP-LAW
-			}
+			Vector2 lawMoved = b.GlobalPosition + _bulletVel[i] * delta;
+			b.GlobalPosition = WrapNearCamera(lawMoved);
 			// HURL tumble (user 2026-11-12 hand-play): only thrown-goblin slots hold a non-zero
 			// spin, so arrows / bolts / fireballs never twitch; the tumble rides the NODE so the
 			// art child AND the fallback square turn. Motion + hit lanes read POSITION: visual only.
@@ -6463,12 +6311,8 @@ private void UpdateSpirits(float delta)
 			_shotLife[i] -= delta;
 			// ROUND 17: same wrap fold as the volley bolts - the party's shots rode raw coords
 			// while the camera slid ~2400 px on a leader wrap, so they drew stuck in a seam line.
-			// TEMP-LAW: period-law read on the PC-shot lane; removal: grep TEMP-LAW
-			{
-				Vector2 lawMoved = s.GlobalPosition + _shotVel[i] * delta; // TEMP-LAW
-				s.GlobalPosition = WrapNearCamera(lawMoved); // TEMP-LAW
-				LawFoldProbe(lawMoved, s.GlobalPosition, "shot"); // TEMP-LAW
-			}
+			Vector2 lawMoved = s.GlobalPosition + _shotVel[i] * delta;
+			s.GlobalPosition = WrapNearCamera(lawMoved);
 			Vector2 p = s.GlobalPosition;
 			Vector2 bc = GetCameraCenter();
 			if (_shotLife[i] <= 0.0 ||
@@ -6962,6 +6806,8 @@ private void UpdateSpirits(float delta)
 					" | xp expected raw " + (int)_xpExpected + " | xp granted " + (int)_xpTotal +
 					" | pending gems " + _dbgGemLive + " worth " + (int)_dbgGemLiveXp +
 					" | box " + box + " | near " + nearS +
+					" | cogs hp:" + _upHpN + " dmg:" + _upDmgN + " spd:" + _upSpdN + " mvf:" + _upMvfN +
+					" rad:" + _upRadN + " col:" + _upColN + " xp:" + _upXpN +
 					" | lv " + _level + " xp " + (int)_xp + "/" + (int)_xpNext);
 	}
 
