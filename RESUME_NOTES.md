@@ -2051,3 +2051,15 @@ primitive ColorRect draws.
 - MSBuild CLI: exit 0, kept 5 = warning floor (3 CS0618 plugin + CRESCENT_FLOOR/SEL_RING_PAD CS0414).
   Endings census pure CRLF (Game 9443 / Enemy 989 / Boss 514 / PartyMember 5637). User build verdict
   pending on THIS hash.
+- LAW CORRECTION (user pushback 2026-12-03, same lap): the blanket "NO PNG assets ever" is NOT a user law.
+  git grep proves the phrase occurs ONLY in assistant LAWS RE-AFFIRMED / VALVES lines (1050/1157/1234/
+  1308/1347/1466, plus seat-valve "no PNGs" tails) - ZERO user-sourced instances. Repo ground truth: the
+  FX PNG rail has shipped all year - art/fx committed PNGs (hew_cannon / hew_splash / hew_gear / ice_spike
+  / dustpuff / mage_fireball / ...), generated via generate_image then converter-cleaned and committed
+  WITH .import sidecars. The real standing law is the ART RAIL + APPROVAL GATE: new art is generated for
+  review, the user picks/approves BEFORE wiring + commit (art/fx committable; art/characters + art/enemies
+  stay user WIP untracked). Primitive-only FX passes (heal crosses / anger mark / ogre slam spokes) were a
+  SCOPE choice - zero new assets, no .godot import-cache staging needed (the halo lesson: a fresh PNG
+  without a mirrored-cache entry floods err) - NOT a ban. Retire the blanket ban from valve lines; the
+  user's PNG fallback for the ogre slam FX is a normal art-rail option, on their call. Ledger discipline:
+  the wrong blanket claims above are corrected HERE, not rewritten.
