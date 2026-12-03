@@ -1863,3 +1863,67 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   + TEMP-EDGE reads, (pickup) magnet prints, census lines around the stuck column) is now owed from
   ONE instrumented hand-play lap on the ee8e0b7 code, captured through the DEBUG-LOG bat into
   C:\Users\Steve\AppData\Local\Temp\opencode\handplay.log.
+
+## ROUND-24 LEDGER f: user's 06b0c68 instrumented hand-play lap - two new sightings, both answered
+Verdicts on 06b0c68 (user's tree):
+  - Their MSBuild (VS Community, "Building Survivingthe10thage.csproj (please wait...)"):
+    5 ArgumentExceptions "Duplicate key: com.IvanMurzak.Godot.MCP.UI.DockLinkButton" /
+    "DockActionButton" in ScriptManagerBridge.ScriptTypeBiMap.Add, stack all inside
+    addons/godot_mcp/editor_plugin_game*.gd (hot-reload of the plugin's own script map),
+    zero mentions of Game.cs/Enemy.cs. Verdict: the game build is fine; the addon churn
+    is editor-plugin reload noise. Same build stance as the 5-warning floor below.
+- Their run: new game, Alvora leader, ~1170 sim s, DEBUG-LOG bat, handplay.log 854 KB.
+  NO BUG this lap: census trend (r24_trend.py) has exactly one flat-granted mark, at t=15
+  (trivial, before any kill), and "xp expected - granted" tracks the pending-orb worth to
+  the end (gap 1673 vs worth 1660 at t=1170: all kill XP still owed to orbs, none lost).
+  69 census lines, near 8..263 px; box x[-1199..1199] y[-899..941] hits are orbs parked at
+  the legal fold edge - expected, not a stall.
+- Sighting A: "fireball effect is back... enemy mages should shoot ICE SPELLS now".
+  Rail is intact at HEAD: Enemy.cs mage2 volley sets iceArt=true (Enemy.cs:782) ->
+  SpawnBulletFire(iceArt); the Game.cs pick chain (1801) falls back to the fireball texture
+  _fxMageTex whenever _fxIceTex == null, exactly the signature of the sighting; the mesh IS
+  imported in their tree (ice_spike.glb .import + .godot/imported .ctex present), and
+  nothing FX-related changed in this lap. Conclusion: null-texture/stale-DLL suspect from
+  an earlier session, not a current law break. Action owed only if it reproduces on a fresh
+  build of 06b0c68 - then instrument, do not guess.
+- Sighting B: "performance tanked proportional to the XP drops on the ground... could the
+  merge checks be causing the issue?" Their own census says yes, exactly that:
+  GEM_MERGE_TRIGGER_PCT=75 of a fixed 240 pool, so the merge gate has been OPEN from
+  t=645 to the end of their run (17 of 69 samples >=180 live, pinned 240/240 at
+  t=750/810/825/1065/1095/1140). Old MergeGemClusters = O(n^2) = 28,680 pairs every tick,
+  each with two cross-boundary GlobalPosition reads; 28,680 x 60 Hz x ~525 s is orders
+  above every other gem system: the magnet run (2725) early-returns with no live player,
+  UpdateGems is O(240) and cheap. The drops themselves are already capped (fixed pool,
+  parked sentinels) - the cost was the scan, not the objects.
+- MSBuild discovery this lap (supersedes the ROUND-23 "MSBuild dies on SDK resolution"
+  belief): the VS Community MSBuild CLI DOES compile this csproj:
+  "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe"
+  <csproj> /p:Configuration=Debug /v:minimal (harness: r24_msbuild.py; there is no /t or
+  /f switch). The user's own CLI run confirmed fa1d50c GREEN. Warning floor is exactly 5:
+  3x CS0618 (addons/godot_mcp/Editor/GodotMcpPlugin.cs 227/231/595) + 2x CS0414
+  (Game.cs SEL_RING_PAD, PartyMember.cs CRESCENT_FLOOR). dotnet build still dies - MSBuild
+  CLI is the compiler of last resort here.
+- PERF fix shipped 01c28ab (user greenlit: "Go ahead with your recommendations"; option 2
+  throttle NOT taken): MergeGemClusters buckets live orbs on a GEM_MERGE_R cell grid over
+  the legal fold box and probes only the 3x3 cells around each carrier. Identical by
+  construction: gate, fold predicate stays the SHIPPED raw-global DistanceTo (a seam-
+  straddling pair was never a candidate and still is not), lower-index carrier choice,
+  ascending-j fold order (double sums bit-identical), merged counter and PaintGem
+  sequence; clamped outside-box cells only ever over-couple candidate lists, which the
+  shipped predicate then rejects, so no fold is ever missed. Equivalence proof this lap
+  (seat probes unavailable): r24_simmerge.py replays the old brute fold and the new
+  bucket fold over 60 seeded layouts incl. clamped far-outside and seam pairs - fold-
+  for-fold identical, ~465x fewer distance tests. Live-gate counter REJECTED (drift risk
+  across the gem lanes; the 240-read scan is ~1/120 of the old cost). My MSBuild CLI run
+  at the 5-warning floor, zero errors.
+- Boundary diagnosis is NOT still owed a capture on the OLD symptom alone: this instrumented
+  lap saw ZERO TEMP-EDGE lines and ZERO runnable TEMP-CALIB lines (the guard never fired)
+  plus one TEMP-LAW bad-fold line (bullet moved -6,0 folded to 4793,-1800, ~2 periods
+  outside the fold - the known weak fold-law guard, not the column symptom). The stuck
+  column did not reproduce on 06b0c68; keep TEMP-EDGE/TEMP-LAW until the next sighting,
+  capture with the DEBUG-LOG bat (C:\Users\Steve\Desktop).
+- OWED: user MSBuild verdict on 01c28ab; user playtest verdict on 01c28ab (the perf fix
+  changes cost, never outcome - equivalence already proved - so the ask is "does the tank
+  go away", not "did numbers change"). Seat PD606+ when the MCP tool set returns.
+- Not shipped, still proposals awaiting user approval: zero-velocity guards on the Enemy.cs
+  rider volley (766 area) and OGRE2 hurl (883 area); throttle-only variant of the perf fix.
