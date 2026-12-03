@@ -6148,42 +6148,144 @@ private void UpdateSpirits(float delta)
 	// Nothing moves, no node is created, no live orb is evicted - a carrier is picked up like any
 	// other orb and pays the whole sum, so no kill's XP is ever lost and the pool never grows.
 	// Gated at GEM_MERGE_TRIGGER_PCT so an ordinary run (hundreds of free slots) returns at once
-	// and keeps the shipped drop-per-kill look. Cost: O(n^2) over the FIXED 240 pool = 28,680
-	// pairs worst case, and only while saturated; the kill scan already clears 20,480 pairs.
+	// and keeps the shipped drop-per-kill look.
+	// ROUND 24 perf rail (user 2026-12-03: "performance tanked proportional to the XP drops on the
+	// ground... could the merge checks be causing the issue? Or just too many objects?"): the
+	// merge checks were exactly that. Their own hand-play census sat 17 of 69 samples at 180-240
+	// live orbs (pinned 240/240 at t=750/810/825/1065/1095/1140, saturated from t=645 to the end
+	// of ~1170 s), so the old O(n^2) scan paid 28,680 cross-boundary GlobalPosition reads EVERY
+	// saturated tick. Rail now: bucket live orbs on a GEM_MERGE_R cell grid over the legal fold
+	// box and probe only the 3x3 cells around each carrier. Identical by construction: gate, fold
+	// predicate (the shipped RAW global DistanceTo stays - a seam-straddling pair was never a
+	// fold candidate and still is not), lower-index carrier choice, ascending-j fold order (the
+	// double sums stay bit-identical), merged counter and PaintGem sequence. Orbs outside the box
+	// clamp to an edge cell, which can only over-couple a candidate list - the shipped predicate
+	// rejects those pairs, so no fold is ever missed. A live-count field for the gate was REJECTED:
+	// the 240-read scan is ~1/120 of the old cost and a counter adds drift risk across the gem
+	// lanes. Proof this lap: a 60-case python replay (r24_simmerge.py) of both algorithms over
+	// seeded layouts incl. clamped far-outside and seam pairs matched fold-for-fold at ~465x
+	// fewer distance tests.
+	// bucket-rail scratch: plain int arrays reused between saturated ticks, grown on demand
+	int[] _gemCellHead = null;
+	int[] _gemCellNext = null;
+	int[] _gemCand = null;
 	private void MergeGemClusters()
 	{
 		int live = 0;
 		for (int i = 0; i < _gems.Count; i++)
 		{
 			if (_gems[i].GlobalPosition.X > -8000.0f)
-				live++;
+			live++;
 		}
 		// saturation rail, integer math so no float compare drifts: fold only when nearly full
 		if (live * 100 < GEM_MERGE_TRIGGER_PCT * _gems.Count)
 			return;
+		// bucket live orbs (cell = GEM_MERGE_R): a pair within the fold radius is always in the
+		// same or a neighbouring cell, so the 3x3 probe below sees every shipped candidate
+		int n = _gems.Count;
+		if (_gemCand == null || _gemCand.Length < n)
+			_gemCand = new int[n];
+		if (_gemCellNext == null || _gemCellNext.Length < n)
+			_gemCellNext = new int[n];
+		int nx = (int)(_wrapW / GEM_MERGE_R) + 2;
+		int ny = (int)(_wrapH / GEM_MERGE_R) + 2;
+		if (_gemCellHead == null || _gemCellHead.Length < nx * ny)
+			_gemCellHead = new int[nx * ny];
+		for (int c = 0; c < nx * ny; c++)
+			_gemCellHead[c] = -1;
+		// the box is the legal fold window around the camera; cells pad by +2 for the clamp
+		Vector2 cen = GetCameraCenter();
+		double ox = cen.X - _wrapW * 0.5;
+		double oy = cen.Y - _wrapH * 0.5;
+		for (int i = 0; i < n; i++)
+		{
+			// the cell rides the RAW global position: the shipped predicate is a raw global
+			// DistanceTo, so the grid must key the same space or a seam pair would change
+			// from "never a candidate" to "sometimes folded"
+			Vector2 gp = _gems[i].GlobalPosition;
+			if (gp.X <= -8000.0f)
+			continue;
+			int cx = (int)((gp.X - ox) / GEM_MERGE_R);
+			int cy = (int)((gp.Y - oy) / GEM_MERGE_R);
+			if (cx < 0)
+			cx = 0;
+			else if (cx >= nx)
+			cx = nx - 1;
+			if (cy < 0)
+			cy = 0;
+			else if (cy >= ny)
+			cy = ny - 1;
+			int cell = cy * nx + cx;
+			_gemCellNext[i] = _gemCellHead[cell];
+			_gemCellHead[cell] = i;
+		}
 		int merged = 0;
-		for (int i = 0; i < _gems.Count; i++)
+		for (int i = 0; i < n; i++)
 		{
 			Godot.Node2D gi = _gems[i];
-			if (gi.GlobalPosition.X <= -8000.0f)
-				continue;
-			// the carrier may already own a sum folded at a lower i: keep the sum, one carrier per
-			// cluster. Its post never moves here, so every distance rides the same point.
-			for (int j = i + 1; j < _gems.Count; j++)
+			// gi.GlobalPosition is read once: the carrier post never moves in this pass, so
+			// every distance below rides the same point, exactly as shipped
+			Vector2 gpos = gi.GlobalPosition;
+			if (gpos.X <= -8000.0f)
+			continue;
+			int cx = (int)((gpos.X - ox) / GEM_MERGE_R);
+			int cy = (int)((gpos.Y - oy) / GEM_MERGE_R);
+			if (cx < 0)
+			cx = 0;
+			else if (cx >= nx)
+			cx = nx - 1;
+			if (cy < 0)
+			cy = 0;
+			else if (cy >= ny)
+			cy = ny - 1;
+			int cn2 = 0;
+			for (int dy2 = -1; dy2 <= 1; dy2++)
 			{
-				Godot.Node2D gj = _gems[j];
-				if (gj.GlobalPosition.X <= -8000.0f)
-					continue;
-				if (gi.GlobalPosition.DistanceTo(gj.GlobalPosition) > (float)GEM_MERGE_R)
-					continue;
-				_gemVals[i] += _gemVals[j]; // the older orb keeps the sum, the newer folds in
-				DespawnGem(j); // parked free like any collected orb, so the rail stays honest
-				merged++;
+			if (cy + dy2 < 0 || cy + dy2 >= ny)
+			continue;
+			for (int dx2 = -1; dx2 <= 1; dx2++)
+			{
+			if (cx + dx2 < 0 || cx + dx2 >= nx)
+			continue;
+			for (int k = _gemCellHead[(cy + dy2) * nx + cx + dx2]; k >= 0; k = _gemCellNext[k])
+			if (k > i)
+			{
+			_gemCand[cn2] = k;
+			cn2++; // cells are disjoint and k > i, so this never passes n
+			}
+			}
+			}
+			// candidates sort ascending so the fold order, the double sums and the merged
+			// counter evolve exactly as the shipped j-scan
+			for (int a = 1; a < cn2; a++)
+			{
+			int key = _gemCand[a];
+			int b = a - 1;
+			while (b >= 0 && _gemCand[b] > key)
+			{
+			_gemCand[b + 1] = _gemCand[b];
+			b--;
+			}
+			_gemCand[b + 1] = key;
+			}
+			// the shipped inner body, unchanged
+			for (int a = 0; a < cn2; a++)
+			{
+			int j = _gemCand[a];
+			Godot.Node2D gj = _gems[j];
+			if (gj.GlobalPosition.X <= -8000.0f)
+			continue;
+			if (gpos.DistanceTo(gj.GlobalPosition) > (float)GEM_MERGE_R)
+			continue;
+			_gemVals[i] += _gemVals[j]; // the older orb keeps the sum, the newer folds in
+			DespawnGem(j); // parked free like any collected orb, so the rail stays honest
+			merged++;
 			}
 			if (merged > 0)
-				PaintGem(i); // and shows it: a merged carrier re-reads its tier
+			PaintGem(i); // and shows it: a merged carrier re-reads its tier
 		}
 	}
+
 
 	// OGRE2 HURL VICTIM SCAN (user 2026-11-11: "when ogre2 gets close to an enemy from
 	// tier 1, he will pick them up and throw them at the player"): nearest LIVE tier-1
