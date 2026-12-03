@@ -1801,3 +1801,39 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   Sample honest reads: t=360 box x[-249..646] y[-171..531] near 116px (bubble ~110: pullers right on it);
   t=960 near 213px with box y to +/-899 = orbs spawned OUTSIDE the visible +/-540 yet still reachable by fold -
   normal off-screen spawn drops, not a park. VALVE HISTORY update: PD601..PD605 consumed; next seats PD606+.
+### ROUND-24d - instrumented hand-play laps + the stuck-line visual report
+- HAND-PLAY LAP READINGS (user's own runs, M1_DBG_XP=1 via the desktop DEBUG bat, F5 inside the editor):
+  lap 1 ran to t=945 with granted climbing EVERY tick through t=915 = NO census-grade stall (the only flat
+  pair there was the run-end artifact). Lap 2 (same valves, ran to t=1020) shows the NEW stall trio at the
+  t=1005 -> t=1020 census pair: kills +202, xp expected +561, xp granted FLAT at 45612 with pending 0 worth
+  0 / box none / near no live gem WHILE kills are happening - the earlier "run ended" reading does NOT apply
+  (the user was alive at lv 150). Mechanism still open: the pool-full nearest-orb fold in SpawnGem and the
+  DespawnGem/QueueFree recycling are the live candidates, NOT yet confirmed.
+- VISUAL SYMPTOM (two screenshots, 2026-12-03 100035 + 095843, both read as files): the t=100035 shot is
+  t=1012 / Lv 150 / xp 170/605 / enemies 98 and shows a parked VERTICAL COLUMN of xp gems (yellow + blue)
+  at one x (image x ~925 of a 1599-wide render, i.e. ~58% across), plus an ally weapon streak ending in
+  open air just left of a blue gem. The t=095843 shot is t=976 / Lv 147 / xp 455/593 / enemies 29 and shows
+  a run of small pooled bodies stacked at ONE x (image x ~780 of 1599, ~49% across) from y~490 to y~650.
+  Both shots still carry the red TEMP-EDGE ink on all four frame edges, so TEMP-EDGE itself stays honest
+  while bodies park mid-frame - and the column sits at DIFFERENT offsets from the party between the shots
+  (+75 right at t=1012, -100 left at t=976), so it is not a fixed camera-centred seam offset.
+- CALIBRATION FACTS (code + config, verified this lap): project.godot:20-24 = viewport 1920x1080,
+  window/size/mode=4 (fullscreen window over the desktop), window/stretch/mode="canvas_items",
+  window/stretch/aspect="expand". Main.tscn:11 Camera2D is BARE (zoom 1, no offset, no limits). User's
+  desktop = 3840x2160 physical. _winProbe (Game.cs:2505-2515) is a full-rect Control AddChild'ed to the
+  Node2D root, so it resolves in CANVAS units; MeasureWindow never divides by the canvas -> screen scale.
+  Ruled out so far: no authored collider (BuildWall has ZERO callers in src, no StaticBody/
+  CollisionShape anywhere), so the line is not a wall.
+- TEMP-CALIB d11aa02 (Game.cs +44): ONE calibration read per run, called from MeasureWindow AFTER the
+  stale-probe guard and BEFORE the same-period early return (so it prints even when the fresh period equals
+  the 2400x1560 defaults) - it prints window screen px, OS dpi + dpr, probe canvas px, camera
+  zoom, the fresh half/period, the derived canvas -> screen scale, and the legal seam (period/2 world px
+  x that scale) vs the frame edge BOTH IN SCREEN PX, with a one-word verdict "seam inside YES/no".
+  MSBuild verdict on d11aa02 OWED from the user BEFORE any hand-play on it; if the binding rejects an
+  API name (OS.GetWindowSize/.X, OS.GetScreenScaleFactor, OS.GetDevicePixelRatio, Camera2D.Zoom) it is a
+  one-line swap in DbgCalibProbe, not a redesign. Removal: grep TEMP-CALIB.
+- VALVE HISTORY unchanged: PD601..PD605 consumed, next seat PD606+. NO new seat ran this block.
+- STILL OWED: the one run's TEMP-CALIB line (answers the seam-vs-frame question outright), the TEMP-LAW
+  + TEMP-EDGE prints from the stall window, the (pickup) magnet-drop prints, and the census lines around
+  the stuck column - from the hand-play flood log captured next (log capture path: the DEBUG-LOG bat,
+  stdout+stderr -> C:\Users\Steve\AppData\Local\Temp\opencode\handplay.log).
