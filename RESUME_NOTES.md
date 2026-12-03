@@ -2063,3 +2063,34 @@ primitive ColorRect draws.
   without a mirrored-cache entry floods err) - NOT a ban. Retire the blanket ban from valve lines; the
   user's PNG fallback for the ogre slam FX is a normal art-rail option, on their call. Ledger discipline:
   the wrong blanket claims above are corrected HERE, not rewritten.
+== ROUND-26 AUDIT BLOCK 3 (2026-12-03, post-6c9d660): bug #1 probe verdict + art-rail doc ==
+- PD611 probe silence EXPLAINED (mirror dll PROVEN to carry all 3 probe literals: scan of
+  copyPD_qa3 BOTH lanes - the project builds ONE dll, survivingthe10thage.dll, sha 9e062b7d...
+  utf16 'TEMP-CALIB' x3 incl. 'paint' + 'explo' lines): valve ARMED (seat line 6 reads
+  '(test) xp-stall census live') but the seat NEVER drew a Hew Explosive Finale card - the
+  picker gave the SAME-NAMED card to Stack (Firebolt) rank 1/3 and 2/3, and PD611 logged
+  zero 'upgrade: Hew' lines in 191 KB. ExplosiveFinale was therefore NEVER CALLED in that
+  seat: the seat cannot reproduce bug #1; the gate chain was never at fault there either.
+- DECISIVE LANE = user hand-play (the Desktop DEBUG-LOG bat ALREADY exports M1_DBG_XP=1 and
+  pipes handplay.log; r26_upgmine proved Hew Explosive Finale reached 3/3 in a real user run).
+  BLOCKER FOUND: user-tree RUNTIME lane C:\GitHub\survivingthe10thage\bin\survivingthe10thage.dll
+  is a 2026-11-17 build with ZERO probe literals (temp Debug lane 12-03 13:12 carries only 1
+  = stale too). Hand-play audit REQUIRES the user rebuild their tree at current source (MSBuild
+  verdict on 6c9d660 owed; d4518c3 is ledger-only, no code) BEFORE one short Hew lap via the
+  bat; then mine 'TEMP-CALIB paint' lines from handplay.log.
+- FX STYLE GUIDE doc added at docs/fx-style-guide.md: census-grounded rail law - rail-native
+  canvas picked from the on-screen span (not fixed art resolution); 1-3 clean components with
+  detached chunks >= ~0.3% canvas kept only as DESIGN bits (grain chips dropped); converter
+  pipeline edge-seeded knockout + halo-rim erode3/dilate2 + pale-padded LANCZOS; NEAREST filter
+  + REF-half-extent scale constants; approval gate + both-lane import staging law unchanged.
+- YU SPIRIT-BURST v2 CUT staged UNTRACKED (awaiting user approval, NOT committed, NOT wired):
+  art/fx/yu_spirit_burst.png 96x96 RAIL-NATIVE, 19125 B, 1 component / 0 chips (v1 rejected:
+  192 px, 17 comps / 16 chips = the user-visible artifacts), soft/vis 0.24 = hew-lane band,
+  pipeline = edge-seeded near-white flood + <3000 px grain-chip drop + halo-rim kill + LANCZOS
+  to 96. Staged byte-identical in r14 AND user tree, sidecar re-minted (uid qu58xacqd4hx),
+  --headless --import rc=0 both lanes. FIELDS/CONSTANTS WIRED but UNCOMMITTED: _summonFx lane +
+  SPIRIT_REF_R = 96.0 (still v1's 192-canvas half-extent - MUST become 48.0 = new 96 canvas / 2
+  at wiring time, half-extent law) + SPIRIT_FLARE_S = 0.16; DetonateSummon body NOT yet wired.
+- NOTE: RESUME_NOTES.md has pre-existing mixed line endings (1850 CRLF / 215 LF / 2 lone CR
+  before this block); appends here use raw binary APPEND with CRLF block lines - the file is
+  never rewritten, so the append-only law is not violated.
