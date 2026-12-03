@@ -1927,3 +1927,31 @@ Verdicts on 06b0c68 (user's tree):
   go away", not "did numbers change"). Seat PD606+ when the MCP tool set returns.
 - Not shipped, still proposals awaiting user approval: zero-velocity guards on the Enemy.cs
   rider volley (766 area) and OGRE2 hurl (883 area); throttle-only variant of the perf fix.
+
+## ROUND-25 2026-12-03 (user's full instrumented Hew run to victory: Martha cog lane + probe pair)
+- HAND-PLAY EVIDENCE (user, DEBUG-LOG bat; handplay.log 1.44 MB UTF-16): 971 cogs dropped over
+  18,471 kills = ratio 0.0526, the 5% lane honest; uniform 7-kind draw => ~139 cogs/kind. Martha
+  rode the ROUND-24 FULL-5% carve-out on EVERY weld: _marthaCol *= 1.05 x ~139 = ~x880 collection
+  range = a whole-map XP vacuum + off-screen one-shot kills. Census 84 rows t=0..1245; lv 240;
+  granted 116,479 vs raw 49,354 (overshoot is XP_PCT cards, nothing lost). Pending gems peaked
+  134/240 - the merge gate never opened on THIS run, so the grid fix at 01c28ab was inert here
+  (the earlier Alvora run pinned 240/240 where merge cost lived; with Martha's range gone the pool stays loose).
+- SHIPPED (user-approved, 73bbc3a): Martha reads mDamp = damp in ApplyGearPart - the SAME per-kind
+  0.9^n ladder as the party (cap: 0.05 x sum 0.9^n ~ +50% per kind); ROUND-24 carve-out retired in
+  place at the //T// header and rail comments; the seven per-kind tallies stay shared. MARTHA_LEASH
+  120 -> 180 px (+50%, 120 px felt short in hand-play; ROUND-23 home-run law + wrap route untouched).
+  The (dbg-xp) census line now also prints the seven cog tallies (reuses _upHpN.._upXpN, zero new state).
+- SHIPPED (user-approved, same commit): TEMP-EDGE (red boundary frame) + TEMP-LAW (fold-law probes)
+  removed TOGETHER - field/probe block, the two _Process calls, and the four snapshot trios reduced to
+  plain WrapNearCamera moves (the move lines themselves kept); gem fold-follow KEPT; TEMP-TRACK census
+  valve stays for debug playtests (removal: grep TEMP-TRACK). Boundary diagnosis closed on user
+  authority (red line "not necessary anymore"); the residual TEMP-LAW bad-fold bullet line from an
+  earlier lap stays on file as an unexplained datum, seam hypothesis already dead (fold box + 480 px period).
+- BUILD: own MSBuild CLI verdict (Debug, r14, this patch): exitcode 0, kept: 5 = the floor (3x CS0618
+  godot_mcp + 2x CS0414), zero errors. User MSBuild/editor verdict OWED on 73bbc3a + this ledger hash.
+- OWED (user): "does the tank go away" playtest verdict on the 01c28ab merge fix; confirmation Martha's
+  DR + longer leash read as intended in hand-play.
+- UNCHANGED LAWS: cog pk=3 CollectGearPart rail, world-wrap folds, ROUND-23 Martha home-run law,
+  Hew leash ledger (material only, no change), XP math (_xpNext = 5 + lv*4, gem 14 px contact band).
+- STILL PROPOSALS (awaiting user approval): zero-velocity guards (Enemy.cs rider volley ~766 area,
+  OGRE2 hurl ~883 area); throttle-only variant of the perf fix.
