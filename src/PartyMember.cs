@@ -640,6 +640,7 @@ public partial class PartyMember : Godot.Node2D
 		public int barrelRank = 0;  // Wider Barrel ranks: ROUND 24 the beam band widens +25% per rank (3 ranks = +75%)
 		public double vampRank = 0.0; // Vampiric Core ranks: ROUND 24 heals Martha from HER OWN damage only, 2.5%/rank
 		public int exploRank = 0;   // Explosive Finale ranks: ROUND 24 kill blast 50/75/100% damage at a 30/60/90 px ring
+		public int PaintBlastCount = 0; // TEMP-CALIB: paint audit cap counter (debug only). Removal: grep TEMP-CALIB
 		static readonly double CANNON_BAND_PX = 28.0;  // half-width of the cannon beam lane (ROUND 24 FOLLOW-UP 2: user band base 14 -> 28 px half-width)
 		static readonly double CANNON_BEAM_ART_PX = 73.0;  // rail law: art = 146x36 = transparent pad 73 + LANCE 73 = this span denominator
 		static readonly double CANNON_SPLASH_PX = 40.0; // BASE splash radius: the damage ring + the painted blob widen with the area dials at the commit site (user 2026-11-23: "the explosion radius... gets increased with upgrades")
@@ -674,6 +675,11 @@ public partial class PartyMember : Godot.Node2D
 			float puff = (float)(2.0 * ringPx / 32.0); // blob art is 32 px across: span the damage ring
 			_splashFx[0].Scale = new Vector2(puff, puff); // one scaled blob, not a star (user 2026-11-23)
 			_splashFx[0].Visible = true;
+			if (PaintBlastCount < 40) // TEMP-CALIB
+			{ // TEMP-CALIB
+				PaintBlastCount++; // TEMP-CALIB
+				GD.Print("[10thAge] TEMP-CALIB paint #", PaintBlastCount, " slot=", _splashFx == null ? 0 : 1, " at ", (int)at.X, (int)at.Y, " ring ", (int)ringPx, " puff ", puff); // TEMP-CALIB
+			} // TEMP-CALIB
 			_splashT = 0.18f; // the thunder-puff decay below hides it off-beat
 		}
 		//T// ROUND 24 (user rework list): Wider Barrel widens ONLY the band (+25%/rank, see the
@@ -5099,14 +5105,14 @@ public partial class PartyMember : Godot.Node2D
 				Vector2 mv = e - new Vector2(0.0f, -20.0f); // muzzle->prey line: the beam runs gun->prey, the Keeko tome->prey span idiom
 				_muzzleFx.Position = new Vector2(0.0f, -20.0f); // muzzle seat (the padded art pivots at the flare)
 				_muzzleFx.Set("rotation", (float)System.Math.Atan2(mv.Y, mv.X)); // nose rides the shot line
-				_muzzleFx.Scale = new Vector2((float)System.Math.Max(8.0f, segLen) / (float)CANNON_BEAM_ART_PX, 1.0f); // span stretch to the FULL lance reach (the beam now always flies to the cap) (Sprite2D.Scale is the proven resize lane); flare stays pinned at the seat
+				_muzzleFx.Scale = new Vector2((float)System.Math.Max(8.0f, segLen) / (float)CANNON_BEAM_ART_PX, (float)(band / CANNON_BAND_PX)); // span rides the FULL lance reach, THICKNESS rides the band: Wider Barrel ranks now visibly widen the drawn beam (ROUND 26 bug hunt); flare stays pinned at the seat
 				_muzzleFx.Visible = true;
 				_splashT = 0.18f; // decays muzzle + splash on one beat (assistant pick, retune by eye)
 			}
 			if (_flashFx != null)
 			{
 				_flashFx.Position = new Vector2(0.0f, -20.0f); // seat the burst ON the muzzle: the shot starts with a bang (user ask)
-				_flashFx.Scale = new Vector2(0.5f, 0.5f); // ~16 px disc ~= beam band thickness (assistant pick, retune by eye)
+				_flashFx.Scale = new Vector2(0.5f * (float)(band / CANNON_BAND_PX), 0.5f * (float)(band / CANNON_BAND_PX)); // ~14 px disc at base band, grows WITH the band: the burst matches the beam thickness (ROUND 26 bug hunt)
 				_flashFx.Visible = true; // decays with the shared _splashT beat below
 			}
 			// Blob MOVED to the pending-blast resolve (user 2026-11-24 round 7): the thunder puff paints ~0.2 s

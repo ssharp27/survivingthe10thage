@@ -2016,3 +2016,38 @@ primitive ColorRect draws.
 - Still-proposal-only (do NOT ship without approval): zero-velocity guards (Enemy.cs rider
   volley ~766, OGRE2 hurl ~883), throttle-only perf variant.
 
+### LEDGER ROUND-26 (fx batch): ogre slam beat + boss striding gait + beam-width fix + TEMP-CALIB probes
+- OGRE SLAM beat (user 2026-12-03 hand-play: "their attack is just a red circle currently. I want
+  a nice looking slam for when that circle finishes - so like cracked ground with earth"): the landing
+  paints CRACKED EARTH. Game.cs pool SLAM_POOL=4 slots, one slot = the WHOLE beat: children 0-7 =
+  Node2D spoke pivots (ColorRect bars long/short alternating 112x4/64x3, dark earth 0.26/0.19/0.13,
+  per-slot angle offset i*0.4 rad, Scale.x draws the crack out over SLAM_POP=0.12 s), child 8 = 24-gon
+  Polygon2D ring at the reference 130 px (pale dust 0.62/0.5/0.38 alpha 0.42, expands to 1.35x and
+  clears across the beat), children 9-16 = clod pivots (5 px dirt squares 0.45/0.34/0.24 fly out along
+  the fixed SLAM_LOT dirs decelerating). Z -1 like the telegraph: ground reads UNDER bodies. Hook:
+  Enemy.cs:818 g.SpawnOgreSlamFx(_slamPos, OGRE_SLAM_R) after SlamArea (TakeHit already committed -
+  PURE VFX). Slot Scale = radius/130. Reset at SPAWN: spent slots never carry last beat's clods.
+  NO Rng stream touch on slot nodes (fixed dirs); the 4 grit puffs on the blast edge ride SpawnDustPuff
+  (the horde pool, own jitter, precedent). SLAM_LIFE=0.65.
+- BOSS BOUNCE (user 2026-12-03: "bosses don't have the same movement as enemies... make them bounce
+  like the enemies do with dirt puffs"): non-dance bosses ride the Enemy.cs striding language - EMA of
+  the per-frame WrapDelta travel (400 px wrap-fold frame guard), gate >30 (SWAY_MIN), ratio vs 130
+  clamped .35-1.4, _bBobT += delta*12*ratio, sway 3.4*_bSc side-to-side + half-rate dip 1.2*_bSc,
+  lean sw*0.017, set-down ease when stopped; grit puffs on every foot plant (plants = floor((ph+pi/2)/pi),
+  _bDustPrimed anchor frame, hitch cap 2) at GlobalPosition + (sw, 17*_bSc) via the SAME SpawnDustPuff pool.
+  Boss.cs fields after _rigT; the DANCE-kind lane keeps its old always-sway beat untouched (choreography
+  owns it). Compile fixes learned: bindings have no distance_to (WrapDelta idiom), ratio renamed ratio2
+  (enclosing method already owns ratio). PURE VFX: hitboxes/damage untouched; user takes the feel by hand-play.
+- BEAM-WIDTH fix (bug #2 root cause CONFIRMED): at the Hew cannon commit site _muzzleFx.Scale.Y was
+  pinned 1.0; band (CANNON_BAND_PX base, +25%/barrelRank) drove ONLY the damage sweep perp test, never
+  the drawn thickness. Now muzzle Y = band / CANNON_BAND_PX, flash disc 0.5f * (band / CANNON_BAND_PX)
+  each axis. Rank suspects DEAD: r26_upgmine over the user hand-play log proves Explosive Finale AND
+  Wider Barrel reached 3/3 in a real run.
+- BUG #1 (Explosive Finale kill blast invisible): TEMP-CALIB probes STILL IN this commit (M1_DBG_XP-gated,
+  cap 40, greppable "TEMP-CALIB"): gate print at ExplosiveFinale entry (Game.cs) + PaintBlastCount print
+  inside PaintKillBlast (PartyMember.cs). PD609 seat verdict INCONCLUSIVE: its staged mirror lane carried
+  NO probes and the demo never landed an ogre slam - restage both dll lanes + rerun as PD610. Strip probes
+  after the verdict (follow-up commit).
+- MSBuild CLI: exit 0, kept 5 = warning floor (3 CS0618 plugin + CRESCENT_FLOOR/SEL_RING_PAD CS0414).
+  Endings census pure CRLF (Game 9443 / Enemy 989 / Boss 514 / PartyMember 5637). User build verdict
+  pending on THIS hash.

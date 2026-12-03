@@ -233,6 +233,7 @@ public partial class Game : Godot.Node2D
 	// the RAW XP those kills dropped, and the gem XP still pending on the field. Valve:
 	// M1_DBG_XP (unset = every read below stays zero). Removal: grep TEMP-TRACK
 	bool _dbgXpOn = false;
+	int _dbgExploPrint = 0; // TEMP-CALIB: detonation gate audit print cap (debug only, never ships). Removal: grep TEMP-CALIB
 	int _dbgKills = 0;
 	double _xpExpected = 0.0;
 	int _dbgGemLive = 0;
@@ -882,6 +883,19 @@ public partial class Game : Godot.Node2D
 		const double CROSS_RISE = 48.0; // px/s the bunch floats up (assistant pick)
 		Godot.Collections.Array<Godot.Node2D> _crossFx = new(); // heal-cross slots: two ColorRect bars each
 		Godot.Collections.Array<double> _crossT = new();
+		// OGRE SLAM beat (user 2026-12-03 hand-play: "their attack is just a red circle... I want a
+		// nice looking slam for when that circle finishes, like cracked ground with earth"): the
+		// landing paints CRACKED EARTH - eight dark spokes drawing out from the blast centre, one
+		// pale dust ring expanding past the blast edge, eight dirt clods kicked out and the horde
+		// grit pool ringing the edge (SpawnDustPuff reused). Primitive-drawn ONLY (NO PNG ever),
+		// slot = the whole beat at the REFERENCE 130 px radius, Scale riding the real one. PURE VFX:
+		// the damage already commits through TakeHit before this fires.
+		const int SLAM_POOL = 4; // two ogres slam per beat plus slack (assistant pick)
+		const double SLAM_LIFE = 0.65; // the beat reads this long then clears (assistant pick)
+		const double SLAM_POP = 0.12; // cracks draw out over the first beat slice (assistant pick)
+		Vector2[] SLAM_LOT = new Vector2[] { new Vector2(1.0f, 0.0f), new Vector2(0.701f, 0.701f), new Vector2(0.0f, 1.0f), new Vector2(-0.701f, 0.701f), new Vector2(-1.0f, 0.0f), new Vector2(-0.701f, -0.701f), new Vector2(0.0f, -1.0f), new Vector2(0.701f, -0.701f) }; // eight fixed dirs: cracks, clods and puffs share them
+		Godot.Collections.Array<Godot.Node2D> _slamFx = new(); // one slot = one whole slam beat
+		Godot.Collections.Array<double> _slamT = new();
 	 double _plagueTick = 0.0;   // NECROTIC PLAGUE flame clock: one cough roll per second of the DoT
 		// HEW "Upgrades!" leader bonus (user 2026-11-22): every defeated enemy has a 5% chance to
 		// drop a part that boosts a RANDOM stat for ALL characters (and Martha): 5% Damage / 5%
@@ -3271,6 +3285,53 @@ public void RegisterEnemy(Combatant e)
 			_crossFx.Add(s);
 			_crossT.Add(0.0);
 		}
+		// OGRE slam pool: slot = the whole beat. Children 0-7 crack spokes (long/short alternating:
+		// an irregular web), 8 the dust ring (24-gon like the telegraph, at the reference 130 px),
+		// 9-16 dirt clods. Fixed per-slot angle offsets: NO Rng stream touch, two slots still
+		// never look identical. Z -1 like the telegraph: the ground reads UNDER the bodies.
+		for (int i = 0; i < SLAM_POOL; i++)
+		{
+			Godot.Node2D s = new Godot.Node2D();
+			for (int k = 0; k < 8; k++)
+			{
+				Godot.Node2D pv = new Godot.Node2D(); // pivot node carries the spoke angle: Node2D rotation is the proven lane
+				pv.Rotation = (float)(System.Math.PI * 2.0 * k / 8.0 + i * 0.4); // per-slot offset: no two slams identical
+				pv.Scale = new Vector2(0.0f, 1.0f); // parked: SpawnOgreSlamFx opens the beat
+				Godot.ColorRect c = new Godot.ColorRect();
+				bool longSpoke = (k % 2) == 0;
+				c.Size = new Vector2(longSpoke ? 112.0f : 64.0f, longSpoke ? 4.0f : 3.0f);
+				c.Position = new Vector2(10.0f, longSpoke ? -2.0f : -1.5f); // starts off-centre: the crack runs outward
+				c.Color = new Color(0.26f, 0.19f, 0.13f, 1.0f); // dark earth: a crack is a shadow over the floor
+				c.ZIndex = -1; // floor decal under bodies and the horde like the telegraph
+				pv.AddChild(c);
+				s.AddChild(pv);
+			}
+			Godot.Polygon2D ring = new Godot.Polygon2D();
+			Vector2[] pts = new Vector2[24];
+			for (int k5 = 0; k5 < 24; k5++)
+				pts[k5] = new Vector2((float)(System.Math.Cos(System.Math.PI * 2.0 * k5 / 24.0) * 130.0f), (float)(System.Math.Sin(System.Math.PI * 2.0 * k5 / 24.0) * 130.0f)); // the telegraph-disc idiom at the reference radius
+			ring.Polygon = pts;
+			ring.ZIndex = -1;
+			s.AddChild(ring);
+			for (int k = 0; k < 8; k++)
+			{
+				Godot.Node2D pv = new Godot.Node2D(); // clod pivot: position carries the flight, the square tumbles under it
+				pv.Position = SLAM_LOT[k] * 56.0f; // inner ring: SpawnOgreSlamFx re-seats, UpdateSlamFx flies them out
+				pv.Rotation = (float)(k * 0.7); // little squares never tumble alike
+				Godot.ColorRect c = new Godot.ColorRect();
+				c.Size = new Vector2(5.0f, 5.0f);
+				c.Position = new Vector2(-2.5f, -2.5f); // centred under the pivot
+				c.Color = new Color(0.45f, 0.34f, 0.24f, 1.0f); // dirt clod
+				c.ZIndex = -1;
+				pv.AddChild(c);
+				s.AddChild(pv);
+			}
+			s.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // parked slots invisible
+			s.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
+			AddChild(s);
+			_slamFx.Add(s);
+			_slamT.Add(0.0);
+		}
 	}
 
 	// The face-to-threat snap BOTH leader legs share (2026-11-09): the angle to the nearest
@@ -4011,6 +4072,7 @@ public void RegisterEnemy(Combatant e)
 		UpdateMarthaFx(delta); // FX-lap: Martha's bite stamp decays and her broken iron crackles on its own cadence
 		UpdatePuffs(delta); // grit on foot plants: the map finally reads the horde as walking (user 2026-11-09)
 		UpdateHealFx(delta); // heal-orb bunch: the crosses the last orb loosed float up and fade
+		UpdateSlamFx(delta); // the cracked-earth slam beat draws out, drifts and fades across its life
 
 		UpdateHelpers(delta); // leader-bonus lane (user 2026-10-25): Alvora regen, Asper insects, Yu spirits
 		PickerTick(d);
@@ -4726,6 +4788,59 @@ public void RegisterEnemy(Combatant e)
 			s.GlobalPosition = WrapNearCamera(s.GlobalPosition + new Vector2(0.0f, -(float)(CROSS_RISE * delta))); // the float, seam-folded like the pools
 			double f = _crossT[i] / CROSS_LIFE;
 			s.Modulate = new Color(1.0f, 1.0f, 1.0f, (float)(f > 0.5 ? 1.0 : f * 2.0)); // brief full read, then a fade to nothing
+		}
+	}
+	// The slam beat: slot = whole painted beat - crack spokes 0-7 (Scale.x draws them
+	// out), ring 8 (expands + fades across the beat) and clods 9-16 (fly out, decelerating).
+	// Reset happens at SPAWN: a spent slot never carries last slam clods into this beat.
+	public void SpawnOgreSlamFx(Vector2 at, float radius)
+	{
+		for (int i = 0; i < _slamFx.Count; i++)
+		{
+			if (_slamT[i] > 0.0)
+				continue; // busy slot: a slam still reading keeps its beat; this one takes the next free
+			_slamT[i] = SLAM_LIFE;
+			Godot.Node2D s = _slamFx[i];
+			s.GlobalPosition = WrapNearCamera(at); // folded like every FX lane
+			s.Modulate = new Color(1.0f, 1.0f, 1.0f, 1.0f); // fresh paint
+			s.Scale = new Vector2(radius / 130.0f, radius / 130.0f); // the reference geometry fits the real blast
+			for (int k = 0; k < 8; k++)
+				((Godot.Node2D)s.GetChild(k)).Scale = new Vector2(0.0f, 1.0f); // cracks start closed: UpdateSlamFx draws them out
+			Godot.Polygon2D ring = (Godot.Polygon2D)s.GetChild(8);
+			ring.Scale = new Vector2(0.3f, 0.3f);
+			ring.Set("modulate", new Color(0.62f, 0.5f, 0.38f, 0.42f)); // the dust ring pops open at the landing
+			for (int k = 0; k < 8; k++)
+				((Godot.Node2D)s.GetChild(9 + k)).Position = SLAM_LOT[k] * 56.0f; // clods re-seat every beat
+			break;
+		}
+		for (int k = 0; k < 8; k += 2) // four grit puffs along the blast edge: the SAME pool the horde kicks up
+			SpawnDustPuff(WrapNearCamera(at + SLAM_LOT[k] * (radius * 0.78f)));
+	}
+	private void UpdateSlamFx(float delta)
+	{
+		for (int i = 0; i < _slamFx.Count; i++)
+		{
+			if (_slamT[i] <= 0.0)
+				continue; // spent slot
+			_slamT[i] -= delta;
+			Godot.Node2D s = _slamFx[i];
+			if (_slamT[i] <= 0.0)
+			{
+				s.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
+				s.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // parked AND invisible: the slot promise
+				continue;
+			}
+			double el = SLAM_LIFE - _slamT[i]; // elapsed across the beat
+			double prog = el / SLAM_LIFE;
+			s.Modulate = new Color(1.0f, 1.0f, 1.0f, (float)(_slamT[i] > SLAM_LIFE * 0.4 ? 1.0 : _slamT[i] / (SLAM_LIFE * 0.4))); // full read then fade
+			double pop = el < SLAM_POP ? el / SLAM_POP : 1.0;
+			for (int k = 0; k < 8; k++)
+				((Godot.Node2D)s.GetChild(k)).Scale = new Vector2((float)pop, 1.0f); // the crack RUNS outward from the centre
+			Godot.Polygon2D ring = (Godot.Polygon2D)s.GetChild(8);
+			ring.Scale = new Vector2((float)(0.3 + 1.05 * prog), (float)(0.3 + 1.05 * prog)); // the dust wave walks past the blast edge
+			ring.Set("modulate", new Color(0.62f, 0.5f, 0.38f, (float)(0.42 * (1.0 - prog)))); // and clears with the beat
+			for (int k = 0; k < 8; k++)
+				((Godot.Node2D)s.GetChild(9 + k)).Position += SLAM_LOT[k] * (float)(150.0 * (1.0 - prog) * delta); // dirt flies out, decelerating: it settles
 		}
 	}
 	public void SpawnPillarFx(Vector2 p, double radius)
@@ -5465,6 +5580,11 @@ public void RegisterEnemy(Combatant e)
 	public void ExplosiveFinale(Vector2 at, double dealt)
 	{
 		PartyMember hew = FindHew();
+		if (_dbgXpOn && _dbgExploPrint < 40) // TEMP-CALIB
+			{ // TEMP-CALIB
+				_dbgExploPrint++; // TEMP-CALIB
+				GD.Print("[10thAge] TEMP-CALIB explo gate #", _dbgExploPrint, " hew=", hew == null ? 0 : 1, " rank=", hew == null ? -1 : hew.exploRank, " dealt=", dealt); // TEMP-CALIB
+			} // TEMP-CALIB
 		if (hew == null || hew.exploRank <= 0)
 			return; // the card is not in the pile: nothing detonates
 		double blast = dealt * 0.25 * (1.0 + (double)hew.exploRank); // ROUND 24 (user): 50 / 75 / 100% of the kill that made it

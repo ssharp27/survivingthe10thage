@@ -815,6 +815,7 @@ public partial class Enemy : Combatant
                     if (_slamT <= 0.0f)
                     {
                         int blasted = g.SlamArea(_slamPos, OGRE_SLAM_R, OGRE_SLAM_DMG);
+                        g.SpawnOgreSlamFx(_slamPos, OGRE_SLAM_R); // the cracked-earth beat paints at the LOCKED slam point (pure VFX: TakeHit already committed)
                         GD.Print("[10thAge] (slam) ogre slam lands: " + blasted + " bodies in the blast");
                         _slamCd = OGRE_SLAM_CD;
                         if (_slamDisc != null)

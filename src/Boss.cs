@@ -38,6 +38,16 @@ public partial class Boss : Combatant
     // party, just bigger amplitude - art swap reparents _body's replacement here
     Godot.Node2D _rig;
     float _rigT = 0.0f;
+    // ROUND-26 boss bounce (user 2026-12-03 hand-play: "make them bounce like the enemies do
+    // with dirt puffs"): the horde striding language in _Process rides these clocks. PURE VFX
+    // - motion, hitboxes and damage never see them, and the puffs are the SAME pool the horde
+    // kicks up (Game.cs SpawnDustPuff).
+    Vector2 _bPrevPos = new Vector2(0.0f, 0.0f);
+    bool _bMovePrimed = false; // first upkeep frame anchors the speed clock: never puffs the past
+    float _bMoveSpd = 0.0f;   // EMA of the per-frame travel (the Enemy.cs _moveSpd twin)
+    float _bBobT = 0.0f;      // gait clock (the Enemy.cs _bobT twin)
+    bool _bDustPrimed = false; // first striding frame seeds the plant counter (Enemy twin)
+    int _bDustPlant = 0;
     // ALWAYS-FACE law (user 2026-11-12 hand-play: "all enemies' art should flip/rotate to
     // face the character at all times'): bosses ride the SAME rider canvases (authored LEFT),
     // so the art AND its eight red rim copies mirror together. _EnterTree records the base
@@ -227,10 +237,64 @@ public partial class Boss : Combatant
         // mini slide (user 2026-10-21): the boss is a big painted miniature being
         // shoved across the table - lateral sway + lean, like the party, scaled up
         _rigT += delta;
-        float ph = _rigT * 4.2f;
-        float slid = (float)System.Math.Sin(ph) * (IsDanceKind() ? 3.0f : 4.5f);
-        _rig.Position = new Vector2(slid, 0.0f);
-        _rig.Rotation = slid * 0.012f;
+        // ROUND-26 boss bounce (user hand-play: bosses do not have the same movement as enemies
+        // currently... make them bounce like the enemies do with dirt puffs: non-dance bosses
+        // ride the Enemy.cs striding language - side-to-side + half-rate dip + a grit puff on
+        // every foot plant, gated on real travel EXACTLY like the horde (EMA of the per-frame
+        // position delta, wrap-fold frame guard). DANCE kinds keep their always-swaying lane
+        // untouched (the choreography owns that beat). PURE VFX: zero gameplay math.
+        if (!IsDanceKind())
+        {
+            float moved = 0.0f;
+            if (!_bMovePrimed)
+                _bMovePrimed = true; // first frame anchors the clock
+            else
+                moved = g.WrapDelta(_bPrevPos, GlobalPosition).Length(); // wrap-aware, like the horde twin
+            _bPrevPos = GlobalPosition;
+            if (moved > 400.0f)
+                moved = 0.0f; // wrap-fold frame, not motion (the party guard, Enemy.cs twin)
+            float inst = delta > 0.001f ? moved / delta : _bMoveSpd;
+            _bMoveSpd += (inst - _bMoveSpd) * (1.0f - (float)System.Math.Exp(-8.0 * delta));
+            if (_bMoveSpd > 30.0f) // striding: the horde SWAY_MIN gate
+            {
+                float ratio2 = _bMoveSpd / 130.0f; // SWAY_REF twin (ratio2: the method already owns ratio)
+                ratio2 = ratio2 < 0.35f ? 0.35f : (ratio2 > 1.4f ? 1.4f : ratio2);
+                _bBobT += delta * 12.0f * ratio2; // SWAY_RATE twin
+                float ph2 = _bBobT; // one boss on the field: no per-body lockstep twin needed
+                float sw = (float)System.Math.Sin(ph2) * 3.4f * _bSc; // SWAY_AMP twin, scaled with the art
+                _rig.Position = new Vector2(sw, -(float)System.Math.Abs((float)System.Math.Sin(ph2 * 0.5)) * 1.2f * _bSc); // side to side + half-rate dip: the 'bounce' the user asked for
+                _rig.Rotation = sw * 0.017f; // the lean trails the sway (horde constant)
+                int plants = (int)System.Math.Floor((ph2 + 1.5707963267948966) / 3.141592653589793);
+                if (!_bDustPrimed)
+                {
+                    _bDustPrimed = true;
+                    _bDustPlant = plants; // first striding frame: anchor, do not puff the past
+                }
+                else if (plants > _bDustPlant)
+                {
+                    int steps = plants - _bDustPlant;
+                    if (steps > 2)
+                        steps = 2; // a hitch frame must not spam the pool
+                    _bDustPlant = plants;
+                    float feet = 17.0f * _bSc; // art CENTRES on the node: half a sprite below IS the ground line (horde law, scaled)
+                    for (int q = 0; q < steps; q++)
+                        g.SpawnDustPuff(GlobalPosition + new Vector2(sw, feet));
+                }
+            }
+            else
+            {
+                float ease = 1.0f - (float)System.Math.Exp(-9.0 * delta);
+                _rig.Position += -_rig.Position * ease; // set-down, not a jolt (horde twin)
+                _rig.Rotation += -_rig.Rotation * ease;
+            }
+        }
+        else
+        {
+            float ph = _rigT * 4.2f; // dance lane: the choreography beat stays exactly as it was
+            float slid = (float)System.Math.Sin(ph) * 3.0f;
+            _rig.Position = new Vector2(slid, 0.0f);
+            _rig.Rotation = slid * 0.012f;
+        }
 
         // Rewrite Reality frost tint (user 2026-11-14): frozen bosses wear the same dark-blue paint
         // as the horde twins. Skipped during a non-dance telegraph window so the 3x wind-up flash
