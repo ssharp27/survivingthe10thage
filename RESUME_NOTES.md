@@ -1837,3 +1837,29 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   + TEMP-EDGE prints from the stall window, the (pickup) magnet-drop prints, and the census lines around
   the stuck column - from the hand-play flood log captured next (log capture path: the DEBUG-LOG bat,
   stdout+stderr -> C:\Users\Steve\AppData\Local\Temp\opencode\handplay.log).
+
+## LEDGER ROUND-24e (2026-12-03) - TEMP-CALIB compile fix, ee8e0b7
+- CORRECTION of the ROUND-24d claim "MSBuild verdict on d11aa02 OWED": the verdict was obtained THIS
+  lap through the MSBuild CLI and d11aa02 FAILED. The three CS0117s were 'OS' has no GetWindowSize
+  (2558) / no GetScreenScaleFactor / no GetDevicePixelRatio (2576). The old belief that this machine
+  has no usable CLI compiler is superseded: VS 2022 Community ships MSBuild
+  (C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe,
+  17.14.x) and it compiles this Godot csproj; `dotnet build` still fails (no .NET SDK folder). The
+  user's GUI ritual is unchanged in spirit: the CLI command below is the arbiter, and their own
+  verdict on every new hash is still what counts.
+- ee8e0b7 (Game.cs +20/-19): TEMP-CALIB rewritten onto names the 4.7.2 bindings DO expose -
+  `DisplayServer.WindowGetSize(0)` (handle 0 = MAIN_WINDOW; the enum class name WindowHandle is NOT
+  in the binding layer), `DisplayServer.ScreenGetSize()` (physical display extent), `ScreenGetScale()`,
+  `ScreenGetDpi()`. The seam read no longer asks the camera for a screen map (the GetScreenPositionFor
+  name the bindings reject): a world offset of D px rides D * zoom canvas px then D * zoom * factor
+  screen px, with factor = window screen px / probe canvas px, both MEASURED. seam inside = YES/NO
+  verdict unchanged, still one print per run, still fired before the same-period early return.
+- MY MSBuild CLI run on ee8e0b7: exitcode 0, output exactly the 5-warning floor (3x CS0618 in
+  addons/godot_mcp/Editor/GodotMcpPlugin.cs 227/231/595 + 2x CS0414 Game.cs SEL_RING_PAD /
+  PartyMember.cs CRESCENT_FLOOR), zero errors. That is MY verdict; the user's MSBuild verdict on
+  ee8e0b7 is still owed before treating the calibration line as live.
+- LEDGER NOTE: the seat/valve history is unchanged (PD601..PD605 consumed, next PD606+); NO new seat
+  ran in this block. Everything the ROUND-24d STILL-OWED list asked for (TEMP-CALIB line, TEMP-LAW
+  + TEMP-EDGE reads, (pickup) magnet prints, census lines around the stuck column) is now owed from
+  ONE instrumented hand-play lap on the ee8e0b7 code, captured through the DEBUG-LOG bat into
+  C:\Users\Steve\AppData\Local\Temp\opencode\handplay.log.
