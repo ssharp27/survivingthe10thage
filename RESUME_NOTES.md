@@ -1755,3 +1755,41 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
 - THE THREE POST-LAUNCH LINES ARE NOT COMPILE ERRORS (user's assumption checked, not swallowed): "modules/mono/mono_gd/gd_mono.cpp:811 - .NET: Failed to unload assemblies" x2, then "--- Debugging process stopped ---", then "gd_mono.cpp:828 - .NET: Assembly reloading succeeded after failures". No .cs(...,...) CS#### diagnostic line and no godot!std::string parse line, so nothing here is game-code. It is godot's own EDITOR script hot-reload path (upstream issue godotengine/godot#78513, open since 4.x): the reload could not UNLOAD the previous assemblies, and the THIRD line says the reload then SUCCEEDED. Likely holder: the godot_mcp addon is a C# EditorPlugin ([Tool] script), and tool scripts are a reported cause of unload-blockage in that thread - so it is PRE-EXISTING addon noise, not caused by this patch (which adds only census fields + valve reads).
 - CONSEQUENCE: 67086f9 is the level head AND the build arbiter for the debug seats - the TEMP-TRACK census and the M1_TEST_HP valve are proven to compile, so the PD601-603 headless runs can proceed without another build round-trip.
 - STILL OWED FROM THE USER SIDE: only the playtest approval (PD601-603 with the census + the +200 hp bump) and, if the census contradicts the seats' reading, the capture. Valve numbers PD601-603 remain UNCONSUMED.
+
+## ROUND-24c - LAP-24b: XP-STALL CENSUS UNGATED FOR HAND-PLAY (hash 06b0c68)
+- USER CONFIRMED (2026-12-03): (1) the Hew leash reads "perfect behaviour" - ledger material, NO change
+  (ROUND-23 home-run law stands); (2) Hew being absent from the recruit pool is INTENDED this lap (the
+  TEMP recruitment exclusion at Game.cs:8062 is the user's own choice, restore = delete the Equals("Hew")
+  clause + its TEMP block). (3) Bug ask: they want the debug census while THEY play, not just pilot seats.
+- CHANGE (06b0c68, TEMP-TRACK, grep-removable): the dbg-xp census print moved OUT of the pilot block into
+  DbgXpCensus() fired from a valve-gated tick (_dbgXpOn = M1_DBG_XP set; same 15 s-of-d clock, so pilot
+  cadence is UNCHANGED at ~120 sim s under warp 8). Census line GAINS: box x[..] y[..] = pending gems
+  folded around GetCameraCenter() via WrapDelta (camera-local px, the SAME space the screenshots calibrate
+  to: visible rect +/-960 x +/-540, legal fold +/-1200 x +/-780) and near Npx = SHORTEST fold-safe px from
+  any live gem to a live puller (joined, not downed/eliminated members + live Martha behind the SAME gates
+  the gem lane uses). Reading: bubble ~110 px, so near >> 110 while pending holds = nobody can ever
+  vacuum it; a box hugging or exceeding +/-960 while near stays small = the parked-orb hypothesis.
+- HOW TO HAND-PLAY WITH IT: set M1_DBG_XP=1 (optional M1_TEST_HP=200 HP bump) in the shell launching the
+  game; one census line every ~15 s of sim time in ANY mode.
+- SEAT CENSUS RESULTS (all pilot-AI-vacuum caveats still apply): PD601 (Hew +200 bump, seat 601): 11 lines,
+  granted climbs EVERY tick, pending debt recycles (peak 72 worth 120 @t=720, drains @t=840): NO stall.
+  PD602 (Baldrun same valves): granted 9->4215, healthy; its 110710 B of stderr was the stale-mirror ogre1/
+  ogre2 .ctex cache gap - ROOT-CAUSED (copyPD_qa14.py import-cache loop mirrors art/**fx** stems only;
+  ogres live under art/enemies/stage1) and REPAIRED: 208 entries repo->mirror byte-verified, ogre1/ogre2
+  ctex + md5s present. PD603 (Hew, NO bump): healthy to t=240 (kills 36/expected 41/granted 33/pending 5
+  worth 8) then Hew ELIMINATED (3 fails) -> TPK at level 4: TPK ~t260 corroborates the ROUND-14 weak-start
+  law behind the TEMP Hew-recruitment exclusion; window too short for the 340-360 s test. PD604 (Baldrun,
+  bump, WALL=900, post-repair cache): GREEN errBytes=0; census through t=720 shows granted CLIMBING every
+  tick (0->359 while expected climbs 507): pilot run still shows NO stall; 340-360 s coverage CONFIRMED
+  (t=360 line present, granted 111 expected 123). Verdict so far: the stall needs HAND-PLAY conditions (pilot
+  AI vacuums everything it sees); the ungated census + box/near fields are the instrument for the user's run.
+- VALVE HISTORY (lap 24): PD601..PD604 consumed (PD604 = Baldrun + M1_DBG_XP + M1_TEST_HP=200 WALL=900
+  2026-12-03, timedOut=True rc=1 EXPECTED, outBytes=353983 errBytes=0). Next seats: fresh IDs PD605+.
+- MIRROR NOTE: while PD604 ran, the mirror carried the PRE-ungating code (one godot process per directory);
+  re-feed (syncCogPD.py/copyPD_qa14.py + fresh dll from dotnetoutPD14) lands the new census for future seats.
+- BUILD GATE ON 06b0c68 (bench dotnet build): exit=0, 0 errors, the SAME 5 baseline warnings (3x godot_mcp
+  CS0618 + 2x CS0414) - MSBuild stays the arbiter: verdict on 06b0c68 owed from the user BEFORE they hand-play.
+- STILL OWED: user's hand-play run with M1_DBG_XP=1 (the box/near fields read the parked-orb hypothesis
+  directly); zero-velocity one-line guard proposals at Enemy.cs:766/883 (RULED OUT for the 359 s occurrence
+  - tier-3 anchors far later - NOT yet approved, NOT shipped); boundary diagnosis (which pooled bodies
+  freeze at the mid-screen column) - TEMP-EDGE/TEMP-LAW stay until that lands; approval queue (10 items).
