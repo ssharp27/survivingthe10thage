@@ -1793,3 +1793,11 @@ P1 bugs: (1) boss pre-kill/softlock — no RegisterEnemy until ActivateBoss, par
   directly); zero-velocity one-line guard proposals at Enemy.cs:766/883 (RULED OUT for the 359 s occurrence
   - tier-3 anchors far later - NOT yet approved, NOT shipped); boundary diagnosis (which pooled bodies
   freeze at the mid-screen column) - TEMP-EDGE/TEMP-LAW stay until that lands; approval queue (10 items).
+### ROUND-24c addendum - PD605 sanity seat (new DbgXpCensus path, fresh code)
+- PD605 (Baldrun + M1_DBG_XP=1 + M1_TEST_HP=200, WALL=420, 2026-12-03, mirror runs the POST-ungating tree):
+  GREEN errBytes=0, timedOut=True rc=1 EXPECTED, outBytes=354677. FIRST run ever executing DbgXpCensus():
+  box/near fields print on 13/13 lines, no runtime crash; 0 flat-granted ticks (granted climbs every tick
+  0->5939 while expected climbs 6018), 0 down/TPK events, census covers t=340-360 mark and well beyond (t=1440).
+  Sample honest reads: t=360 box x[-249..646] y[-171..531] near 116px (bubble ~110: pullers right on it);
+  t=960 near 213px with box y to +/-899 = orbs spawned OUTSIDE the visible +/-540 yet still reachable by fold -
+  normal off-screen spawn drops, not a park. VALVE HISTORY update: PD601..PD605 consumed; next seats PD606+.
