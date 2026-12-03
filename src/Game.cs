@@ -240,6 +240,7 @@ public partial class Game : Godot.Node2D
 	string[] _dbgKindK = new string[16];
 	int[] _dbgKindC = new int[16];
 	int _dbgKindN = 0;
+	double _dbgTick = 0.0;              // TEMP-TRACK: census clock (lap-24b: prints on ANY run once M1_DBG_XP is set, hand-play included). Removal: grep TEMP-TRACK
 	// (human pickers never time out now - user-locked; this constant is intentionally
 	// unused in human play, kept as the tuning knob in case the pilot gate ever needs it)
 	readonly double PICKER_AUTO_TIMEOUT = 6.0;
@@ -4067,6 +4068,18 @@ public void RegisterEnemy(Combatant e)
 					" | " + StateName(_state) + " t=" + (int)GetRunTime() + " | enemies " + _liveEnemies +
 					(_recruitPending != null ? " | escort " + _escortLeft : "");
 		// member HP/state is the strip block (UpdateHpStrips), not stacked label lines
+		// TEMP-TRACK: census tick OUTSIDE the pilot gate (user 2026-12-03: wants debug lines during hand-play
+		// too). Same 15 s-of-d clock: warp multiplies d, so a pilot seat still lands every ~120 sim s.
+		// Removal: grep TEMP-TRACK
+		if (_dbgXpOn)
+		{
+			_dbgTick -= d;
+			if (_dbgTick <= 0.0)
+			{
+				_dbgTick = 15.0;
+				DbgXpCensus();
+			}
+		}
 		if (_pilot)
 		{
 			// one status line every 15s of sim time so a headless smoke run can follow the flow
@@ -4074,18 +4087,7 @@ public void RegisterEnemy(Combatant e)
 			if (_pilotTick <= 0.0)
 			{
 				_pilotTick = 15.0;
-			// TEMP-TRACK: one census line per pilot tick - kills by kind vs granted XP vs pending gem XP.
-			// Removal: grep TEMP-TRACK
-			if (_dbgXpOn)
-			{
-				string tk = "";
-				for (int ti = 0; ti < _dbgKindN; ti++)
-					tk += " " + _dbgKindK[ti] + ":" + _dbgKindC[ti];
-				GD.Print("[10thAge] (dbg-xp) t=" + (int)GetRunTime() + " kills " + _dbgKills + " by kind:" + tk +
-							" | xp expected raw " + (int)_xpExpected + " | xp granted " + (int)_xpTotal +
-							" | pending gems " + _dbgGemLive + " worth " + (int)_dbgGemLiveXp +
-							" | lv " + _level + " xp " + (int)_xp + "/" + (int)_xpNext);
-			}
+			// TEMP-TRACK: census print lives in DbgXpCensus() now (hand-play-safe); see the tick above.
 				string hps = "";
 				foreach (PartyMember mm in _party)
 				{
@@ -6761,6 +6763,59 @@ private void UpdateSpirits(float delta)
 		}
 		if (swept > 0)
 			GD.Print("[10thAge] camp safety: " + swept + " in-flight boss bullets swept before the card went up");
+	}
+
+	// TEMP-TRACK: lap-24b XP-stall census (hand-play-safe: fires whenever M1_DBG_XP is set).
+	// box = pending gems folded around GetCameraCenter() through WrapDelta, so it reads in the SAME px
+	// space the screenshots calibrate to (visible rect 960x540; legal fold 1200/780): a pile parked
+	// just OUTSIDE 960 or pinned near the fold shows up on its face. near = SHORTEST fold-safe px from
+	// any live gem to a live puller (joined, not downed/eliminated members + live Martha, same gates
+	// the gem lane itself uses); a bubble is ~110 px, so near >> 110 while pending holds = nobody can
+	// ever vacuum it. Removal: grep TEMP-TRACK
+	private void DbgXpCensus()
+	{
+		string tk = "";
+		for (int ti = 0; ti < _dbgKindN; ti++)
+			tk += " " + _dbgKindK[ti] + ":" + _dbgKindC[ti];
+		string box = "none";
+		string nearS = "no live gem";
+		if (_dbgGemLive > 0)
+		{
+			Vector2 cam = GetCameraCenter();
+			double bx0 = 1e30, bx1 = -1e30, by0 = 1e30, by1 = -1e30, nearMin = 1e30;
+			for (int gi = 0; gi < _gems.Count; gi++)
+			{
+				Godot.Node2D gem = _gems[gi];
+				if (gem.GlobalPosition.X < -8000.0f)
+					continue; // parked = freed-pool slot, same test the gem lane uses
+				Vector2 off = WrapDelta(cam, gem.GlobalPosition);
+				if (off.X < bx0) bx0 = off.X;
+				if (off.X > bx1) bx1 = off.X;
+				if (off.Y < by0) by0 = off.Y;
+				if (off.Y > by1) by1 = off.Y;
+				double dn = 1e30;
+				foreach (PartyMember nm in _party)
+				{
+					if (!nm.joined || nm.downed || nm.eliminated)
+						continue; // same bubble gate as UpdateGems: downed/eliminated bodies own none
+					double dd = WrapDelta(gem.GlobalPosition, nm.GlobalPosition).Length();
+					if (dd < dn) dn = dd;
+				}
+				if (_marthaBody != null && _marthaHp > 0.0 && _marthaT <= 0.0 && _marthaBody.GlobalPosition.X > -8000.0f)
+				{
+					double dm = WrapDelta(gem.GlobalPosition, _marthaBody.GlobalPosition).Length();
+					if (dm < dn) dn = dm; // live Martha vacuums gems too (ROUND-8 lane), so she counts as a puller
+				}
+				if (dn < nearMin) nearMin = dn;
+			}
+			box = "x[" + (int)bx0 + ".." + (int)bx1 + "] y[" + (int)by0 + ".." + (int)by1 + "]";
+			nearS = nearMin > 1e29 ? "no live puller" : "" + (int)nearMin + "px";
+		}
+		GD.Print("[10thAge] (dbg-xp) t=" + (int)GetRunTime() + " kills " + _dbgKills + " by kind:" + tk +
+					" | xp expected raw " + (int)_xpExpected + " | xp granted " + (int)_xpTotal +
+					" | pending gems " + _dbgGemLive + " worth " + (int)_dbgGemLiveXp +
+					" | box " + box + " | near " + nearS +
+					" | lv " + _level + " xp " + (int)_xp + "/" + (int)_xpNext);
 	}
 
 	private void PickerTick(double d)
