@@ -2543,28 +2543,25 @@ public void RegisterEnemy(Combatant e)
 				 (int)(_visHalf.Y * 2.0f) + " world px | wrap period " + (int)_wrapW + "x" + (int)_wrapH);
 	}
 
-	// TEMP-CALIB (2026-12-03): ground truth for the stuck-line report. window = SCREEN px,
-	// probe = CANVAS px, so scale = screen / probe is the canvas -> screen factor a Node2D
-	// world px rides (Camera2D is bare in Main.tscn: zoom 1, no limits, no offset). The legal
-	// seam sits at period/2 WORLD px from the camera centre; times that scale it is seamX/
-	// seamY SCREEN px, and the frame edge is frameX/frameY. seam inside = the seam landed INSIDE
-	// the drawn frame, i.e. the stuck line. Prints once per run. Removal: grep TEMP-CALIB.
+	// TEMP-CALIB (2026-12-03): ground truth for the stuck-line report. The full-rect probe in
+	// MeasureWindow resolves in CANVAS px, the frame is drawn in SCREEN px, and the fold period
+	// is carried as WORLD px, so the seam-vs-frame question was a guess until now: this read
+	// measures the canvas -> screen factor and the dpi factor instead of inferring them. The
+	// legal seam sits half a period of WORLD px from the camera centre, i.e. half a period *
+	// zoom * factor SCREEN px, and the drawn frame ends at half the window. seam inside = the
+	// seam landed INSIDE the frame. Prints once per run. Removal: grep TEMP-CALIB.
 	private bool _dbgCalibDone = false; // TEMP-CALIB
 	private void DbgCalibProbe(Vector2 probe, double hx, double hy, double w, double h) // TEMP-CALIB
 	{
 		if (_dbgCalibDone)
 			return;
 		_dbgCalibDone = true;
-		var wnd = OS.GetWindowSize(); // TEMP-CALIB: screen px (physical)
+		var wnd = DisplayServer.WindowGetSize(0); // TEMP-CALIB: handle 0 = MAIN_WINDOW
+		var scr = DisplayServer.ScreenGetSize(); // TEMP-CALIB: physical display extent
 		double sx = (double)wnd.X;
 		double sy = (double)wnd.Y;
 		double csx = (double)probe.X > 0.0 ? sx / (double)probe.X : 0.0;
 		double csy = (double)probe.Y > 0.0 ? sy / (double)probe.Y : 0.0;
-		// seam vs frame, both in SCREEN px
-		double seamX = w * 0.5 * csx;
-		double seamY = h * 0.5 * csy;
-		double frameX = sx * 0.5;
-		double frameY = sy * 0.5;
 		double zx = 1.0;
 		double zy = 1.0;
 		if (_camera != null)
@@ -2572,14 +2569,18 @@ public void RegisterEnemy(Combatant e)
 			zx = (double)_camera.Zoom.X;
 			zy = (double)_camera.Zoom.Y;
 		}
-		GD.Print("[10thAge] TEMP-CALIB screen " + (int)sx + "x" + (int)sy + " px | dpi " +
-				 (double)OS.GetScreenScaleFactor() + " | dpr " + (double)OS.GetDevicePixelRatio() +
-				 " | probe " + (int)probe.X + "x" + (int)probe.Y + " canvas px | zoom " + zx + "x" + zy +
-				 " | half " + (int)hx + "x" + (int)hy + " world px | period " + (int)w + "x" + (int)h +
-				 " | scale " + csx + "x" + csy + " | seam " + (int)seamX + "x" + (int)seamY +
-				 " vs frame " + (int)frameX + "x" + (int)frameY + " screen px | seam inside " +
-				 (seamX < frameX || seamY < frameY ? "YES" : "no"));
+		double seamX = w * 0.5 * zx * csx; // TEMP-CALIB
+		double seamY = h * 0.5 * zy * csy; // TEMP-CALIB
+		GD.Print("[10thAge] TEMP-CALIB window " + (int)sx + "x" + (int)sy + " screen px | display " +
+				(int)scr.X + "x" + (int)scr.Y + " px | dpi factor " + (double)DisplayServer.ScreenGetScale() +
+				" | dpi " + (double)DisplayServer.ScreenGetDpi() + " | probe " + (int)probe.X + "x" + (int)probe.Y +
+				" canvas px | canvas->screen " + csx + "x" + csy + " | zoom " + zx + "x" + zy +
+				" | half " + (int)hx + "x" + (int)hy + " world px | period " + (int)w + "x" + (int)h +
+				" | seam at " + (int)seamX + "x" + (int)seamY + " screen px from centre vs frame half " +
+				(int)(sx * 0.5) + "x" + (int)(sy * 0.5) + " | seam inside " +
+				(seamX < sx * 0.5 || seamY < sy * 0.5 ? "YES" : "no"));
 	}
+
 
 	// TEMP-LAW (2026-12-01): fold math vs period law, the second debug read for the boundary
 	// reports. A legal WrapNearCamera snap shifts a body by EXACTLY one period along one axis
