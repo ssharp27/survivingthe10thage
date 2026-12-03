@@ -171,6 +171,7 @@ public partial class Pickup : Godot.Node2D
                 if (w.hp > w.EffMaxHp())
                     w.hp = (float)w.EffMaxHp(); // clamp at own cap like every other heal lane
                 GD.Print("[10thAge] (pickup) heal orb: +15 hp on " + w.displayName + " (lowest hp)");
+                g.SpawnHealFx(w.GlobalPosition); // FX: a brief bunch of green crosses floats up over the healed body (user 2026-12-03)
             }
             // ROUND 13: the net can now come up EMPTY - Martha may own the walk-over and she is
             // no member, so with no standing member on the field the orb is still grabbed, there
@@ -196,6 +197,7 @@ public partial class Pickup : Godot.Node2D
                 nc.Vulnerable(RAGE_MUL, RAGE_T); // the guiding-light mark rail: max-mark, refresh-never-stack
                 marked++;
             }
+            g.FrenzyParty(RAGE_T); // FX: each standing body parks its anger mark top-left for the SAME window (visual-only)
             GD.Print("[10thAge] (pickup) rage vial: " + marked + " live enemies +20% incoming for 8 s");
         }
         QueueFree();

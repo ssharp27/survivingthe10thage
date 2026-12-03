@@ -1955,3 +1955,64 @@ Verdicts on 06b0c68 (user's tree):
   Hew leash ledger (material only, no change), XP math (_xpNext = 5 + lv*4, gem 14 px contact band).
 - STILL PROPOSALS (awaiting user approval): zero-velocity guards (Enemy.cs rider volley ~766 area,
   OGRE2 hurl ~883 area); throttle-only variant of the perf fix.
+
+== ROUND 25g QA-SEAT EVIDENCE (no code commit, tooling only) 2026-12-03 ==
+- MIRROR RE-FED from r14 @ c232e01: syncCogPD (8 files byte-exact) + restageMirrorR25 (fresh dll
+  sha1 6dc82676... staged into BOTH lanes: bin AND .godot temp bin Debug - headless loads the LATTER;
+  PD606 was stale-seated on the OLD dll: census printed WITHOUT the cog section. Stale seat, void).
+- SEAT PD607 (Hew NOT seated, census on): 1084 lines, .err 0 B. Census NOW carries the cog tallies
+  (build live) but all zero - CORRECT: UpgradePartDrop is gated LeaderBonusKey()==13 (Hew lane only).
+- SEAT PD608 (M1_LEADER=Hew, M1_DBG_XP=1, headless pilot march to TPK t=360, lv 6): 240 lines, .err 0 B.
+  * leader seat moved to Hew CONFIRMED; 2x "(pickup) gear part", 2x "(upgrades) part" welds
+    (move speed x1 dim 1 | hp x1 dim 1) = first-of-kind damp 1.0 = 0.9^0 CONFIRMED live.
+  * census t=360 line: "cogs hp:1 dmg:0 spd:0 mvf:1 rad:0 col:0 xp:0" - shared tallies increment
+    EXACTLY once per WELDed cog (party AND Martha route), no drift.
+  * probe-remnant lines 0: TEMP-EDGE/TEMP-LAW GONE at RUNTIME (pair removal proven beyond the grep).
+  * error-ish lines 0: boot clean on the fresh build post probe-pair removal.
+- SMOKE ONLY: pilot march, not hand-play; n=1 per kind = the DR CURVE (0.9^n, n>=1) and Martha's
+  exploit-death are STILL AWAITING THE USER'S HAND-PLAY on c232e01.
+- SEAT LEDGER: PD601-605 consumed; PD606 consumed-STALE (void, old dll); PD607 PD608 consumed. Next PD609.
+---
+
+## ROUND 26 - PICKUP FX (user 2026-12-03 FX ask)
+
+User spec, kept literal: heal orb = "just a nice brief bunch of crosses floating up" on the
+healed character, green like the orb; rage vial = an "anger symbol" ("in the top-left of each
+player character model") for the pickup window. No PNGs anywhere (standing law) - both FX are
+primitive ColorRect draws.
+
+### Shipped (same lap, all three files)
+- Game.cs (+86 lines): heal-cross pool + lane. `CROSS_POOL = 12` slots of Node2D + two crossing
+  green ColorRect bars (3x11 over 11x3, orb-green 0.25/0.85/0.35, z 6); parked at (-9000,-9000)
+  alpha-0 like every pool. `SpawnHealFx(p)`: three crosses on FIXED staggered offsets (no Rng
+  pull: an FX draw must never shove the game-stream roll track), folded via WrapNearCamera.
+  `UpdateHealFx(delta)` rides the FX-lap under `UpdatePuffs` (~line 4013): 48 px/s float, full
+  read then fade over the back half of CROSS_LIFE=0.7 s, slots park+alpha-0 on expiry.
+- PartyMember.cs (+40 lines): rage-vial ANGER MARK. New VISUAL-ONLY clock `angerT` beside
+  `rageT` (line 616) - NOT the Athios Beastial Rage lane, zero gameplay math. Body-child stamp
+  built with the d20 chip (after `AddChild(_chipNum)`): `_angPop` at (-38,-50) top-left of the
+  model, four red (0.88,0.24,0.24) 3x5/5x3 strokes around a 2 px void = the anime vein-pop;
+  children of the body node so fold-follow rides free. Per-frame gate beside the chipFace
+  toggle: visible iff `angerT > 0 && !hidden && joined && !downed && !eliminated`. Decay tick
+  beside `rageT -= delta` (~3556).
+- Game.cs also gains `FrenzyParty(double secs)` right after `InspireParty` (~2489): stamps
+  `m.angerT = secs` on joined/standing members only (bench + downed stay clean).
+- Pickup.cs (+2 lines): the collect rail feeds the FX - heal branch calls
+  `g.SpawnHealFx(w.GlobalPosition)` after the print (on the RETARGET body `w`, the one that
+  actually drank); rage branch calls `g.FrenzyParty(RAGE_T)` before its print, same 8 s window
+  as the Vulnerable marks. Rage rail itself untouched (enemies stay the only mechanical side).
+
+### Verification state
+- r26_fxpatch.py: guarded inserts, all 9 anchors unique; Game.cs 9238->9324, PartyMember.cs
+  5592->5632, Pickup.cs 204->206. Pure-CRLF assert on read.
+- Own MSBuild CLI pass on this patch: exitcode 0, kept warnings 5 = the floor (3x CS0618
+  plugin + 2x CS0414). NOT a user verdict - the user's editor/MSBuild is the arbiter.
+- NOT yet seat-smoked this patch; no hand-play verdict. Whether the vein-pop reads at the
+  right size/place and whether the cross bunch feels "nice" are USER hand-play questions.
+
+### Owed (unchanged)
+- User verdicts still open: c232e01 build verdict, Martha cog-DR + 180 px leash exploit-dead
+  hand-play, tank-gone verdict on 01c28ab, and now the FX feel (cross bunch + anger mark).
+- Still-proposal-only (do NOT ship without approval): zero-velocity guards (Enemy.cs rider
+  volley ~766, OGRE2 hurl ~883), throttle-only perf variant.
+

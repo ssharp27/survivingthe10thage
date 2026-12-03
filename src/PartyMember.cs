@@ -610,6 +610,11 @@ public partial class PartyMember : Godot.Node2D
 	// consume multistrike (volleys/beam/cleave re-thrusts); the CLAW kit adds its own swing at its
 	// commit. Key 12 NEVER sets ultT: the cadence must not double-multiply.
 	public double rageT = 0.0;
+	// RAGE-VIAL ANGER MARK (user 2026-12-03 FX ask): the vial marks LIVE ENEMIES on the Combatant
+	// Vulnerable rail - the party only asks for a READ: an anime vein-pop parks top-left of each
+	// standing model for the same window. VISUAL-ONLY clock, zero gameplay math rides this.
+	public double angerT = 0.0;
+	Godot.Node2D _angPop = null; // the vein-pop stamp: a body child, so the fold-follow rides free like the chip's
 	
 	readonly double RAGE_LASTS = 10.0; // user number: the rage window is 10 s
 	readonly double RAGE_SPD = 1.5; // user number: attack 50% faster (EffCooldown divisor)
@@ -1503,6 +1508,37 @@ public partial class PartyMember : Godot.Node2D
 		_chipNum.ZIndex = 8;
 
 		AddChild(_chipNum);
+		// ANGER MARK build (user 2026-12-03): four short red strokes around a 2 px void read as the
+		// anime vein-pop; pure ColorRect children of a body-child node (no PNG ever), hidden until the
+		// FrenzyParty clock runs. Off the y-58 ds label lane and the x+12 chip lane: it parks TOP-LEFT.
+		_angPop = new Godot.Node2D();
+		_angPop.Position = new Vector2(-38.0f, -50.0f); // top-left above the head
+		_angPop.Visible = false; // reads only while angerT > 0 (the per-frame block below flips it)
+		AddChild(_angPop);
+		Godot.ColorRect _angU = new Godot.ColorRect();
+		_angU.Size = new Vector2(3.0f, 5.0f);
+		_angU.Position = new Vector2(-1.5f, -8.0f); // top stroke over the void
+		_angU.Color = new Color(0.88f, 0.24f, 0.24f, 1.0f); // rage red
+		_angU.ZIndex = 6; // the chip rung: above the body, under the die ink
+		_angPop.AddChild(_angU);
+		Godot.ColorRect _angD = new Godot.ColorRect();
+		_angD.Size = new Vector2(3.0f, 5.0f);
+		_angD.Position = new Vector2(-1.5f, 3.0f); // bottom stroke
+		_angD.Color = new Color(0.88f, 0.24f, 0.24f, 1.0f);
+		_angD.ZIndex = 6;
+		_angPop.AddChild(_angD);
+		Godot.ColorRect _angL = new Godot.ColorRect();
+		_angL.Size = new Vector2(5.0f, 3.0f);
+		_angL.Position = new Vector2(-8.0f, -1.5f); // left stroke
+		_angL.Color = new Color(0.88f, 0.24f, 0.24f, 1.0f);
+		_angL.ZIndex = 6;
+		_angPop.AddChild(_angL);
+		Godot.ColorRect _angR = new Godot.ColorRect();
+		_angR.Size = new Vector2(5.0f, 3.0f);
+		_angR.Position = new Vector2(3.0f, -1.5f); // right stroke
+		_angR.Color = new Color(0.88f, 0.24f, 0.24f, 1.0f);
+		_angR.ZIndex = 6;
+		_angPop.AddChild(_angR);
 
 		_chanBg = new Godot.ColorRect();
 
@@ -2457,6 +2493,9 @@ public partial class PartyMember : Godot.Node2D
 		if (_chipFace != null)
 
 			_chipFace.Visible = downChip;
+
+		if (_angPop != null)
+			_angPop.Visible = angerT > 0.0 && !hidden && joined && !downed && !eliminated; // the mark reads on a standing body only
 
 		if (_chipNum != null)
 
@@ -3514,6 +3553,7 @@ public partial class PartyMember : Godot.Node2D
 		}
 		ultT -= delta;
 		rageT -= delta; // Beastial Rage window (party-wide clock, mirrors insT discipline)
+		angerT -= delta; // rage-vial anger clock decays beside the Beastial Rage window (visual-only)
 		if (convT > 0.0)
 
 				convT -= delta; // Bring Out Yer Dead! window: sits beside the ultT decay (mirrors the Bruno/Alvora clocks)

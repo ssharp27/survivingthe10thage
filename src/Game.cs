@@ -873,6 +873,15 @@ public partial class Game : Godot.Node2D
 		Godot.Collections.Array<int> _undTaunt = new();     // 1 = risen body taunts the horde (2026-11-18: conversions taunt too; 0 only on parked slots)
 		Godot.Collections.Array<Godot.Sprite2D> _pillarFx = new();
 		Godot.Collections.Array<double> _pillarT = new();
+		// Heal-orb crosses (user 2026-12-03 FX ask: "just a nice brief bunch of crosses floating up" over
+		// the healed body): green like the orb itself, primitive-drawn (TWO crossing ColorRect bars per
+		// slot, NO PNG ever), brief + faded by the slot node's Modulate - FX lane only, the heal math
+		// stays where it lives in Pickup.cs.
+		const int CROSS_POOL = 12; // three crosses per orb: four orbs can read at once
+		const double CROSS_LIFE = 0.7; // a cross reads this long then fades (assistant pick)
+		const double CROSS_RISE = 48.0; // px/s the bunch floats up (assistant pick)
+		Godot.Collections.Array<Godot.Node2D> _crossFx = new(); // heal-cross slots: two ColorRect bars each
+		Godot.Collections.Array<double> _crossT = new();
 	 double _plagueTick = 0.0;   // NECROTIC PLAGUE flame clock: one cough roll per second of the DoT
 		// HEW "Upgrades!" leader bonus (user 2026-11-22): every defeated enemy has a 5% chance to
 		// drop a part that boosts a RANDOM stat for ALL characters (and Martha): 5% Damage / 5%
@@ -2472,6 +2481,20 @@ public void RegisterEnemy(Combatant e)
 			m.insT = secs; // every ally carries its OWN bardic clock (bench too - harmless)
 	}
 
+	// Rage-vial FX stamp (user 2026-12-03 FX ask: an anger symbol "in the top-left of each player
+	// character model" when the vial is collected): the pick itself stays on Pickup.cs - it marks the
+	// LIVE horde Vulnerable, never the party. The party half of the read is THIS: a VISUAL-ONLY anger
+	// clock on each standing body so the vein-pop mark parks top-left of the model for the same window.
+	// Zero damage math rides this lane.
+	public void FrenzyParty(double secs)
+	{
+		foreach (PartyMember m in _party)
+		{
+			if (m.joined && !m.downed && !m.eliminated)
+				m.angerT = secs; // only standing members read the mark (bench + downed bodies stay clean)
+		}
+	}
+
 	// Athios "Beastial Rage" (user 2026-11-19, seat 12): party-wide 10 s window on each member's OWN
 	// rageT clock. Readers: Game.TakeHit halves incoming damage, PartyMember.EffCooldown pays RAGE_SPD
 	// (+50% attack speed) and Strikes() adds +1 attack for every kit that consumes multistrike (shot
@@ -3225,6 +3248,29 @@ public void RegisterEnemy(Combatant e)
 			_puffs.Add(s);
 			_puffLife.Add(0.0);
 		}
+		// Heal-cross pool (built with the other pools so nothing lazy can throw mid-run): slot = a Node2D
+		// with two green bars crossing under its origin; Modulate alpha 0 parked, z 6 over bodies + columns.
+		for (int i = 0; i < CROSS_POOL; i++)
+		{
+			Godot.Node2D s = new Godot.Node2D();
+			Godot.ColorRect v = new Godot.ColorRect();
+			v.Size = new Vector2(3.0f, 11.0f);
+			v.Position = new Vector2(-1.5f, -5.5f); // centred under the node (Control origin = corner)
+			v.Color = new Color(0.25f, 0.85f, 0.35f, 1.0f); // orb green: the SAME read Pickup.cs paints its orb
+			v.ZIndex = 6; // crosses over bodies (2) and pillar columns (3), under the chip UI rung
+			Godot.ColorRect h = new Godot.ColorRect();
+			h.Size = new Vector2(11.0f, 3.0f);
+			h.Position = new Vector2(-5.5f, -1.5f); // ditto: this bar crosses the first under the node origin
+			h.Color = new Color(0.25f, 0.85f, 0.35f, 1.0f);
+			h.ZIndex = 6;
+			s.AddChild(v);
+			s.AddChild(h);
+			s.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // parked slots invisible
+			s.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
+			AddChild(s);
+			_crossFx.Add(s);
+			_crossT.Add(0.0);
+		}
 	}
 
 	// The face-to-threat snap BOTH leader legs share (2026-11-09): the angle to the nearest
@@ -3964,6 +4010,7 @@ public void RegisterEnemy(Combatant e)
 		// the real pk=3 Pickup cog spins and seam-folds in its own Pickup._Process, like the gems.
 		UpdateMarthaFx(delta); // FX-lap: Martha's bite stamp decays and her broken iron crackles on its own cadence
 		UpdatePuffs(delta); // grit on foot plants: the map finally reads the horde as walking (user 2026-11-09)
+		UpdateHealFx(delta); // heal-orb bunch: the crosses the last orb loosed float up and fade
 
 		UpdateHelpers(delta); // leader-bonus lane (user 2026-10-25): Alvora regen, Asper insects, Yu spirits
 		PickerTick(d);
@@ -4642,6 +4689,45 @@ public void RegisterEnemy(Combatant e)
 	// Hapi column paint: PartyMember commits the column radius (PILLAR_R x Pest rank) alongside the
 	// hit, so the paint only reads the numbers. Silent skip while art is missing: the DoT already
 	// landed, only the column drops. Columns ride z 3 over the bodies, same lane as the beam lance.
+	// Heal-orb FX (user 2026-12-03): "just a nice brief bunch of crosses floating up" over the
+	// healed body - Pickup.cs calls this at the collect with the RETARGET body's foot under it. Three
+	// staggered crosses on FIXED offsets: no Rng pull, an FX draw must never shove the game-stream
+	// roll track. The heal already committed at the caller: this lane only paints.
+	public void SpawnHealFx(Vector2 p)
+	{
+		Vector2[] lot = new Vector2[] { new Vector2(-13.0f, -22.0f), new Vector2(3.0f, -34.0f), new Vector2(17.0f, -26.0f) }; // bunch: chest | head | shoulder
+		for (int k = 0; k < 3; k++)
+		{
+			for (int i = 0; i < _crossFx.Count; i++)
+			{
+				if (_crossT[i] > 0.0)
+					continue; // busy slot: this cross takes the next free one
+				_crossT[i] = CROSS_LIFE;
+				_crossFx[i].Modulate = new Color(1.0f, 1.0f, 1.0f, 1.0f); // fresh paint: UpdateHealFx fades it down each frame
+				_crossFx[i].GlobalPosition = WrapNearCamera(p + lot[k]); // head-high start, folded like every FX lane
+				break; // cross placed: claim it and move on
+			}
+		}
+	}
+	private void UpdateHealFx(float delta)
+	{
+		for (int i = 0; i < _crossFx.Count; i++)
+		{
+			if (_crossT[i] <= 0.0)
+				continue; // spent slot
+			_crossT[i] -= delta;
+			Godot.Node2D s = _crossFx[i];
+			if (_crossT[i] <= 0.0)
+			{
+				s.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
+				s.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // parked AND invisible: the slot promise
+				continue;
+			}
+			s.GlobalPosition = WrapNearCamera(s.GlobalPosition + new Vector2(0.0f, -(float)(CROSS_RISE * delta))); // the float, seam-folded like the pools
+			double f = _crossT[i] / CROSS_LIFE;
+			s.Modulate = new Color(1.0f, 1.0f, 1.0f, (float)(f > 0.5 ? 1.0 : f * 2.0)); // brief full read, then a fade to nothing
+		}
+	}
 	public void SpawnPillarFx(Vector2 p, double radius)
 	{
 		for (int i = 0; i < _pillarFx.Count; i++)
