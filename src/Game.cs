@@ -2520,6 +2520,12 @@ public void RegisterEnemy(Combatant e)
 			return; // stale / garbage: keep the previous value
 		double w = hx * 2.0 + 480.0;
 		double h = hy * 2.0 + 480.0;
+		// TEMP-CALIB (2026-12-03): ONE calibration read per run, fired BEFORE the same-period
+		// early return below so it prints even when the fresh period equals the built-in defaults.
+		// The window probe resolves in CANVAS units while the frame is drawn in SCREEN px, and
+		// MeasureWindow never divides by the canvas -> screen scale, so the seam-vs-frame question
+		// was a guess: this line measures the scale instead of inferring it. Removal: grep TEMP-CALIB.
+		DbgCalibProbe(vs, hx, hy, w, h); // TEMP-CALIB
 		if (System.Math.Abs(w - _wrapW) < 2.0 && System.Math.Abs(h - _wrapH) < 2.0)
 			return; // same period, nothing to do
 		_visHalf = new Vector2((float)hx, (float)hy);
@@ -2535,6 +2541,44 @@ public void RegisterEnemy(Combatant e)
 		RescatterFloorPatches();
 		GD.Print("[10thAge] window measured: frame " + (int)(_visHalf.X * 2.0f) + "x" +
 				 (int)(_visHalf.Y * 2.0f) + " world px | wrap period " + (int)_wrapW + "x" + (int)_wrapH);
+	}
+
+	// TEMP-CALIB (2026-12-03): ground truth for the stuck-line report. window = SCREEN px,
+	// probe = CANVAS px, so scale = screen / probe is the canvas -> screen factor a Node2D
+	// world px rides (Camera2D is bare in Main.tscn: zoom 1, no limits, no offset). The legal
+	// seam sits at period/2 WORLD px from the camera centre; times that scale it is seamX/
+	// seamY SCREEN px, and the frame edge is frameX/frameY. seam inside = the seam landed INSIDE
+	// the drawn frame, i.e. the stuck line. Prints once per run. Removal: grep TEMP-CALIB.
+	private bool _dbgCalibDone = false; // TEMP-CALIB
+	private void DbgCalibProbe(Vector2 probe, double hx, double hy, double w, double h) // TEMP-CALIB
+	{
+		if (_dbgCalibDone)
+			return;
+		_dbgCalibDone = true;
+		var wnd = OS.GetWindowSize(); // TEMP-CALIB: screen px (physical)
+		double sx = (double)wnd.X;
+		double sy = (double)wnd.Y;
+		double csx = (double)probe.X > 0.0 ? sx / (double)probe.X : 0.0;
+		double csy = (double)probe.Y > 0.0 ? sy / (double)probe.Y : 0.0;
+		// seam vs frame, both in SCREEN px
+		double seamX = w * 0.5 * csx;
+		double seamY = h * 0.5 * csy;
+		double frameX = sx * 0.5;
+		double frameY = sy * 0.5;
+		double zx = 1.0;
+		double zy = 1.0;
+		if (_camera != null)
+		{
+			zx = (double)_camera.Zoom.X;
+			zy = (double)_camera.Zoom.Y;
+		}
+		GD.Print("[10thAge] TEMP-CALIB screen " + (int)sx + "x" + (int)sy + " px | dpi " +
+				 (double)OS.GetScreenScaleFactor() + " | dpr " + (double)OS.GetDevicePixelRatio() +
+				 " | probe " + (int)probe.X + "x" + (int)probe.Y + " canvas px | zoom " + zx + "x" + zy +
+				 " | half " + (int)hx + "x" + (int)hy + " world px | period " + (int)w + "x" + (int)h +
+				 " | scale " + csx + "x" + csy + " | seam " + (int)seamX + "x" + (int)seamY +
+				 " vs frame " + (int)frameX + "x" + (int)frameY + " screen px | seam inside " +
+				 (seamX < frameX || seamY < frameY ? "YES" : "no"));
 	}
 
 	// TEMP-LAW (2026-12-01): fold math vs period law, the second debug read for the boundary
