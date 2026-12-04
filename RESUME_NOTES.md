@@ -2169,3 +2169,31 @@ primitive ColorRect draws.
 - OWED tonight: user hand-play with the DEBUG bat (it already exports M1_DBG_XP=1 into handplay.log);
   once the new dll lands in C:\GitHub\survivingthe10thage, the TEMP-FOLD lines around the seam crossing
   will name the stuck lane. Removal after verdict: grep TEMP-FOLD (this ledger block stays).
+
+==============================================================================
+ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
+==============================================================================
+- User sweep, applied as Main.tscn node overrides ONLY (scene data; no code
+  touched, dll unchanged - no MSBuild needed):
+  * Baldrun  dmg 20->25   cd 1.4->1.5
+  * Mosiah   dmg 15->20   cd 0.6->0.8
+  * Asper    dmg (default 10)->8 NEW LINE   cd 0.9->1.0
+  * Alvora   dmg (default 10)->8 NEW LINE   cd (default 1.15)->1.3 NEW LINE
+  * Yu       dmg 15->12
+  * Stack    dmg (default 10)->8 NEW LINE   cd 0.8->1.2
+  * Wash     dmg (default 10)->20 NEW LINE  cd 1.0->1.5
+  * Bruno    no change
+  * Brook    dmg 12->16
+  * Keeko    dmg 10->8
+  * Hapi     dmg 15->12
+  * Athios   dmg 8->6
+  * Hew      NOT LISTED by the user - left untouched (25 / 2.0 on the node)
+- Placement law honored: every number lives on the member node in Main.tscn,
+  never in code. Script defaults in PartyMember.cs stay the fallback (60/185/
+  10/1.15/95) and were NOT edited.
+- Grep-back read after the edit confirms all 13 roster blocks; 25 weaponDamage/
+  cooldown lines total in the roster span, values match the sweep exactly.
+- Unchanged lanes: HP, speed, range, kit fields, evasion/armour/crit extras,
+  clawStrikes - all still as authored. This is a DAMAGE/CD pass only.
+- NOTE for the card lane (not touched here): four crit cards still DISPLAY +5%
+  but APPLY +0.08; flagged earlier, decision still owed by the user.
