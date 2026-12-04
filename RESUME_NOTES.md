@@ -2126,3 +2126,13 @@ primitive ColorRect draws.
   flare grows to the ring it bit, fades ~0.16s, no PNG), bug #1 user-tree rebuild (their
   bin dll still stale 2026-11-17 zero probe literals), beam width, boss bounce, ogre slam
   FX, heal/anger marks, docs/fx-style-guide.md veto.
+
+## RULE UPDATE 2026-12-04 (user) - MSBUILD CHECK IS NOW PART OF THE STANDARD PROCESS
+- "you can add the MSBuild checks as part of your standard process, it's better than me trying
+  to figure out how to get it to work in Visual Studio" -> the user does NOT run VS builds.
+  Build gate = our MSBuild CLI run (MSBuild.exe 17.14.23, /p:Configuration=Debug /v:minimal
+  on survivingthe10thage.csproj) with the warning floor reported per hash: exactly 5 warnings
+  = 3x CS0618 (addons/godot_mcp/Editor/GodotMcpPlugin.cs) + 2x CS0414 (PartyMember.cs
+  CRESCENT_FLOOR, SEL_RING_PAD). Any deviation = investigate BEFORE committing, never floor
+  drift. The old "owed user verdict: MSBuild on <hash>" line item is RETIRED going forward
+  (the one owed on 512e27a is likewise covered: floor met before commit).
