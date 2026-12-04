@@ -2207,3 +2207,8 @@ ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
 - Tooltip scaler safe: CompoundSeg keeps Damage/sec segments linear via ScaleLabel (rank x 1); Slow/Crit lanes re-emit from the new table values.
 - MSBuild CLI floor clean: exactly the 5 known warnings. Fresh dll staged to all four user-tree slots (byte-verified).
 - Bug #3 hand-play verdict still owed before stripping TEMP-FOLD probes.
+
+## ROUND-28b - handoff note: testing deferred to 2026-12-05 (user)
+- User testing tomorrow. Tree state at 123ba00: card re-tune SHIPPED (labels + applies agreed per rank), dll slots byte-fresh, TEMP-FOLD probes STILL PLANTED (168 markers) - do NOT strip until the bug #3 hand-play verdict arrives.
+- Test queue (owed verdicts): (1) bug #3 line-stall after wrap - user DEBUG bat (M1_DBG_XP=1 -> handplay.log) around a seam; TEMP-FOLD lines name the stuck lane. (2) new card numbers hand-feel (Frost Rune 15%, Explosive 25/50/75, Bruno +30% size, Searing/Lingering +1 dps riding damage). (3) owed FX/feel verdicts: Yu blast look, bug #1 blob, beam width, boss bounce, ogre slam, heal/anger marks, docs/fx-style-guide.md veto.
+- Next seat number: PD618 (mirror copyPD_qa3). Card changes are CODE - a seat lap needs the rebuilt dll already staged.
