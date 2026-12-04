@@ -2197,3 +2197,13 @@ ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
   clawStrikes - all still as authored. This is a DAMAGE/CD pass only.
 - NOTE for the card lane (not touched here): four crit cards still DISPLAY +5%
   but APPLY +0.08; flagged earlier, decision still owed by the user.
+
+## ROUND-28a - 2026-12-04 card re-tune (user card pass)
+- DoT scaling CONFIRMED (receipts, current state): bleed stamps multiply the damage stat (Bruno 3182/3343/3395, Athios claw 4558), Brook poison 4075/4163, Hapi necrosis 4997, Stack firebolt burn multiplies stat[ATTACK_DAMAGE] at the shot spawn (PM 4761 -> Game 6675 stamp). ONLY the Baldrun fire rune does NOT ride (raw fireDps kit field, PM 4882/5094/5212).
+- User's card pass applied, all values PER RANK (PICK_RANK_CAP 3): OPT_DMG 1->1.16 (Baldrun), 5/25/35->1.14 (Alvora/Wash/Brook), 20/30->1.12 (Stack/Bruno); OPT_CD 2->0.885 (13% AS), 12/16/21/26->0.877 (14%), 31/36->0.87 (15%); OPT_RANGE[11]->1.18; OPT_SLOW[18]->0.15 and the card renamed Staggering Blow -> Frost Rune; OPT_CRIT 19/28/38/42->0.05; OPT_CRITD 29/41->0.225 (=15% of the 1.5 BASE crit mult per rank, was the +0.25/+0.15 pts mismatch).
+- New DoT-dmg lanes: Searing Flames and Lingering Venom now also raise burn/poison dps +1 per rank (apply line adds m.burnDps/m.poisonDps; the stamps already ride the damage stat, so these grow WITH damage cards).
+- Bruno Bigger Axes: six size read sites PM 1.0+0.25*rank -> 1.0+0.30*rank (+30%/rank).
+- Hew: Vampiric Core ALREADY 2.5% per rank (Game.cs 5631 dealt*0.025*vampRank) - label now says per Level. Explosive Finale 50/75/100 -> 25/50/75% (blast = dealt * 0.25 * exploRank, PM+Game comments synced).
+- Tooltip scaler safe: CompoundSeg keeps Damage/sec segments linear via ScaleLabel (rank x 1); Slow/Crit lanes re-emit from the new table values.
+- MSBuild CLI floor clean: exactly the 5 known warnings. Fresh dll staged to all four user-tree slots (byte-verified).
+- Bug #3 hand-play verdict still owed before stripping TEMP-FOLD probes.

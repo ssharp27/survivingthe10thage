@@ -150,7 +150,7 @@ public partial class PartyMember : Godot.Node2D
 
 	[Export] public int axeN = 0;        // extra crescents per volley (0 = base one axe)
 
-	[Export] public int axeSize = 0;    // size ranks: blade disc + band read 1.0 + 0.25 * rank
+	[Export] public int axeSize = 0;    // size ranks: blade disc + band read 1.0 + 0.30 * rank (2026-12-04 re-tune)
 
 	[Export] public int bleedR = 0;     // bleed rank: hit bodies bleed like the fire DoT
 
@@ -641,7 +641,7 @@ public partial class PartyMember : Godot.Node2D
 		//T// Explosive Finale is the 50/75/100% kill blast the pending ring folded into (30/60/90 px).
 		public int barrelRank = 0;  // Wider Barrel ranks: ROUND 24 the beam band widens +25% per rank (3 ranks = +75%)
 		public double vampRank = 0.0; // Vampiric Core ranks: ROUND 24 heals Martha from HER OWN damage only, 2.5%/rank
-		public int exploRank = 0;   // Explosive Finale ranks: ROUND 24 kill blast 50/75/100% damage at a 30/60/90 px ring
+		public int exploRank = 0;   // Explosive Finale ranks: kill blast 25/50/75% damage (2026-12-04 re-tune of the ROUND 24 50/75/100%) at a 30/60/90 px ring
 		public int PaintBlastCount = 0; // TEMP-CALIB: paint audit cap counter (debug only). Removal: grep TEMP-CALIB
 		static readonly double CANNON_BAND_PX = 28.0;  // half-width of the cannon beam lane (ROUND 24 FOLLOW-UP 2: user band base 14 -> 28 px half-width)
 		static readonly double CANNON_BEAM_ART_PX = 73.0;  // rail law: art = 146x36 = transparent pad 73 + LANCE 73 = this span denominator
@@ -3106,7 +3106,7 @@ public partial class PartyMember : Godot.Node2D
 
 				int bl = 2 + axeN; // rake cadence mirror: base pair + extra-axes ranks
 
-				float spDisc = (float)(40.0 * (1.0 + 0.25 * (double)axeSize) * LeaderAreaMul()); // MASSIVE disc, size rank grows it | Bruno lead +15%
+				float spDisc = (float)(40.0 * (1.0 + 0.30 * (double)axeSize) * LeaderAreaMul()); // MASSIVE disc, size rank grows it | Bruno lead +15%
 
 				// user 2026-11-06 (the ult felt pointless as the leader): the blade arm is no longer a
 				// fixed ring hugging Bruno. It STARTS at SPIN_R0, out past the bodyguard ring (64 px +
@@ -3302,7 +3302,7 @@ public partial class PartyMember : Godot.Node2D
 
 					_cresFx[vi * CRESCENT_ART + cc].GlobalPosition = biteP;
 
-					_cresFx[vi * CRESCENT_ART + cc].Rotation = (float)angB + (float)(sgn * 1.5708) + (float)pf * 18.84f; _cresFx[vi * CRESCENT_ART + cc].Scale = new Vector2((float)(1.0 + 0.25 * (double)axeSize) * (float)LeaderAreaMul(), (float)(1.0 + 0.25 * (double)axeSize) * (float)LeaderAreaMul()); // user 2026-11-02 (a): blade ART rides the SAME size factor the disc + band use ((1+0.25xsize)xareaMul) | (b): tumble per staggered clock
+					_cresFx[vi * CRESCENT_ART + cc].Rotation = (float)angB + (float)(sgn * 1.5708) + (float)pf * 18.84f; _cresFx[vi * CRESCENT_ART + cc].Scale = new Vector2((float)(1.0 + 0.30 * (double)axeSize) * (float)LeaderAreaMul(), (float)(1.0 + 0.30 * (double)axeSize) * (float)LeaderAreaMul()); // user 2026-11-02 (a): blade ART rides the SAME size factor the disc + band use ((1+0.25xsize)xareaMul) | (b): tumble per staggered clock
 
 					_cresFx[vi * CRESCENT_ART + cc].Visible = true; // fx-feel8: volley blades light on their OWN _cresFx slots (art)
 
@@ -4258,7 +4258,7 @@ public partial class PartyMember : Godot.Node2D
 
 			float arcR = preyD + ((Combatant)prey).hitR; // PickPreyD answers EDGE distance now, so the CENTRE is back where the converge-on-prey law says the axes meet // user 2026-11-07 (converge-on-prey law): the loop MEETS AT THE TARGETED PREY'S SPOT - meet radius rides the prey's ACTUAL distance (the targeting logic already picked the body; reach only GATES the commit) so axes aimed at a body 30 px away meet 30 px out and boomerang home. Supersedes 2026-11-02 (c)'s FIXED-constant pick: "his axes should be able to meet at any range or else he can't actually hit anything next to him". His RAISED range (240 px + growth, Main.tscn) stays the attack gate.
 
-			float band = (float)(26.0 * (1.0 + 0.25 * (double)axeSize) * LeaderAreaMul()); // blade disc + band depth: Bruno lead widens the crescent band too
+			float band = (float)(26.0 * (1.0 + 0.30 * (double)axeSize) * LeaderAreaMul()); // blade disc + band depth: Bruno lead widens the crescent band too
 
 			Vector2 aimv = pg.WrapDelta(p, prey.GlobalPosition); // the SHORT way: the arc rides reach
 
@@ -4351,7 +4351,7 @@ public partial class PartyMember : Godot.Node2D
 
 						_cresFx[vi * CRESCENT_ART + c2].GlobalPosition = p + new Vector2((float)System.Math.Cos(ca2), (float)System.Math.Sin(ca2)) * (arcR * 0.12f); // first frame AT the hands (sin bulge starts at 0); the tick block takes over
 
-						_cresFx[vi * CRESCENT_ART + c2].Rotation = ca2 + sa2 * 1.5708f; _cresFx[vi * CRESCENT_ART + c2].Scale = new Vector2((float)(1.0 + 0.25 * (double)axeSize) * (float)LeaderAreaMul(), (float)(1.0 + 0.25 * (double)axeSize) * (float)LeaderAreaMul()); // user 2026-11-02 (a): throw start frames ride the size factor too
+						_cresFx[vi * CRESCENT_ART + c2].Rotation = ca2 + sa2 * 1.5708f; _cresFx[vi * CRESCENT_ART + c2].Scale = new Vector2((float)(1.0 + 0.30 * (double)axeSize) * (float)LeaderAreaMul(), (float)(1.0 + 0.30 * (double)axeSize) * (float)LeaderAreaMul()); // user 2026-11-02 (a): throw start frames ride the size factor too
 
 					}
 

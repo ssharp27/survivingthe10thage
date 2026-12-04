@@ -282,26 +282,26 @@ public partial class Game : Godot.Node2D
 	// 4th rank would be the evolution (Stormcaller / Viperkiss), still stubbed for M2.
 	const int PICK_RANK_CAP = 3;
 	const int PICK_SLOTS = 13;   // keys pick_1..pick_13: twelve members + one wild slot (Keeko pick_11 and Hapi pick_12 entered the input map 2026-11-17, Athios pick_13 2026-11-19)
-	static readonly string[] OPT_LABEL = { "Longer Reach (+15% Range)", "Heavier Blows (+10% Damage)",
-										   "Swifter Swings (+16% Attack Speed)", "Quicker Thrusts (+16% Attack Speed)",
-										   "Longer Thrusts (+16% Range)", "Sharper Tip (+10% Damage)",
+	static readonly string[] OPT_LABEL = { "Longer Reach (+15% Range)", "Heavier Blows (+16% Damage)",
+										   "Swifter Swings (+13% Attack Speed)", "Quicker Thrusts (+16% Attack Speed)",
+										   "Longer Thrusts (+16% Range)", "Sharper Tip (+14% Damage)",
 										   "Pointy Arrows (+12% Damage)", "Faster Hands (+18% Attack Speed)",
 										   "Piercing Shot (+1 Pierce)", "Multishot (+1 Projectile)",
-										   "Spirit Brand (+12% Damage)", "Wider March (+16% Range)",
-										   "Pulsing Guardians (+18% Attack Speed)", "Searing Light (10% Vulnerability)",
+										   "Spirit Brand (+12% Damage)", "Wider March (+18% Range)",
+										   "Pulsing Guardians (+14% Attack Speed)", "Searing Light (10% Vulnerability)",
 										   "Explosive Spirits (+12% Damage)", "Bigger Explosions (+16% Area)",
-										   "Faster Ritual (+18% Attack Speed)", "More Friends (+1 Familiar)", "Staggering Blow (+25% Slow for 2.5s)",
-										   "Deadly Aim (+5% Crit Chance)", "Hotter Vials (+10% Damage)", "Faster Throws (+18% Attack Speed)", "Piercing Flame (+1 Pierce)", "Explosive Finale (Burning enemies explode for 25% of Firebolt's damage)", "Searing Flames (+2s Burning Duration)", "Heavier Shield (+10% Damage)", "Quicker Hurl (+18% Attack Speed)", "Rebounding Shield (+1 Shield Bounce)", "Sharper Rims (+5% Crit Chance)", "Smite (+25% Crit Damage)", "Sharper Axes (+10% Damage)", "Quicker Throw (+18% Attack Speed)", "More Axes (+1 Projectile)", "Bigger Axes (+25% Size)", "Bleeding Edge (+1 Damage/sec for 5s)" ,
-		"Pointy Edges (+10% Damage)", "Quicker Stabs (+18% Attack Speed)", "Lingering Venom (+2s Poison Duration)",
+										   "Faster Ritual (+14% Attack Speed)", "More Friends (+1 Familiar)", "Frost Rune (+15% Slow for 2.5s)",
+										   "Deadly Aim (+5% Crit Chance)", "Hotter Vials (+12% Damage)", "Faster Throws (+14% Attack Speed)", "Piercing Flame (+1 Pierce)", "Explosive Finale (Burning enemies explode for 25% of Firebolt's damage)", "Searing Flames (+2s Burning Duration, +1 Burn Damage/sec)", "Heavier Shield (+14% Damage)", "Quicker Hurl (+14% Attack Speed)", "Rebounding Shield (+1 Shield Bounce)", "Sharper Rims (+5% Crit Chance)", "Smite (+15% Crit Damage)", "Sharper Axes (+12% Damage)", "Quicker Throw (+15% Attack Speed)", "More Axes (+1 Projectile)", "Bigger Axes (+30% Size)", "Bleeding Edge (+1 Damage/sec for 5s)" ,
+		"Pointy Edges (+14% Damage)", "Quicker Stabs (+15% Attack Speed)", "Lingering Venom (+2s Poison Duration, +1 Poison Damage/sec)",
 		"Lucky Stabs (+5% Crit Chance)", "Sneak Attack (+5% Multistrike Chance)",
 											   "Fire Rune (+1 Burn Damage/sec for 5s)", "Harder Thrusts (+15% Crit Damage)",
 											   "Eagle Eye (+5% Crit Chance)", "Difficult Terrain (10% Slow for 2.5s)",
-											   "Echoing Explosions (+5% Multistrike Chance)", "Arcane Power (+12% Damage)", "Faster Channeling (+16% Attack Speed)", "Split Beams (+1 Beam Target)", "Arcane Reach (+10% Beam Range)", "Arcane Echo (+5% Multistrike Chance)", "Overflowing Necrosis (+12% Damage)", "Swift Curse (+16% Attack Speed)", "Multi-Flame (+1 Pillar Target)", "Necrotic Plague (Flame DoT passes on touch)", "Greater Pestilence (+15% Pillar Radius)" , "Sharper Claws (+12% Damage)", "Savage Attacks (+16% Attack Speed)", "Primal Might (+1 Claw Attack)", "Haemorrhaging Bleed (Bleed slows 10%)", "Longer Claws (+15% Range)" , "Remove Inhibitors (+12% Damage)", "Wider Barrel (+25% Beam Width)", "Efficient Gears (+16% Attack Speed)", "Vampiric Core (Martha Heals 2.5% of Her Own Damage)", "Explosive Finale (Kill Blast 50/75/100% Damage)" }; // 2026-11-23 restore: claw rows 55-59 ride the SAME x/3 rank track as every other character (user law: "any characters we build follow the same formula of 3 skill ranks for all upgrades - this may be reworked down the line, but for now this is law"); an OFF/ON carve-out and a "+20% / Longest Claws" spec were assistant-authored text misfiled as user ground truth (opencode.db session_message has zero user-role hits for "+20%" or "Longest Claws") | rows 60-64 = Hew's Thunder Cannon kit (user 2026-11-22, spec verbatim: "Remove Inhibitors: +12% damage. Wider Barrel: +16% area. Efficient Gears: +16% attack speed. Vampiric Core: Martha heals 1% of all damage dealt. Explosive Finale: Hew and Martha kills explode for 25/50/75% damage" | ROUND 24 (user rework): labels carry the RETUNED numbers - Wider Barrel +25%/rank on the BAND only, attack-speed cards convert to damage at FULL rate, Vampiric Core = Martha's OWN damage only, Explosive Finale 50/75/100% kill blast at 30/60/90 px ranked ring
+											   "Echoing Explosions (+5% Multistrike Chance)", "Arcane Power (+12% Damage)", "Faster Channeling (+16% Attack Speed)", "Split Beams (+1 Beam Target)", "Arcane Reach (+10% Beam Range)", "Arcane Echo (+5% Multistrike Chance)", "Overflowing Necrosis (+12% Damage)", "Swift Curse (+16% Attack Speed)", "Multi-Flame (+1 Pillar Target)", "Necrotic Plague (Flame DoT passes on touch)", "Greater Pestilence (+15% Pillar Radius)" , "Sharper Claws (+12% Damage)", "Savage Attacks (+16% Attack Speed)", "Primal Might (+1 Claw Attack)", "Haemorrhaging Bleed (Bleed slows 10%)", "Longer Claws (+15% Range)" , "Remove Inhibitors (+12% Damage)", "Wider Barrel (+25% Beam Width)", "Efficient Gears (+16% Attack Speed)", "Vampiric Core (Martha Heals 2.5% per Level of Her Own Damage)", "Explosive Finale (Kill Blast 25/50/75% Damage)" }; // 2026-11-23 restore: claw rows 55-59 ride the SAME x/3 rank track as every other character (user law: "any characters we build follow the same formula of 3 skill ranks for all upgrades - this may be reworked down the line, but for now this is law"); an OFF/ON carve-out and a "+20% / Longest Claws" spec were assistant-authored text misfiled as user ground truth (opencode.db session_message has zero user-role hits for "+20%" or "Longest Claws") | rows 60-64 = Hew's Thunder Cannon kit (user 2026-11-22, spec verbatim: "Remove Inhibitors: +12% damage. Wider Barrel: +16% area. Efficient Gears: +16% attack speed. Vampiric Core: Martha heals 1% of all damage dealt. Explosive Finale: Hew and Martha kills explode for 25/50/75% damage" | ROUND 24 (user rework): labels carry the RETUNED numbers - Wider Barrel +25%/rank on the BAND only, attack-speed cards convert to damage at FULL rate, Vampiric Core = Martha's OWN damage only, Explosive Finale 25/50/75% kill blast (2026-12-04 re-tune) at 30/60/90 px ranked ring
 	static readonly int[] OPT_MEMBER = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 0, 1, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 0, 1, 2, 3, 4, 9, 9, 9, 9, 9 , 10, 10, 10, 10, 10 , 11, 11, 11, 11, 11 , 12, 12, 12, 12, 12 };
-	static readonly float[] OPT_CD = { 1.0f, 1.0f, 0.86f, 0.86f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.86f, 1.0f, 1.0f, 1.0f , 1.0f, 0.86f, 1.0f, 1.0f, 1.0f , 1.0f, 0.86f, 1.0f, 1.0f, 1.0f , 1.0f, 1.0f, 0.86f, 1.0f, 1.0f }; // row 56 Savage Attacks: cd x0.86 = +16% attack speed (hand-play brief) | row 62 Efficient Gears: cd x0.86 = +16% (shared lane; HEW clamps the authored 2.0 s and reroutes speed to damage at HALF rate)
-	static readonly float[] OPT_RANGE = { 1.15f, 1.0f, 1.0f, 1.0f, 1.16f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.16f, 1.0f, 1.0f, 1.0f, 1.16f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f , 1.0f, 1.0f, 1.0f, 1.0f, 1.0f , 1.0f, 1.0f, 1.0f, 1.0f, 1.15f , 1.0f, 1.0f, 1.0f, 1.0f, 1.0f }; // row 59 Longer Claws: +15% range PER RANK (user brief seq 129914) | Hew keeps reach PINNED at 520: Wider Barrel rides OPT_BARREL and widens only the beam band
-	// user 2026-11-01 audit fix: Stack rows 20/21 were swapped - keener flame carried no bonus at all and quicker fuse carried the damage. damage 1.10 rides row 20, cooldown 0.85 rides row 21.
-	static readonly float[] OPT_DMG = { 1.0f, 1.10f, 1.0f, 1.0f, 1.0f, 1.10f, 1.12f, 1.0f, 1.0f, 1.0f, 1.12f, 1.0f, 1.0f, 1.0f, 1.12f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.10f, 1.0f, 1.0f, 1.0f, 1.0f, 1.10f, 1.0f, 1.0f, 1.0f, 1.0f, 1.10f, 1.0f, 1.0f, 1.0f, 1.0f, 1.10f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.12f, 1.0f, 1.0f, 1.0f, 1.0f , 1.12f, 1.0f, 1.0f, 1.0f, 1.0f , 1.12f, 1.0f, 1.0f, 1.0f, 1.0f , 1.12f, 1.0f, 1.0f, 1.0f, 1.0f }; // row 55 Sharper Claws: +12% damage (hand-play brief: damage ONLY, no crit) | row 60 Remove Inhibitors: +12% damage (user number)
+	static readonly float[] OPT_CD = {1.0f, 1.0f, 0.885f, 0.86f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 0.877f, 1.0f, 1.0f, 1.0f, 0.877f, 1.0f, 1.0f, 1.0f, 1.0f, 0.877f, 1.0f, 1.0f, 1.0f, 1.0f, 0.877f, 1.0f, 1.0f, 1.0f, 1.0f, 0.87f, 1.0f, 1.0f, 1.0f, 1.0f, 0.87f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.86f, 1.0f, 1.0f, 1.0f, 1.0f, 0.86f, 1.0f, 1.0f, 1.0f, 1.0f, 0.86f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.86f, 1.0f, 1.0f}; // row 56 Savage Attacks: cd x0.86 = +16% attack speed (hand-play brief) | row 62 Efficient Gears: cd x0.86 = +16% (shared lane; HEW clamps the authored 2.0 s and reroutes speed to damage at HALF rate)
+	static readonly float[] OPT_RANGE = {1.15f, 1.0f, 1.0f, 1.0f, 1.16f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.18f, 1.0f, 1.0f, 1.0f, 1.16f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.15f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f}; // row 59 Longer Claws: +15% range PER RANK (user brief seq 129914) | Hew keeps reach PINNED at 520: Wider Barrel rides OPT_BARREL and widens only the beam band
+	// user 2026-11-01 audit fix: Stack rows 20/21 were swapped - keener flame carried no bonus at all and quicker fuse carried the damage. damage 1.10 rode row 20 and cooldown 0.85 row 21 (2026-12-04 card re-tune now rides 1.12 / 0.877 there).
+	static readonly float[] OPT_DMG = {1.0f, 1.16f, 1.0f, 1.0f, 1.0f, 1.14f, 1.12f, 1.0f, 1.0f, 1.0f, 1.12f, 1.0f, 1.0f, 1.0f, 1.12f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.12f, 1.0f, 1.0f, 1.0f, 1.0f, 1.14f, 1.0f, 1.0f, 1.0f, 1.0f, 1.12f, 1.0f, 1.0f, 1.0f, 1.0f, 1.14f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.12f, 1.0f, 1.0f, 1.0f, 1.0f, 1.12f, 1.0f, 1.0f, 1.0f, 1.0f, 1.12f, 1.0f, 1.0f, 1.0f, 1.0f, 1.12f, 1.0f, 1.0f, 1.0f, 1.0f}; // row 55 Sharper Claws: +12% damage (hand-play brief: damage ONLY, no crit) | row 60 Remove Inhibitors: +12% damage (user number)
 	static readonly int[] OPT_PIERCE = { 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 }; // row 8 ONLY: Asper piercing shot (Mosiah row 4 went RANGE-ONLY, user 2026-12-01: the rapier pierces from BASELINE via PartyMember.RAPIER_BASE_PIERCE) | Hew's cannon pierces natively (the lane damages EVERY body it covers), no card needed
 	static readonly int[] OPT_SHOTS = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0  , 0, 0, 0, 0,0 }; // multishot rank: for Yu it is the MULTIATTACK rank - one more familiar per ritual
 	// guiding light (Alvora): the ring MARKS caught bodies for +10%/rank incoming damage
@@ -314,12 +314,12 @@ public partial class Game : Godot.Node2D
 	// horde movement reads it and the cleave hook never marks Bosses. deadly aim (Mosiah 4th card):
 	// +8%/rank CRIT_CHANCE points on the every-PC 5% seed - RollDamage already rolls that slot,
 	// so the crit card is pure table data. Rows 18/19 of the 20-wide tables; caps bound both:
-	// drag <= 0.75 at rank 3, crit <= 0.05 + 3 x 0.08 = 0.29.
+	// drag <= 0.75 at rank 3, crit <= 0.05 + 3 x 0.08 = 0.29 (2026-12-04 re-tune lowered both: drag 0.15/rank -> 0.45 cap, crit 0.05/rank -> 0.20 cap).
 	// OPT_SLOW = drag strength/rank (Baldrun row 18); OPT_CRIT = crit points/rank (Mosiah row 19).
-	static readonly double[] OPT_SLOW = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 };
-	static readonly double[] OPT_CRIT = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.08, 0, 0, 0, 0, 0, 0, 0, 0, 0.08, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.08, 0, 0, 0, 0.08, 0, 0, 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 }; // row 55 Sharper Claws: NO crit - the hand-play brief carries damage ONLY (reverted 2026-11-23)
+	static readonly double[] OPT_SLOW = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+	static readonly double[] OPT_CRIT = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // row 55 Sharper Claws: NO crit - the hand-play brief carries damage ONLY (reverted 2026-11-23)
 	// firebolt kit cards (Stack, user 2026-10-30): OPT_BURN = +2 s of linger per rank onto
-	// PartyMember.burnDur; OPT_CINDER = cinder bloom rank: a body that dies STILL burning bursts
+	// PartyMember.burnDur (2026-12-04 re-tune: the card also raises burn dps +1/level at the apply line); OPT_CINDER = cinder bloom rank: a body that dies STILL burning bursts
 	// in CINDER_R px, scorching the live horde bodies in the blast for 25/50/75% of the firebolt's
 	// roll at rank 1/2/3 (Game.CinderBurst, hooked in the kill scan). Rows
 	// 25-29 of the now 25-wide tables.
@@ -328,14 +328,14 @@ public partial class Game : Godot.Node2D
 	static readonly double CINDER_R = 60.0; // cinder bloom blast radius (assistant pick: small)
 	// shield kit cards (Wash, user 2026-10-31): OPT_BOUNCE = +1 shield bounce per rank (the thrown
 	// shield hits its prey then hops to one MORE body per bounce; the hop lane lives on PartyMember);
-	// OPT_CRITD = +0.25 CRIT_DAMAGE points per rank on the tag store. Rows 25-29 of the now 30-wide
+	// OPT_CRITD = +0.225 CRIT_DAMAGE points/rank on the tag store (2026-12-04 re-tune from +0.25: 15% of the 1.5 BASE per rank). Rows 25-29 of the now 30-wide
 	// tables: heavier shield | quicker hurl | more rebounds | sharper rim | crushing blow.
 	static readonly int[] OPT_BOUNCE = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 };
-	static readonly double[] OPT_CRITD = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.15, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 };
+	static readonly double[] OPT_CRITD = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.225, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.225, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 	// axe kit cards (Bruno, user 2026-10-31): heavier axe rides the shared OPT_DMG 1.10 row,
 	// quicker throw rides the shared OPT_CD 0.85 row; these three columns are NEW:
 	// OPT_AXE = +1 extra crescent per rank (base ONE throw, arcs alternate top/bottom);
-	// OPT_SIZE = +1 size rank per rank (the blade disc + band depth read 1.0 + 0.25 * rank);
+	// OPT_SIZE = +1 size rank per rank (the blade disc + band depth read 1.0 + 0.30 * rank after the 2026-12-04 re-tune);
 	// OPT_BLEED = bleed rank (hit bodies bleed like the fire DoT, own status pair; dps scales
 	// with the damage card at the call site). Rows 30-34 of the then 35-wide tables.
 	static readonly int[] OPT_AXE = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 };
@@ -343,14 +343,14 @@ public partial class Game : Godot.Node2D
 	static readonly int[] OPT_BLEED = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 };
 // Brook dagger cards (user 2026-10-31): sharper edges rides the shared OPT_DMG row,
 // quicker jabs the shared OPT_CD row, deadly angle the shared OPT_CRIT row; these two
-// columns are NEW: OPT_VENOM = +2 s of poison window per rank (lingering venom),
+// columns are NEW: OPT_VENOM = +2 s of poison window per rank (lingering venom; 2026-12-04 re-tune: also +1 poison dps/level),
 // OPT_MS = +0.05/rank multistrike CHANCE (lucky strikes: a hit deals damage twice).
 // Rows 35-39 of the now 40-wide tables.
 	static readonly double[] OPT_VENOM = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 };
 	static readonly double[] OPT_MS = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 , 0, 0, 0, 0, 0 };	// fifth cards (user 2026-11-01): the tables are now 45-wide and rows 40-44 give the FIRST five
 	// PCs a fifth track each. Two of the five ride columns that already exist - deadlier aim (row
-	// 41) rides OPT_CRITD as +0.15 CRIT_DAMAGE points/rank (10% of the 1.5 BASE per rank, the same
-	// points lane the Wash crushing blow card uses), keener aim (row 42) rides OPT_CRIT +0.08/rank exactly
+	// 41) rides OPT_CRITD as +0.225 CRIT_DAMAGE points/rank (15% of the 1.5 BASE per rank after the 2026-12-04 re-tune, the same
+	// points lane the Wash crushing blow card uses), keener aim (row 42) rides OPT_CRIT +0.05/rank exactly
 	// like Mosiah's deadly aim. The other three are NEW columns: OPT_FIRE = fire rune dps/rank (5 s
 	// Burn window at the maul commit; the third Burn arg stays 0 so cinder bloom + the Drink
 	// "burning body" bonus keep riding the firebolt stamp ONLY), OPT_RING = weighty-ring slow
@@ -412,7 +412,7 @@ public partial class Game : Godot.Node2D
 	// upgrades widen the beam too, spec "the beam gets wider with radius upgrades"),
 	// OPT_VAMP = Vampiric Core presence (ROUND 24: Martha heals 2.5% of her OWN damage only - self lifesteal,
 	// the ROUND 12 halve-against-40-hp-pool note stands for her own reads; Hew's cannon blast no longer feeds
-	// her sip), OPT_EXPLO = Explosive Finale presence (Hew and Martha kills explode for 50/75/100% of the
+	// her sip), OPT_EXPLO = Explosive Finale presence (Hew and Martha kills explode for 25/50/75% of the (2026-12-04 re-tune: 25% per level)
 	// kill's damage by rank at a 30/60/90 px RANKED blast ring at the corpse - ROUND 24 folded Hew's own
 	// pending 0.1 s ring into this lane and replaced the flat ~60 px pick).
 	// The Leader Bonus lane is separate: every defeated enemy while Hew leads has a 5% chance to drop an
@@ -5632,7 +5632,7 @@ public void RegisterEnemy(Combatant e)
 		if (_marthaHp > cap)
 			_marthaHp = cap;
 	}
-//T// Explosive Finale (Hew's card): a Hew or Martha kill detonates a 50/75/100% kill blast (ROUND 24
+//T// Explosive Finale (Hew's card): a Hew or Martha kill detonates a 25/50/75% kill blast (ROUND 24
 //T// retune) at a ranked 30/60/90 px ring into the horde. Ranks live on the Hew member (Game.cs has no
 //T// them through FindHew. The ring never chains: the scan skips bodies that are already spent, so
 //T// the one kill that fired it cannot fan out across the squad.
@@ -5646,7 +5646,7 @@ public void RegisterEnemy(Combatant e)
 			} // TEMP-CALIB
 		if (hew == null || hew.exploRank <= 0)
 			return; // the card is not in the pile: nothing detonates
-		double blast = dealt * 0.25 * (1.0 + (double)hew.exploRank); // ROUND 24 (user): 50 / 75 / 100% of the kill that made it
+		double blast = dealt * 0.25 * (double)hew.exploRank; // ROUND 24 lane, re-tuned 2026-12-04 (user): 25 / 50 / 75% of the kill that made it (25% per level)
 		if (blast <= 0.0)
 			return;
 		//T// ROUND 24 (user): the ring is RANKED too - 30/60/90 px at rank 1/2/3 (replaces the flat 60 px pick)
@@ -8645,14 +8645,14 @@ private void UpdateSpirits(float delta)
 		{ m.guidingLight += 0.10 * OPT_VULN[option]; } // guiding light: marked bodies +10%/rank incoming
 		{ m.maulSlow += OPT_SLOW[option]; } // draging maul: drag strength per rank onto the kit field
 		{ m.stat[StatTags.CRIT_CHANCE] += OPT_CRIT[option]; } // deadly aim: crit points on the tag store
-		{ m.burnDur += OPT_BURN[option]; } // linger flame: +2 s of burn per rank on the kit field
+		{ m.burnDur += OPT_BURN[option]; m.burnDps += OPT_BURN[option] > 0.0 ? 1.0 : 0.0; } // linger flame: +2 s of burn per rank on the kit field (2026-12-04 re-tune (user): the card also raises burn dps +1/level; the stamp already multiplies burnDps by the damage stat)
 		{ m.cinderRank += OPT_CINDER[option]; } // cinder bloom rank: burst pct rides the firebolt's live roll at the shot call site
 		{ m.shieldBounce += OPT_BOUNCE[option]; } // extra rebounds: +1 bounce per rank on the kit field
 		{ m.stat[StatTags.CRIT_DAMAGE] += OPT_CRITD[option]; } // crushing blow: crit damage points on the tag store
 		{ m.axeN += OPT_AXE[option]; } // extra axes: one more crescent (top/bottom alternating) per rank on the kit field
-		{ m.axeSize += OPT_SIZE[option]; } // broader blade: one size rank per rank (disc + band read 1.0 + 0.25 * rank)
+		{ m.axeSize += OPT_SIZE[option]; } // broader blade: one size rank per rank (disc + band read 1.0 + 0.30 * rank, 2026-12-04 re-tune from 0.25)
 		{ m.bleedR += OPT_BLEED[option]; } // bleeding edge: hit bodies bleed 1 dmg/s for 4 s like the fire DoT
-		{ m.poisonDur += OPT_VENOM[option]; } // lingering venom: +2 s of poison window per rank on the kit field
+		{ m.poisonDur += OPT_VENOM[option]; m.poisonDps += OPT_VENOM[option] > 0.0 ? 1.0 : 0.0; } // lingering venom: +2 s of poison window per rank on the kit field (2026-12-04 re-tune (user): also +1 poison dps/level; the stamp already multiplies poisonDps by the damage stat)
 		{ m.multiChance += OPT_MS[option]; } // lucky strikes: +0.05/rank chance this hit deals damage twice
 		{ m.fireDps += OPT_FIRE[option]; } // fire rune (Baldrun row 40): maul Burn dps per rank, kit field
 		{ m.ringSlow += OPT_RING[option]; } // weighty ring (Alvora row 43): slow strength per rank, kit field
@@ -8666,7 +8666,7 @@ private void UpdateSpirits(float delta)
 		{ m.bleedSlow += OPT_BLEEDSLOW[option]; } // Haemorrhaging Bleed (Athios row 58): +10%/rank slow stamped beside the Bleed (user brief seq 129914: "Bleed effect now also slows the enemy by 10%", per rank)
 		{ m.barrelRank += OPT_BARREL[option]; } // Wider Barrel (Hew row 61) keeps RANK like every other track: the cannon band widens +16%/rank, reach stays PINNED at 520
 		{ m.vampRank += OPT_VAMP[option]; } // Vampiric Core (Hew row 63) is a presence switch: Martha heals 2.5%/rank of all party damage (ROUND 12: was 1% authored, 5% at round 7) (Game.cs reads presence via GetMemberByIndex(12))
-		{ m.exploRank += OPT_EXPLO[option]; } // Explosive Finale (Hew row 64) keeps rank: Hew/Martha kills blast 50/75/100% of the kill damage at a 30/60/90 px ranked ring (ROUND 24; Game.cs kill attribution)
+		{ m.exploRank += OPT_EXPLO[option]; } // Explosive Finale (Hew row 64) keeps rank: Hew/Martha kills blast 25/50/75% of the kill damage (2026-12-04 re-tune from the ROUND 24 50/75/100%) at a 30/60/90 px ranked ring (ROUND 24; Game.cs kill attribution)
 		m.pickHistory += (m.pickHistory == "" ? "" : ", ") + m.weaponName + " " +
 						 OPT_LABEL[option] + " x" + _pickRank[option];
 		GD.Print("[10thAge] upgrade: " + m.displayName + " " + OPT_LABEL[option] +
