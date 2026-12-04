@@ -241,6 +241,30 @@ public partial class Game : Godot.Node2D
 	string[] _dbgKindK = new string[16];
 	int[] _dbgKindC = new int[16];
 	int _dbgKindN = 0;
+	// TEMP-FOLD (lap-27 hand-play watch, user 2026-12-04 re-report: "projectiles and drops stuck in a line"
+	// after a map wrap; six bugged line-ups all contain Hew, and the two Hew runs with NO bug were the two
+	// where Martha vacuumed the whole field, so the witnesses are FIELD objects left uncollected (gems +
+	// drops) plus volley bolts. The watch logs (a) every fold SNAP the shared wrap law applies to a mover,
+	// with the delta and the landing spot, and (b) per-object streaks of frames stood still on frame (plus
+	// off-frame parks for drops). Valve: M1_DBG_XP (unset = every read below stays zero, nothing prints).
+	// Removal: grep TEMP-FOLD
+	int[] _dbgStallB = new int[140];   // TEMP-FOLD: bolt frames stood still
+	int[] _dbgStallS = new int[160];   // TEMP-FOLD: shot frames stood still
+	int[] _dbgStallG = new int[240];   // TEMP-FOLD: gem frames sat still
+	float[] _dbgPX = new float[640];   // TEMP-FOLD: last-frame X per mover slot (bolts 0+, shots 200+, gems 400+)
+	float[] _dbgPY = new float[640];   // TEMP-FOLD: last-frame Y per mover slot
+	int[] _dbgSnapN = new int[640];    // TEMP-FOLD: fold-snap prints already spent per mover slot
+	int _dbgPrint = 0;                 // TEMP-FOLD: one print budget for the whole lap, so the log stays readable
+	public bool DbgXpOn() { return _dbgXpOn; }                     // TEMP-FOLD: valve for the other lanes
+	public Godot.Vector2 DbgCam() { return GetCameraCenter(); }    // TEMP-FOLD: frame centre for the other lanes
+	public Godot.Vector2 DbgVisHalf() { return _visHalf; }         // TEMP-FOLD: measured frame for the other lanes
+	public bool DbgPrintOk()                                             // TEMP-FOLD: shared budget across every lane
+	{                                                             // TEMP-FOLD
+		if (!_dbgXpOn || _dbgPrint >= 900)                          // TEMP-FOLD
+			return false;                                             // TEMP-FOLD
+		_dbgPrint++;                                                // TEMP-FOLD
+		return true;                                                // TEMP-FOLD
+	}                                                             // TEMP-FOLD
 	double _dbgTick = 0.0;              // TEMP-TRACK: census clock (lap-24b: prints on ANY run once M1_DBG_XP is set, hand-play included). Removal: grep TEMP-TRACK
 	// (human pickers never time out now - user-locked; this constant is intentionally
 	// unused in human play, kept as the tuning knob in case the pilot gate ever needs it)
@@ -6106,6 +6130,26 @@ private void UpdateSpirits(float delta)
 			gem.GlobalPosition = WrapNearCamera(lawWas);
 			_dbgGemLive++; // TEMP-TRACK: counts every live gem, folded or not
 			_dbgGemLiveXp += _gemVals[i]; // TEMP-TRACK
+			if (_dbgXpOn && i < 240) // TEMP-FOLD
+			{ // TEMP-FOLD
+				int slot = 400 + i; // TEMP-FOLD
+				Godot.Vector2 q = gem.GlobalPosition; // TEMP-FOLD
+				Godot.Vector2 snap = q - lawWas; // TEMP-FOLD: what the wrap law did to it THIS frame
+				if (snap.X != 0.0f || snap.Y != 0.0f) // TEMP-FOLD
+				{ // TEMP-FOLD
+					_dbgSnapN[slot]++; // TEMP-FOLD
+					if (_dbgSnapN[slot] <= 2 && DbgPrintOk()) // TEMP-FOLD
+						GD.Print("[10thAge] TEMP-FOLD gem", i, "fold snap", snap.X, snap.Y, "-> landed", (int)q.X, (int)q.Y, "cam", (int)GetCameraCenter().X, (int)GetCameraCenter().Y, "xp", _gemVals[i]); // TEMP-FOLD
+				} // TEMP-FOLD
+				if (System.Math.Abs(q.X - _dbgPX[slot]) + System.Math.Abs(q.Y - _dbgPY[slot]) < 0.12) // TEMP-FOLD
+					_dbgStallG[i]++; // TEMP-FOLD
+				else // TEMP-FOLD
+					_dbgStallG[i] = 0; // TEMP-FOLD
+				_dbgPX[slot] = q.X; // TEMP-FOLD
+				_dbgPY[slot] = q.Y; // TEMP-FOLD
+				if ((_dbgStallG[i] == 120 || _dbgStallG[i] == 420 || _dbgStallG[i] == 1200) && DbgPrintOk()) // TEMP-FOLD
+					GD.Print("[10thAge] TEMP-FOLD gem", i, "sat still", _dbgStallG[i], "frames xp", _gemVals[i], "at", (int)q.X, (int)q.Y); // TEMP-FOLD
+			} // TEMP-FOLD
 			// nearest living member whose bubble holds this gem: on overlap the
 			// CLOSEST PC owns the magnet so a gem rides one stream, and pickup
 			// pays that member's own XP_PCT tag (party max 5, gems few: cheap)
@@ -6430,6 +6474,26 @@ private void UpdateSpirits(float delta)
 			// the despawn below still kills a bolt a touch past the frame, so volley law is untouched.
 			Vector2 lawMoved = b.GlobalPosition + _bulletVel[i] * delta;
 			b.GlobalPosition = WrapNearCamera(lawMoved);
+			if (_dbgXpOn && i < 140) // TEMP-FOLD
+			{ // TEMP-FOLD
+				int slot = i; // TEMP-FOLD
+				Godot.Vector2 q = b.GlobalPosition; // TEMP-FOLD
+				Godot.Vector2 snap = q - lawMoved; // TEMP-FOLD: what the wrap law did to it THIS frame
+				if (snap.X != 0.0f || snap.Y != 0.0f) // TEMP-FOLD
+				{ // TEMP-FOLD
+					_dbgSnapN[slot]++; // TEMP-FOLD
+					if (_dbgSnapN[slot] <= 2 && DbgPrintOk()) // TEMP-FOLD
+						GD.Print("[10thAge] TEMP-FOLD bolt", i, "fold snap", snap.X, snap.Y, "-> landed", (int)q.X, (int)q.Y, "cam", (int)GetCameraCenter().X, (int)GetCameraCenter().Y, "vel", _bulletVel[i]); // TEMP-FOLD
+				} // TEMP-FOLD
+				if (System.Math.Abs(q.X - _dbgPX[slot]) + System.Math.Abs(q.Y - _dbgPY[slot]) < 0.12) // TEMP-FOLD
+					_dbgStallB[slot]++; // TEMP-FOLD
+				else // TEMP-FOLD
+					_dbgStallB[slot] = 0; // TEMP-FOLD
+				_dbgPX[slot] = q.X; // TEMP-FOLD
+				_dbgPY[slot] = q.Y; // TEMP-FOLD
+				if ((_dbgStallB[slot] == 45 || _dbgStallB[slot] == 180 || _dbgStallB[slot] == 600) && DbgPrintOk()) // TEMP-FOLD
+					GD.Print("[10thAge] TEMP-FOLD bolt", i, "stood still", _dbgStallB[slot], "frames at", (int)q.X, (int)q.Y, "vel", _bulletVel[i]); // TEMP-FOLD
+			} // TEMP-FOLD
 			// HURL tumble (user 2026-11-12 hand-play): only thrown-goblin slots hold a non-zero
 			// spin, so arrows / bolts / fireballs never twitch; the tumble rides the NODE so the
 			// art child AND the fallback square turn. Motion + hit lanes read POSITION: visual only.
@@ -6554,6 +6618,26 @@ private void UpdateSpirits(float delta)
 			// while the camera slid ~2400 px on a leader wrap, so they drew stuck in a seam line.
 			Vector2 lawMoved = s.GlobalPosition + _shotVel[i] * delta;
 			s.GlobalPosition = WrapNearCamera(lawMoved);
+			if (_dbgXpOn && i < 160) // TEMP-FOLD
+			{ // TEMP-FOLD
+				int slot = 200 + i; // TEMP-FOLD
+				Godot.Vector2 q = s.GlobalPosition; // TEMP-FOLD
+				Godot.Vector2 snap = q - lawMoved; // TEMP-FOLD: what the wrap law did to it THIS frame
+				if (snap.X != 0.0f || snap.Y != 0.0f) // TEMP-FOLD
+				{ // TEMP-FOLD
+					_dbgSnapN[slot]++; // TEMP-FOLD
+					if (_dbgSnapN[slot] <= 2 && DbgPrintOk()) // TEMP-FOLD
+						GD.Print("[10thAge] TEMP-FOLD shot", i, "fold snap", snap.X, snap.Y, "-> landed", (int)q.X, (int)q.Y, "cam", (int)GetCameraCenter().X, (int)GetCameraCenter().Y, "life", _shotLife[i]); // TEMP-FOLD
+				} // TEMP-FOLD
+				if (System.Math.Abs(q.X - _dbgPX[slot]) + System.Math.Abs(q.Y - _dbgPY[slot]) < 0.12) // TEMP-FOLD
+					_dbgStallS[i]++; // TEMP-FOLD
+				else // TEMP-FOLD
+					_dbgStallS[i] = 0; // TEMP-FOLD
+				_dbgPX[slot] = q.X; // TEMP-FOLD
+				_dbgPY[slot] = q.Y; // TEMP-FOLD
+				if ((_dbgStallS[i] == 45 || _dbgStallS[i] == 180 || _dbgStallS[i] == 600) && DbgPrintOk()) // TEMP-FOLD
+					GD.Print("[10thAge] TEMP-FOLD shot", i, "stood still", _dbgStallS[i], "frames at", (int)q.X, (int)q.Y, "life", _shotLife[i]); // TEMP-FOLD
+			} // TEMP-FOLD
 			Vector2 p = s.GlobalPosition;
 			Vector2 bc = GetCameraCenter();
 			if (_shotLife[i] <= 0.0 ||

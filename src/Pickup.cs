@@ -75,6 +75,12 @@ public partial class Pickup : Godot.Node2D
         _life = LIFE_D;
     }
 
+    Godot.Vector2 _dbgLawWas = new Godot.Vector2(); // TEMP-FOLD: this drop's coord before the fold
+    int _dbgStill = 0; // TEMP-FOLD: frames this drop sat still while on frame
+    int _dbgOff = 0;   // TEMP-FOLD: frames this drop sat off frame
+    int _dbgSnapN = 0; // TEMP-FOLD: fold-snap prints already spent on this drop
+    float _dbgPX = 0.0f; // TEMP-FOLD: last frame X
+    float _dbgPY = 0.0f; // TEMP-FOLD: last frame Y
     public override void _Process(double d)
     {
         float delta = (float)d;
@@ -83,9 +89,38 @@ public partial class Pickup : Godot.Node2D
             return;
         if (_orb == null)
             InitVisuals(); // lazy like Enemy.cs: the node self-inits on its first frame
+        _dbgLawWas = GlobalPosition; // TEMP-FOLD: the fold's before coord
         GlobalPosition = g.WrapNearCamera(GlobalPosition); // fold like the gems do
         if (g.GetWorldPause())
             return; // picker / join-banner pause: the field clock holds still, same as the horde
+        if (g.DbgXpOn()) // TEMP-FOLD
+        { // TEMP-FOLD
+        	Godot.Vector2 q = GlobalPosition; // TEMP-FOLD
+        	Godot.Vector2 snap = q - _dbgLawWas; // TEMP-FOLD: what the wrap law did to it THIS frame
+        	if (snap.X != 0.0f || snap.Y != 0.0f) // TEMP-FOLD
+        	{ // TEMP-FOLD
+        		_dbgSnapN++; // TEMP-FOLD
+        		if (_dbgSnapN <= 2 && g.DbgPrintOk()) // TEMP-FOLD
+        			GD.Print("[10thAge] TEMP-FOLD drop pk", pk, "fold snap", snap.X, snap.Y, "-> landed", (int)q.X, (int)q.Y); // TEMP-FOLD
+        	} // TEMP-FOLD
+        	Godot.Vector2 cam = g.DbgCam(); // TEMP-FOLD
+        	Godot.Vector2 half = g.DbgVisHalf(); // TEMP-FOLD
+        	bool onFrame = System.Math.Abs(q.X - cam.X) <= half.X + 32.0 && System.Math.Abs(q.Y - cam.Y) <= half.Y + 32.0; // TEMP-FOLD
+        	if (onFrame && System.Math.Abs(q.X - _dbgPX) + System.Math.Abs(q.Y - _dbgPY) < 0.12) // TEMP-FOLD
+        		_dbgStill++; // TEMP-FOLD
+        	else // TEMP-FOLD
+        		_dbgStill = 0; // TEMP-FOLD
+        	if (!onFrame) // TEMP-FOLD
+        		_dbgOff++; // TEMP-FOLD
+        	else // TEMP-FOLD
+        		_dbgOff = 0; // TEMP-FOLD
+        	if ((_dbgStill == 120 || _dbgStill == 420) && g.DbgPrintOk()) // TEMP-FOLD
+        		GD.Print("[10thAge] TEMP-FOLD drop pk", pk, "sat still on frame", _dbgStill, "frames at", (int)q.X, (int)q.Y, "cam", (int)cam.X, (int)cam.Y); // TEMP-FOLD
+        	if (_dbgOff == 300 && g.DbgPrintOk()) // TEMP-FOLD
+        		GD.Print("[10thAge] TEMP-FOLD drop pk", pk, "parked off frame", _dbgOff, "frames at", (int)q.X, (int)q.Y, "cam", (int)cam.X, (int)cam.Y); // TEMP-FOLD
+        	_dbgPX = q.X; // TEMP-FOLD
+        	_dbgPY = q.Y; // TEMP-FOLD
+        } // TEMP-FOLD
         _bobT += delta;
         if (_orb != null)
             _orb.Position = new Vector2(-6.0f, -6.0f - 4.0f * (float)System.Math.Sin((double)_bobT * 5.0f)); // 4 px hover (assistant pick)
