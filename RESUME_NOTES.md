@@ -2136,3 +2136,36 @@ primitive ColorRect draws.
   CRESCENT_FLOOR, SEL_RING_PAD). Any deviation = investigate BEFORE committing, never floor
   drift. The old "owed user verdict: MSBuild on <hash>" line item is RETIRED going forward
   (the one owed on 512e27a is likewise covered: floor met before commit).
+
+## LEDGER ROUND-27a (2026-12-04) - TEMP-FOLD WATCH PLANTED FOR HAND-PLAY BUG 3 RE-REPORT
+- User re-report: "projectiles and drops stuck in a line" after a map wrap. Six bugged line-ups
+  all contain Hew; the two Hew runs WITHOUT the bug were the two where Martha vacuumed the whole
+  field, so the witnesses are FIELD objects left uncollected (gems + drop/pickup lanes) plus volley
+  bolts. Prime lanes = shared movers/folds, not Hew-specific kits.
+- TEMP-FOLD watch (every read gated on the M1_DBG_XP valve; one shared print budget in Game.cs
+  DbgPrintOk(), cap 900; every planted line carries a TEMP-FOLD marker for grep removal):
+  * Game.cs: per-slot fold-SNAP print (delta + landing + cam) and still-streak prints at 45/180/600
+    frames for bolts (pool 0+), party shots (200+), gems (400+); public accessors DbgXpOn()/DbgCam()
+    /DbgVisHalf() for the other lanes.
+  * Enemy.cs: horde still-count on the moved odometer (fold frames park the count), prints at 300/900.
+  * Pickup.cs: uncollected-drop fold-snap + on-frame still-count (120/420) + off-frame park count (300);
+    pk 3 = cog.
+  * PartyMember.cs: crescent blade slots painted while a record is closed (2/120/600); Hew cannon
+    beam/blob/flash painted while _splashT is spent (2/120/600).
+- Build: MSBuild CLI clean at the exact 5-warning floor (3x CS0618 plugin + 2x CS0414 known). Fresh
+  dll sha1 ca8977e495445cb2 (1,269,248 B) staged into dotnetoutPD14 and copyPD_qa3 (both dll slots
+  STALE-FIXED, byte-verified).
+- PD616 seat lap (MIRROR=copyPD_qa3, M1_SELECT=Hew, M1_DBG_XP=1, TW8, 900 s wall; party Hew + lottery
+  Alvora > Stack > Brook > Keeko): 240 TEMP-FOLD lines = the 240-print cap in force at that run; SMOKE
+  ONLY (headless seat, never a playtest window claim):
+  * Every fold snap seen was float rounding (3.8e-6..1.5e-5 px) - no mover teleported wrong.
+  * Zero bolt/shot stall prints; zero drop still/park prints; zero cannon-slot prints.
+  * Gem "sat still" prints are BY DESIGN (uncollected XP parks where it died); pairs shared X.
+  * Horde 300/900-frame stills: Keeko joined this lap (freeze + aim-hold lanes) - expected.
+  * The pilot camera stayed within ~700 px of origin ALL LAP: this headless march NEVER crossed a
+    wrap seam, so the seat CANNOT witness the bug. Decisive lane = user hand-play.
+- The cap was raised 240->900 AFTER that run (the 240 lines drowned later seam-crossing prints);
+  the committed build carries 900.
+- OWED tonight: user hand-play with the DEBUG bat (it already exports M1_DBG_XP=1 into handplay.log);
+  once the new dll lands in C:\GitHub\survivingthe10thage, the TEMP-FOLD lines around the seam crossing
+  will name the stuck lane. Removal after verdict: grep TEMP-FOLD (this ledger block stays).
