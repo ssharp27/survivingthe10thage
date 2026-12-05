@@ -2340,3 +2340,35 @@ ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
 - STILL OPEN: bug #3 neither fixed nor confirmed dead; GDExtension fog_sigil sources absent until re-paste.
 - NO BUILD TOUCH THIS BLOCK: ledger-only commit off 9980f52; dll/pdb on origin unchanged (606725.../743625...).
 
+
+## ROUND-29e - victory/defeat end-of-run card (user 2026-12-05)
+
+- USER ASK (verbatim intent): win = centred box "Victory!" with button "Return to Main Menu" (lands on
+  character select); loss = "Defeat" + the same button; "doesn't need to be anything fancy... You can pause
+  the game in the background when this pops up."
+
+- CARD: ui/RunSummary.gd + ui/RunSummary.tscn rewritten minimal - 52% wash, centred grimoire PanelContainer
+  (470x210 at the 1920x1080 viewport), Title Label "Victory!" gold / "Defeat" blood, ONE GoHomeButton "Return
+  to Main Menu" (320x46 min, centred). Stats row, roster rows, journal/menu buttons and the ESC rail are gone.
+  PROCESS_MODE_ALWAYS house idiom (PauseMenu.gd); the card's _ready sets get_tree().paused = true (the user's
+  background freeze); the card only emits `dismissed`.
+
+- RAIL: R-retry was an assistant M1 invention, never a user ask (retry-history grep: no user lock), so it is
+  retired. Game.cs: DEAD/VICTORY case now silent; _RetryRun deleted; ShowRunSummary binds ONLY `result`
+  ("victory"|"tpk") and no longer un-pauses; _OnSummaryDismissed = Hide + GetTree().Paused = false + one
+  guarded ChangeSceneToFile("res://Main.tscn") via _summaryRetried (Main boots at the character-select door,
+  Game.cs:2831 comment). SummaryCards() kept for the M4 journal, now uncalled.
+
+- INTEGRATION.md: RunSummary contract rewritten - only `result` bound, pause handoff + reload routing
+  documented, open question 3 CLOSED with the card law.
+
+- FLOORS: MSBuild CLI Debug = the 5 known warnings, 0 errors. Headless parse+load check on copyPD_qa3
+  (smokePD621parse/load.out, rc 0/0, "CARDPARSE: scene loaded"). PD621 boot smoke on copyPD_qa3: clean
+  select/stage-door boot, 0 stderr lines. SEAT = SMOKE ONLY, no measured playtest windows claimed.
+
+- NOT RUN-VERIFIED: the card itself (title repaint, button click, the Main.tscn reload landing on character
+  select) has never been seen by a human hand - hand-play owns the verdict.
+
+- MARKERS: //T// 35 at HEAD, 35 now, 0 lost (byte audit vs git blob). RESUME_NOTES.md is append-only: this is
+  a NEW block, nothing earlier rewritten.
+

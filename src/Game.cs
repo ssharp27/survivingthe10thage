@@ -471,7 +471,7 @@ public partial class Game : Godot.Node2D
 	Godot.CanvasLayer _summary;
 	bool _campfireWaiting = false;
 	string _campfireChoice = "";
-	// run summary retry: one ChangeSceneToFile per run, so a retry can never loop
+	// run summary exit rail: one ChangeSceneToFile per dismiss, so the reload can never loop
 	bool _summaryRetried = false;
 	// pause card: persistent card + pilot open-once valve + the ESC-close handoff flag
 	Godot.CanvasLayer _pauseCard = null;
@@ -3658,11 +3658,10 @@ public void RegisterEnemy(Combatant e)
 				break;
 			case StageState.DEAD:
 			case StageState.VICTORY:
-				// the run is over: the RunSummary card is up. R retries the stage (M1 has no
-				// journal/menu). ShowRunSummary un-pauses the tree, so this key gets input
-				// frames even though the card paused it; _RetryRun fires at most once per run.
-				if (Input.IsActionJustPressed("retry"))
-					_RetryRun();
+				// silent: the ui/RunSummary card owns the exit now (user card law 2026-12-05:
+				// its "Return to Main Menu" button routes through _OnSummaryDismissed). The
+				// old R retry rail is gone - the tree stays paused under the card anyway,
+				// so Game._process never ticks to read a key here.
 				break;
 			default:
 				break;
@@ -9064,7 +9063,7 @@ private void UpdateSpirits(float delta)
 		GD.Print("[10thAge] campfire declined - the rest card comes back up");
 	}
 
-	// ---------- run end: the ui/RunSummary card is the retry loop (journal is M4) ----------
+	// ---------- run end: the ui/RunSummary card owns the exit rail (journal is M4) ----------
 	private void PrintSummary(string s)
 	{
 		if (_summaryPrinted)
@@ -9086,43 +9085,40 @@ private void UpdateSpirits(float delta)
 				return;
 			}
 			_summary = scn.Instantiate() as Godot.CanvasLayer;
+			// user card law 2026-12-05: win = "Victory!", loss = "Defeat", ONE "Return to
+			// Main Menu" button -> character select. The box needs nothing but the result,
+			// so the old stage_name/level/xp_total/members bindings retire with the stats
+			// card (SummaryCards() stays for the journal, M4).
 			_summary.Set("result", s.Contains("VICTORY") ? "victory" : "tpk");
-			_summary.Set("stage_name", StageName());
-			_summary.Set("level", _level);
-			_summary.Set("xp_total", (int)_xpTotal);
-			_summary.Set("members", SummaryCards());
-			AddChild(_summary); // its _ready() pauses the tree and builds the rows
+			AddChild(_summary); // its _ready() pauses the tree and paints the title
 			_summary.Connect("dismissed", new Callable(this, "_OnSummaryDismissed"));
 		}
 		_summary.Show();
-		// the card pauses the tree, but M1 un-pauses right away: DEAD/VICTORY already
-		// freezes the sim through the stage early-return, and the retry key needs input
-		// frames that a paused tree would never give us.
-		GetTree().Paused = false;
-		GD.Print("[10thAge] run summary up - press R to retry the stage (journal/menu are M4)");
-	}
-
-	private void _RetryRun()
-	{
-		if (_summaryPrinted && !_summaryRetried)
-		{
-			_summaryRetried = true;
-			if (_summary != null)
-				_summary.Hide();
-			GetTree().Paused = false;
-			GD.Print("[10thAge] retry: reloading res://Main.tscn");
-			// the engine's own restart path: the main loop relaunches with this scene
-			GetTree().ChangeSceneToFile("res://Main.tscn");
-		}
+		// the tree stays FROZEN while the card is up: the user asked for the pause as the
+		// background of this screen, and the card's PROCESS_MODE_ALWAYS button is the
+		// only way out (_OnSummaryDismissed owns the unpause). The old M1 un-pause-for-
+		// the-R-key rail is gone - Game._process never needs input frames under the card.
+		GD.Print("[10thAge] run summary up - the tree stays paused until the card's button is clicked");
 	}
 
 	private void _OnSummaryDismissed()
 	{
-		// M1 decision (flag for the designer): dismissing without R just closes the card;
-		// the run stays over. Title screen / campaign journal routing is M4 content.
+		// user card law 2026-12-05: the button IS the exit - dismiss hides the card, thaws
+		// the tree, and reloads res://Main.tscn, which boots at the character-select door
+		// (Game._start: "the game opens at character select"). The M1 "run stays over" +
+		// R-rail decision is superseded by this rail.
 		if (_summary != null)
 			_summary.Hide();
-		GD.Print("[10thAge] summary dismissed - the run stays over (press R to retry the stage)");
+		GetTree().Paused = false;
+		if (_summaryPrinted && !_summaryRetried)
+		{
+			_summaryRetried = true;
+			// the engine's own restart path (the old retry rail used it the same way, and
+			// neither rail was ever run-verified by a human hand - hand-play owns the verdict):
+			// the main loop relaunches with this scene.
+			GD.Print("[10thAge] summary dismissed - reloading res://Main.tscn (character select boots first)");
+			GetTree().ChangeSceneToFile("res://Main.tscn");
+		}
 	}
 
 	// user bug 2026-10-24: joined-only rows showed just the leader + first recruit, so the camp

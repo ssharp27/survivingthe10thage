@@ -136,7 +136,7 @@ advance the stage.
 ## RunSummary.tscn — wiring into Game.cs
 
 RunSummary root: `CanvasLayer` named `RunSummary`, script `RunSummary.gd`, layer 3.
-Signal: `dismissed` (journal / main-menu buttons, or ESC).
+Signal: `dismissed` - the single `GoHomeButton` emits it (2026-12-05 minimal card; the old journal/menu buttons and the ESC rail are gone).
 
 ### 1. Instance + connect (shipped: NOT in `_EnterTree` — `ShowRunSummary` lazy-loads on run end)
 
@@ -151,9 +151,9 @@ ends, so the boot path stays clean and a missing `RunSummary.tscn` degrades to p
 
 `PrintSummary` keeps the GD.Print line (a headless smoke run still logs the terminal beat) and hands
 the card to `ShowRunSummary`, which **lazy-loads** `res://ui/RunSummary.tscn` (missing scene = print-only
-warning, never a crash), sets the scene's `result` / `stage_name` / `level` / `xp_total` / `members`
-props, parents the layer, connects `dismissed`, and **un-pauses the tree** so the R retry key gets input
-frames (the card itself pauses on `_ready`).
+warning, never a crash), binds the scene's single `result` prop, parents the layer, connects `dismissed`,
+and **leaves the tree paused**: the 2026-12-05 card law wants the background frozen while the box is
+up, and the card's `PROCESS_MODE_ALWAYS` `GoHomeButton` is the only exit (the dismiss handler un-pauses).
 
 ```csharp
 private void PrintSummary(string s)
@@ -165,18 +165,23 @@ private void PrintSummary(string s)
 }
 ```
 
-`members` rows come from `Game.SummaryCards()` — `{name, state, picks}` where **picks are now tracked**:
-every upgrade appends to `PartyMember.pickHistory` (`Game.cs`:4122), so the card's pick-history rows are
-real copy, not the old placeholder.
-
-`state` strings: `"survived" | "downed" | "stable" | "fallen"`.
+The minimal card binds **only** `result` (`"victory"` | `"tpk"`). The old `stage_name` / `level` /
+`xp_total` / `members` props retired with the 2026-12-05 card pass (the user asked for a plain
+"Victory!"/"Defeat" box). `Game.SummaryCards()` still exists in `Game.cs` for the future campaign
+journal but nothing calls it now.
 
 ### 3. Dismissal
 ```csharp
 private void _OnSummaryDismissed()
 {
-    _summary.Hide();
-    // developer decision: change to title scene / reload Main.tscn / open campaign journal (M4)
+    if (_summary != null)
+        _summary.Hide();
+    GetTree().Paused = false;
+    if (_summaryPrinted && !_summaryRetried)
+    {
+        _summaryRetried = true;
+        GetTree().ChangeSceneToFile("res://Main.tscn"); // boots at character select
+    }
 }
 ```
 
@@ -268,7 +273,7 @@ The card is a TRUE pause (`get_tree().paused = true` like `RunSummary.gd`, root
 ## Open questions (for the UX / developer)
 1. ~~Keep `CAMPFIRE_LEN = 8.0` as an auto-short-rest timeout?~~ — **CLOSED (user 2026-10-19, re-locked 2026-10-31)**: campfire is purely player-driven. `CAMPFIRE_LEN` is gone; the only valve is `CAMPFIRE_WAIT_TIMEOUT = 25.0` and it runs **only** under `_pilot` or when the campfire scene is missing (soft-lock guard). A human camp waits for a real rest choice forever.
 2. ~~Long-rest "next-stage power": which member gets the rank?~~ — **CLOSED (user 2026-10-19 rebalance)**: long rest grants **no** rank (full revive + full heal); the **short** rest gifts one free rank as a player-chosen `SHORT REST GIFT` picker card. Both rests pay the `×1.20` `_hordeScale` price the beat director consumes.
-3. Where does RunSummary dismiss to — title screen, campaign map (M3/M4), or re-run? — shipped M1 behaviour: **R retries the stage** (`_RetryRun`, at most once per run); the journal/menu stays M4.
+3. Where does RunSummary dismiss to? **CLOSED (user 2026-12-05 card law)**: the card's single "Return to Main Menu" button routes through `_OnSummaryDismissed` - hide, unpause, one `ChangeSceneToFile("res://Main.tscn")` (boots at the character-select door). The old R retry rail (`_RetryRun`) is deleted; the journal/menu stays M4.
 4. ~~Per-member pick history not tracked yet~~ — **CLOSED**: `PartyMember.pickHistory` appends every upgrade (`Game.cs`:4122) and renders on the card.
 5. Confirm modal pauses the tree while open; confirm that pause blends with the dev's eventual flow (e.g. no input conflicts behind the modal).
 
@@ -308,9 +313,9 @@ Campfire screen (1280x720, 40px safe margins):
    summary; "REST NOW" (click or ENTER) emits rest_chosen and closes the screen, "CHANGE MY MIND"
    / ESC returns to the choice.
 
-RunSummary screen:
-1. Dimmed backdrop; centered card (740x470).
-2. Banner: "VICTORY - Tanurial Forest cleared" (gold) or "TPK - the whole party is down" (blood).
-3. Stats row: STAGE / LEVEL / XP TOTAL (big values: "Tanurial Forest", "7", "130").
-4. "THE COMPANY - PICK HISTORY" section: per-member rows — name, state chip color, pick-history placeholder ("Pick history: Maul dmg +25% x2").
-5. Footer: "Return to campaign" + "Main Menu"; ESC dismisses too. Dismiss emits `dismissed` for the dev to route to the title/journal.
+RunSummary screen (2026-12-05 minimal-card rewrite):
+1. 52% dark wash over the whole screen; centred grimoire panel (470x210 at the 1920x1080 viewport).
+2. Title Label only: "Victory!" (gold) or "Defeat" (blood) - the script rewrites text + color from `result`.
+3. One Button under the title: "Return to Main Menu" (centred, 320x46 min); the click = dismiss.
+4. No stats row, no roster rows, no ESC rail: the user asked for "nothing fancy", and the tree stays
+   paused behind the card until that one button fires.
