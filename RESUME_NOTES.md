@@ -2372,3 +2372,32 @@ ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
 - MARKERS: //T// 35 at HEAD, 35 now, 0 lost (byte audit vs git blob). RESUME_NOTES.md is append-only: this is
   a NEW block, nothing earlier rewritten.
 
+
+## ROUND-29f LEDGER - three this-lap fixes (fb0987f)
+- USER REQUESTS (verbatim intent): dust puffs "no longer appearing under enemies... Enable them again";
+  "Martha should repair up to 75% of her HP when she runs to Hew before she ventures back out to fight again";
+  "The 'main menu' button after defeat does nothing, it just closes the window."
+- GAME.CS EDITS (42+/22-, now 9,621 lines):
+  1. Martha flee-latch release moved 25% -> fleeCap * MARTHA_WELD (75%). ROUND-13 25% note kept, supersession
+     marked (append-only spirit). New user law supersedes round-13 rationale.
+  2. PUFF_POOL 32 -> 96; SpawnDustPuff scans next-free slot and, when full, recycles the OLDEST (_puffLife MIN)
+     slot instead of dropping puffs. Arithmetic documented; honest comment: seat smoke cannot prove puff counts.
+  3. Run-summary dismiss rail: _OnSummaryDismissed now GetTree().ReloadCurrentScene() after Hide + unpause,
+     guarded _summaryPrinted && !_summaryRetried. ChangeSceneToFile("res://Main.tscn") CONFIRMED DEAD: user's
+     DEBUG-LOG launcher (--run-main-scene) proved it "does nothing, just closes the window". ReloadCurrentScene
+     binding COMPILED this lap (MSBuild 0 errors), so the select-hold re-arm fallback is NOT needed.
+- FLOORS: MSBuild CLI Debug = 5 known warnings, 0 errors (also proves ReloadCurrentScene binding, Godot 4.7.2 mono).
+  //T// counts after patch: Game=35 Enemy=0 - none lost.
+- MIRROR + USER-TREE STAGING: copyPD_qa20 byte-verified (7 src .cs from worktree, manual GD list now carries
+  PauseMenu/Campfire pair + RunSummary.gd/.tscn, art/fx 58 files from REPO). Fresh natives dll sha1 3f5c1425ba29
+  (1,269,760 B) / pdb 59a711f58394 (630,256 B) staged r14 tempin\Debug + user-tree bin\ + .godot slots + all
+  copyPD_qa3 slots.
+- PD622 VALVE (copyPD_qa3, one process per directory, SEQUENTIAL): parse RunSummary.gd rc0 (80B out, 0 err);
+  cardparse_check.gd load rc0 "CARDPARSE: scene loaded"; boot --quit-after 900 rc0, 23 lines, 0 stderr bytes,
+  clean select/stage-door banner. SEAT = SMOKE ONLY. No measured playtest windows claimed.
+- HAND-PLAY VERDICTS OWED (pending, user launcher handplay.log): dust restoration under enemies, Martha 75% weld
+  during home-run, Return-to-Main-Menu restart landing at character select. Previous handplay evidence (dust
+  regression, menu-button failure) came from the PRE-THIS-LAP build.
+- STILL OPEN: bug #3 (drops/gems "stuck in a line") not witnessed again this lap; 168 TEMP-FOLD markers NOT
+  stripped (provisional). Root-cause fork for dust: pool saturation (shipped) vs standing-still motion (bug #3
+  fold suspicion) - puff lane gates on ACTUAL motion (_moveSpd > SWAY_MIN 30 px/s).
