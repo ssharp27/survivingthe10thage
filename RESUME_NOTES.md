@@ -2236,3 +2236,42 @@ ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
   owed by hand-play before stripping the 168 TEMP-FOLD markers - NOT stripped this commit.
 - MSBuild CLI floor clean: exactly the 5 known warnings. Fresh dll staged to all four user-tree
   slots (byte-verified).
+
+
+## ROUND-29a (2026-12-05) - FX hand-play lap: heal-cross recenter SHIPPED, rage anger mark AWAITING ART APPROVAL
+
+- HAND-PLAY VERDICTS TAKEN (2026-12-05): heal-cross look = GOOD but must sit "more in the middle of
+  the player character"; Yu spirit-blast look = SIGNED OFF; rage-pickup anger mark = NOT good, replace with a
+  generated PNG and move it closer to the characters. The re-opened art lane stays under the rail gate:
+  art shown to the user BEFORE any wiring.
+- HEAL FX RECENTER - SHIPPED (r14 commit `e842534`, pushed at the user tree, origin/main = `e842534`):
+  `SpawnHealFx` (`src/Game.cs` :4824) bunch offsets `(-13,-22) (3,-34) (17,-26)` -> `(-14,-14) (2,-24) (16,-18)`.
+  Anchor read (grounded, not a guess): the member-node ORIGIN is the body CENTRE (the 30x30 greybox rides
+  `-Size*0.5` at the node, `src/PartyMember.cs` :959), but the art minis are anchored RIM-CENTRE because the
+  art rigs' origin is the BASE ELLIPSE centre (feet) - `_mini.Position = -(texH*0.5 - miniRim)*miniScale`
+  (:1138, :995 miniRim 7 / :1031 Yu-rig 17.5, miniScale 0.75 on ~118-119 px canvases -> ~88 px stage). So on
+  an art-seated member the foot point sits ~44 px BELOW the node and the BODY MIDDLE is at ~y -34 relative to
+  the foot. The old starts (-22/-34/-26) + the 33.6 px rise (`CROSS_LIFE` 1.2 x `CROSS_RISE` 28) put the sweep
+  ABOVE the crown; the new travel centres -30.8 / -40.8 / -34.8 (mean -35.5, x band 30 px on the body) read
+  ACROSS the torso. Look, life, rise, pool, z-order and the fold law unchanged; only the three start offsets.
+- CORRECTION TO THIS LAP'S SEAT CLAIM: the PD618 gate smoke on the `copyPD_qa3` mirror that was reported as
+  "err 0 B / 111,585 B" produced NO artifact on disk - no `smokeFXzPD618.out` and no `qa_r29_mega.txt` anywhere
+  under the worktrees / user tree / AppData temp. So that claim is VOID (likely the process died at EOD before
+  writing, same shape as the PD613 KILLED-at-EOD law). -> NEXT FRESH SEAT VALVE STAYS **PD618** (uncounted).
+  Verification this commit = MSBuild CLI floor clean (exactly the 5 known warnings) + the analytic rig read
+  above; the heal placement verdict is OWED BY HAND-PLAY, not by any seat.
+- RAGE FX PNG - ART RAIL OPEN, NO WIRING, NO COMMIT (awaiting user sign-off): two candidates generated and put
+  through the style-guide converter (`docs/fx-style-guide.md` section 4) at a 20x20 rail canvas,
+  `scratch-r28-rage\rail_A.png` (four-vein star) / `rail_B.png` (crossed rage spark). CENSUS BOTH PASS: corners
+  alpha 0/0/0/0, chunks 1 / chips 0, soft-vs-visible 0.86 / 0.83, visible px 156 / 237.
+  Converter law learned this lap: the 1-px transparent GUARD RING MUST SCALE with the downsample
+  (`guard = max(2, round(max(h0,w0)/canvas))` source px). A fixed 1 source px of guard survived as ZERO canvas
+  px on a 2000+ px JPEG, so candidate B's spike tips landed ON the canvas edge and the census read corners 38/33
+  (FAIL). With the scaled ring both pass.
+- PROPOSED WIRING (only after approval, `art/fx/rage_anger_mark.png` + sidecar committed as the rail PAIR):
+  replace the four z-6 `ColorRect` strokes (`src/PartyMember.cs` :1519) with one Sprite2D on the same `_angPop`
+  clock, `scale = 20.0f/artH`, anchor at `(-26,-30)` (was `(-38,-50)` - hand-play asked for "closer to the
+  characters"; -26 keeps the glyph off the body while riding the ~88 px art band), and keep the greybox fallback
+  (`artOrNull`) branch live.
+- STILL OWED BY HAND-PLAY: this heal placement, bug #3 witness run (before stripping the 168 TEMP-FOLD markers),
+  boss bounce, ogre slam FX, beam width, Yu blob; card numbers (user testing today); `docs/fx-style-guide.md` veto.
