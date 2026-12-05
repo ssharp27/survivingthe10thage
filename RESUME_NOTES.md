@@ -2317,3 +2317,26 @@ ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
 - STILL OPEN: bug #3 (drop/gem "stuck in a line") neither fixed nor confirmed dead; GDExtension
   fog_sigil sources still absent until the user re-pastes.
 
+
+---
+
+## ROUND-29d handoff - sign-off batch (user 2026-12-05, post-9980f52, no code change)
+
+- USER SIGNED OFF (hand-play, this sitting): (1) CARD NUMBERS "felt good" - the ROUND-28 card re-tune
+  (123ba00, per-rank, PICK_RANK_CAP=3 law) is APPROVED, no re-tune owed. (2) BOSS BOUNCE + DUST PUFFS
+  "was in too" - the ROUND-26 boss striding gait with SpawnDustPuff grit on every foot plant (Boss.cs,
+  EMA travel gate >30 / SWAY_MIN) APPROVED as shipped. (3) YU EXPLOSION "is good" - YES this is the
+  "Yu blob" owed item: Yu's in-game spirit blast is the PURPLE CINDER-LAW CODE POP (ROUND-26 BLOCK 4
+  swap: DetonateSummon 10 px violet core + UpdateSummons grow/fade to 2x the ring it bit across
+  SPIRIT_FLARE_S at z 9, no art). APPROVED. The untracked art/fx/yu_spirit_burst.png(+.import) is NOT
+  that blast: the rail was never committed and never wired (all art cuts v1-v6 user-rejected, benched
+  2026-12-03); it stays UNTRACKED leave-alone.
+- LEDGER DISCIPLINE: these three were OWED verdicts in the ROUND-29c block; recorded APPROVED HERE in a
+  NEW block, no earlier text rewritten.
+- OWED VERDICTS REMAINING: heal-cross placement after the e842534 recenter, rage anger-mark look/placement
+  at (-30,-60), the NEW Yu spirit-heal cross bunch (7a3287d - distinct from the approved blast), bug #3
+  witness run (drop-prone leader, long gem lines, cross a seam) before stripping the 168 TEMP-FOLD markers,
+  beam width confirm, docs/fx-style-guide.md veto.
+- STILL OPEN: bug #3 neither fixed nor confirmed dead; GDExtension fog_sigil sources absent until re-paste.
+- NO BUILD TOUCH THIS BLOCK: ledger-only commit off 9980f52; dll/pdb on origin unchanged (606725.../743625...).
+
