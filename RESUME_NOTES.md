@@ -2275,3 +2275,45 @@ ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
   (`artOrNull`) branch live.
 - STILL OWED BY HAND-PLAY: this heal placement, bug #3 witness run (before stripping the 168 TEMP-FOLD markers),
   boss bounce, ogre slam FX, beam width, Yu blob; card numbers (user testing today); `docs/fx-style-guide.md` veto.
+
+---
+
+## ROUND-29c handoff - hand-play FX lap (2026-12-05, post-793ddcf)
+
+- Commit 7a3287d (r14, ff-merged + pushed to origin/main from 793ddcf): rage anger-mark rail
+  wired + Yu spirit heal now rides the shared cross bunch (the earlier heal-cross recenter to the
+  torso shipped at e842534 and is unchanged by this lap).
+- RAGE MARK (user: "the rage_veins_26 you managed to generate from it looks good, so let's go with
+  that. Make sure it's closer to the player character's heads."): art/fx/rage_anger_mark.png IS the
+  user's OWN hand-drawn vein, cut straight from their pasted PNG through the 6-step converter,
+  RESIZED (CAN=26), never regenerated. Rail 892 B sha1 2f4f8c558637, sidecar 955 B uid://lmt4f8bxwr4i,
+  ctex 550 B. Wiring in PartyMember.cs anger-mark block: _angPop anchor moved (-38,-50) ->
+  (-30,-60) for the head band (mini rig origin ~39 px above the node, head band y -70..-45); ONE
+  centred Sprite2D (z 6, NEAREST, scale keeps the 26 stage-px read) when GD.Load of the rail
+  succeeds, the four-stroke greybox retained EXACTLY as the null-texture branch (smoke contract
+  never depends on art); _angPop.Visible per-frame gate untouched; x kept left of the x -24 ds
+  label lane. New const RAGE_MARK_PX = 26.0f next to RAGE_SPD.
+- YU SPIRIT HEAL FX (user: "could you also add the heal FX to the minion from Yu's leader passive"):
+  UpdateSpirits heal loop now calls SpawnHealFx(cands[q].GlobalPosition) per healed ally - the SAME
+  bunch/pool/life/rise law as every other heal lane (potion orb, kindle ring), no special spirit rig.
+- BUILD: MSBuild CLI floor clean, exactly the 5 known warnings (3x CS0618 godot_mcp, CS0414
+  SEL_RING_PAD, CS0414 CRESCENT_FLOOR), 0 errors. Fresh dll 1,270,272 B sha1 606725032b5e, pdb
+  630,384 B sha1 743625a25dc2; staged byte-verified into all four user-tree slots AND re-fed into
+  all four copyPD_qa3 slots.
+- PNG LAW: --headless --import rc=0 at r14 AND at the repo tree AND at every project seat mirror
+  (copyPD, copyPD_qa3, copyPD_qa4; copyPD_qa1/qa2 are not project dirs and hold no rail). Final
+  mirror attest: rail 892 B sha-equal + 955 B sidecar + 550 B ctex rage_anger_mark.png-bbf7ad4c*.ctex
+  in all three. NOTE the pre-existing copyPD/qa4 warning "Main.tscn:6 ext_resource invalid UID
+  uid://cgdbhqdvjq3u1 -> res://src/Boss.cs" is mirror-side staleness, rc stayed 0, not new.
+- PD618 CONSUMED (this round, copyPD_qa3, M1_DBG_XP=1, --quit-after 900, rc=0, log smokeFXzPD618.out,
+  3,046 B): SMOKE ONLY. Boot clean, zero SCRIPT ERROR/runtime errors, fresh dll loaded, but headless
+  never clicks select/stage, so NO spirit-heal or rage-mark lane prints ran: the earlier VOID PD618
+  claim correction still stands as the counting law - PD618 is spent on boot smoke only, and the
+  heal/rage/Yu lanes have NO seat evidence at all, only the user's hand-play.
+- OWED USER VERDICTS: heal-cross placement after the recenter, rage mark appearance/placement
+  ("closer to the heads" now), Yu spirit heal FX look, card numbers (user testing today), bug #3
+  witness run before stripping the 168 TEMP-FOLD markers, boss bounce, ogre slam FX, beam width,
+  Yu blob, docs/fx-style-guide.md veto. yu_spirit_burst.png(+.import) still UNTRACKED pending veto.
+- STILL OPEN: bug #3 (drop/gem "stuck in a line") neither fixed nor confirmed dead; GDExtension
+  fog_sigil sources still absent until the user re-pastes.
+
