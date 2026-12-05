@@ -2212,3 +2212,27 @@ ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
 - User testing tomorrow. Tree state at 123ba00: card re-tune SHIPPED (labels + applies agreed per rank), dll slots byte-fresh, TEMP-FOLD probes STILL PLANTED (168 markers) - do NOT strip until the bug #3 hand-play verdict arrives.
 - Test queue (owed verdicts): (1) bug #3 line-stall after wrap - user DEBUG bat (M1_DBG_XP=1 -> handplay.log) around a seam; TEMP-FOLD lines name the stuck lane. (2) new card numbers hand-feel (Frost Rune 15%, Explosive 25/50/75, Bruno +30% size, Searing/Lingering +1 dps riding damage). (3) owed FX/feel verdicts: Yu blast look, bug #1 blob, beam width, boss bounce, ogre slam, heal/anger marks, docs/fx-style-guide.md veto.
 - Next seat number: PD618 (mirror copyPD_qa3). Card changes are CODE - a seat lap needs the rebuilt dll already staged.
+
+## ROUND-28c - 2026-12-05 magnet dual-pull fix (user hand-play, Yu leader, Hew NOT in run)
+- User sighting: while the XP magnet ran, gems rode BOTH the player AND one fixed map point near
+  the run start. Repro math CONFIRMED the parked-Martha phantom:
+  * FindHew() null (Hew never joined) -> UpdateMartha parks _marthaBody at (-9000,-9000) and
+    RETURNS with hp armed, T at 0 (Game.cs 5298-5302).
+  * The ROUND-13 accessors MarthaForRide() / MarthaCollectBubble() (Game.cs 1196-1202) gated ONLY
+    on hp>0 && T<=0 - they OMITTED the parked test (GlobalPosition.X > -8000) that every other
+    standing gate rides (GetTauntBody 5141, UndeadAt 5204, dbg census 7141).
+  * So the gem census (6180) and the Pickup.cs ride (144/163) folded the PARKED seat through
+    WrapDelta on the 2400x1800 torus: the lattice copy nearest every gem sits at
+    (-9000 + 4*2400, -9000 + 5*1800) = (600, 0) - a FIXED world point ~600 px from origin, right
+    by the run start. With _magnetT live every gem competes; ones nearer the phantom than the
+    nearest member rode 380 px/s into that dead point. Exactly the user's dual-pull.
+- FIX (Game.cs 1188-1206): both accessors now carry the SAME parked test as every other standing
+  gate (&& _marthaBody.GlobalPosition.X > -8000.0f). One accessor still owns both routes (ROUND-13
+  law); seated Martha's bubble/radius maths UNCHANGED bit-for-bit; parked Martha now claims
+  NOTHING on either route, as the accessor comment (1191: "off-field ... claims nothing") always
+  promised. //T// markers untouched.
+- Cross-lane read: this phantom stream is ALSO the leading suspect for the bug #3 drop/gem
+  "stuck in a line" witnesses (drops rode the same phantom via Pickup.cs). Bug #3 verdict still
+  owed by hand-play before stripping the 168 TEMP-FOLD markers - NOT stripped this commit.
+- MSBuild CLI floor clean: exactly the 5 known warnings. Fresh dll staged to all four user-tree
+  slots (byte-verified).

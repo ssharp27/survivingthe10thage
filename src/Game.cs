@@ -1193,13 +1193,20 @@ public partial class Game : Godot.Node2D
 	// (the new pool has an HP/collection-range kind) x the leader aura x her mirrored Elixir of Magnitude.
 	// Radius, not a multiplier: Pickup.cs stays out of her private clocks, and UpdateGems asks the SAME
 	// accessor for her gem bubble, so one source owns both routes.
+	// ROUND 28c fix (user hand-play 2026-12-05: XP gems reeled into a FIXED map point next to the player
+	// on a Yu run): the parked seat (Hew off-field: UpdateMartha parks her at -9000 and RETURNS with
+	// hp armed, T at 0) passed the old three-term gate, so WrapDelta folded the parked body through
+	// the 2400x1800 torus and a PHANTOM claimant sat at a fixed lattice point - the magnet fed it as a
+	// real rival. The gate now carries the SAME parked test GetTauntBody / the dbg census ride (X > -8000),
+	// so off-field Martha claims nothing on either route and only seated-Marta vacuums, as the comment
+	// above always promised.
 	public Godot.Node2D MarthaForRide()
 	{
-		return (_marthaBody != null && _marthaHp > 0.0 && _marthaT <= 0.0) ? _marthaBody : null;
+		return (_marthaBody != null && _marthaHp > 0.0 && _marthaT <= 0.0 && _marthaBody.GlobalPosition.X > -8000.0f) ? _marthaBody : null;
 	}
 	public float MarthaCollectBubble()
 	{
-		return (_marthaBody != null && _marthaHp > 0.0 && _marthaT <= 0.0) ? 110.0f * (float)_marthaCol * (float)LeaderCollectMul() * (_muElixMagT > 0.0 ? 1.10f : 1.0f) : -1.0f;
+		return (_marthaBody != null && _marthaHp > 0.0 && _marthaT <= 0.0 && _marthaBody.GlobalPosition.X > -8000.0f) ? 110.0f * (float)_marthaCol * (float)LeaderCollectMul() * (_muElixMagT > 0.0 ? 1.10f : 1.0f) : -1.0f;
 	}
 
 	// for contact/projectile damage: downed bodies are hit-able, just never chased
