@@ -471,7 +471,7 @@ public partial class Game : Godot.Node2D
 	Godot.CanvasLayer _summary;
 	bool _campfireWaiting = false;
 	string _campfireChoice = "";
-	// run summary exit rail: one ChangeSceneToFile per dismiss, so the reload can never loop
+	// run summary exit rail: one scene reload per dismiss, so the restart can never loop
 	bool _summaryRetried = false;
 	// pause card: persistent card + pilot open-once valve + the ESC-close handoff flag
 	Godot.CanvasLayer _pauseCard = null;
@@ -813,7 +813,7 @@ public partial class Game : Godot.Node2D
 		Godot.Collections.Array<Godot.Sprite2D> _puffs = new();
 		Godot.Collections.Array<double> _puffLife = new();
 		Godot.Texture2D _fxPuffTex = null;
-		const int PUFF_POOL = 32;      // ~3 plants/s per striding body x 0.3 s life: a big horde fits (pick)
+		const int PUFF_POOL = 96;      // ~1.5 live slots per striding body: the old 32 filled at ~20 walkers and silenced every later plant at horde sizes (pool math) - sized up + recycle this lap (ROUND 29)
 		const double PUFF_LIFE = 0.30;   // seconds a puff stays drawn (pick)
 		const float PUFF_FROM = 0.8f;    // scale at the plant: dustpuff.png is a 17x9 chunky cloud (pick)
 		const float PUFF_TO = 1.5f;      // spread it drifts to before it clears (pick)
@@ -4517,22 +4517,36 @@ public void RegisterEnemy(Combatant e)
 	}
 
 	// One grit puff at a planted foot: next free slot, jittered so a clump walking in
-	// step never prints a perfect row of grit. The pool is pure VFX: a FULL pool simply
-	// drops the puff, so visuals can never block or delay a step.
+	// step never prints a perfect row of grit. Pure VFX pool: a FULL pool recycles the OLDEST
+	// live puff instead of dropping the plant, so visuals can never block or delay a step.
+	// (ROUND 29, pool math not playtest: ~5 plants/s x 0.30 s life ~ 1.5 live slots per striding
+	// body, so the old 32-slot pool filled at ~20 walkers and every later plant went silent -
+	// the hand-play symptom "no puffs under enemies" at horde sizes. Pool sized to 96 this lap
+	// AND recycle landed; a seat smoke run cannot prove the fix - hand-play owns it.)
 	public void SpawnDustPuff(Vector2 at)
 	{
+		int slot = -1;
 		for (int i = 0; i < _puffs.Count; i++)
 		{
-			if (_puffLife[i] > 0.0)
-				continue;
-			_puffLife[i] = PUFF_LIFE;
-			Godot.Sprite2D s = _puffs[i];
-			s.GlobalPosition = at + new Vector2((float)Rng.RandfRange(-3.0f, 3.0f), (float)Rng.RandfRange(-2.0f, 1.0f));
-			s.Rotation = (float)Rng.RandfRange(-0.5f, 0.5f); // a clump never puffs identically
-			s.Scale = new Vector2(PUFF_FROM, PUFF_FROM);
-			s.Modulate = new Color(1.0f, 1.0f, 1.0f, PUFF_ALPHA);
-			return;
+			if (_puffLife[i] <= 0.0)
+			{
+				slot = i;
+				break;
+			}
 		}
+		if (slot < 0)
+		{
+			slot = 0; // full pool: the longest-lived puff is nearly cleared anyway - spend it
+			for (int i = 1; i < _puffLife.Count; i++)
+				if (_puffLife[i] < _puffLife[slot])
+					slot = i;
+		}
+		_puffLife[slot] = PUFF_LIFE;
+		Godot.Sprite2D s = _puffs[slot];
+		s.GlobalPosition = at + new Vector2((float)Rng.RandfRange(-3.0f, 3.0f), (float)Rng.RandfRange(-2.0f, 1.0f));
+		s.Rotation = (float)Rng.RandfRange(-0.5f, 0.5f); // a clump never puffs identically
+		s.Scale = new Vector2(PUFF_FROM, PUFF_FROM);
+		s.Modulate = new Color(1.0f, 1.0f, 1.0f, PUFF_ALPHA);
 	}
 	
 	// grit puffs: spread + lift + clear over PUFF_LIFE, then park off-world and go fully
@@ -5399,7 +5413,7 @@ public void RegisterEnemy(Combatant e)
 	 GD.Print("[10thAge] (martha) Martha is down to a quarter - running home to Hew to weld"); // the 25% beat
 	 _marthaFlee = true; // chipped: the lanes below walk her home (the bite scan still rides)
 	 }
-	  else if (_marthaFlee && _marthaHp > fleeCap * MARTHA_FLEE) // ROUND 13: the release rides the SAME 25% line that armed it
+	  else if (_marthaFlee && _marthaHp > fleeCap * MARTHA_WELD) // ROUND 29 (user 2026-12-05 hand-play: "Martha should repair up to 75% of her HP when she runs to Hew before she ventures back out to fight again"): the release rides the 75% WELD line, not the 25% arming line
 	  {
 	   _marthaFlee = false; // ROUND 13 (user: "Martha spent most of the time sitting next to Hew ... When she is
 	  // above 25%, she should always be running out to attack targets within Hew's attack range"): the latch
@@ -5407,8 +5421,12 @@ public void RegisterEnemy(Combatant e)
 	  // home and parked inside the 34 px seat, and never hunted a thing. The release is now the SAME 25% line
 	  // that armed it - the user's own number. The 75% line stays exactly where it belongs, as the WELD gate
 	  // at the top of UpdateMartha (that law is not touched).
+	   // ROUND 29 correction: the ROUND 13 release above was moved BACK to the 75% weld line by
+	   // the user's 2026-12-05 hand-play law quoted at the top of this latch - she welds on the
+	   // run home to three quarters of her OWN ceiling before the hunt lanes reopen. ROUND 13's
+	   // parking fix stays covered by the round-23 homeRun lane (the leash home-walk outranks the prey chase).
 	   if (_pilot)
-	  GD.Print("[10thAge] (martha) Martha climbs past a quarter and falls in line"); // ROUND 13: the release beat moved to 25%
+	  GD.Print("[10thAge] (martha) Martha welds past three quarters and falls in line"); // ROUND 29: the release beat moved back to 75%
 	  }
 	 // ROUND 9's grey-while-repairing law now rides the NEW repair mode too (round 10 made repair
 	 // its OWN mode): chipped iron welding on the run home greys - a lighter flat tone than the
@@ -9104,20 +9122,22 @@ private void UpdateSpirits(float delta)
 	private void _OnSummaryDismissed()
 	{
 		// user card law 2026-12-05: the button IS the exit - dismiss hides the card, thaws
-		// the tree, and reloads res://Main.tscn, which boots at the character-select door
-		// (Game._start: "the game opens at character select"). The M1 "run stays over" +
+		// the tree, and RELOADS the running scene, which boots back at the character-select
+		// door (Game._start: "the game opens at character select"). The M1 "run stays over" +
 		// R-rail decision is superseded by this rail.
+		// ROUND 29 (user hand-play 2026-12-05): the ChangeSceneToFile("res://Main.tscn") twin
+		// "does nothing, it just closes the window" under their launcher - this rail now rides
+		// the engine's own ReloadCurrentScene restart idiom; the NEXT hand-play owns its verdict.
 		if (_summary != null)
 			_summary.Hide();
 		GetTree().Paused = false;
 		if (_summaryPrinted && !_summaryRetried)
 		{
 			_summaryRetried = true;
-			// the engine's own restart path (the old retry rail used it the same way, and
-			// neither rail was ever run-verified by a human hand - hand-play owns the verdict):
-			// the main loop relaunches with this scene.
-			GD.Print("[10thAge] summary dismissed - reloading res://Main.tscn (character select boots first)");
-			GetTree().ChangeSceneToFile("res://Main.tscn");
+			// the engine's own restart idiom: reload the running scene from the top (its
+			// ChangeSceneToFile twin closed the window - see the ROUND 29 note above).
+			GD.Print("[10thAge] summary dismissed - reloading the current scene (character select boots first)");
+			GetTree().ReloadCurrentScene();
 		}
 	}
 
