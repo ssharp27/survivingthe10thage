@@ -4820,10 +4820,18 @@ public void RegisterEnemy(Combatant e)
 	// Heal-orb FX (user 2026-12-03): "just a nice brief bunch of crosses floating up" over the
 	// healed body - Pickup.cs calls this at the collect with the RETARGET body's foot under it. Three
 	// staggered crosses on FIXED offsets: no Rng pull, an FX draw must never shove the game-stream
-	// roll track. The heal already committed at the caller: this lane only paints.
+	// roll track. The heal already committed at the caller: this lane only paints. ROUND 29: the offsets
+	// are centred on the body MIDDLE (the rim-pinned class band), not head-high - hand-play asked for
+	// "more in the middle of the player character"; the look, the life and the rise stay as approved.
 	public void SpawnHealFx(Vector2 p)
 	{
-		Vector2[] lot = new Vector2[] { new Vector2(-13.0f, -22.0f), new Vector2(3.0f, -34.0f), new Vector2(17.0f, -26.0f) }; // bunch: chest | head | shoulder
+		// ROUND 29 (user hand-play 2026-12-05: "healing looks good but needs to be more in the middle of the
+		// player character"): the old bunch started chest/head-high and, riding the 33.6 px float, ended ABOVE
+		// the crown. The rig origin is the base RIM (feet), so the class band (miniScale 0.75 on ~118-px canvases,
+		// rim 7 / Yu 17.5 / Athios 31 / Hew 34) puts the BODY MIDDLE at ~y -34 stage px. Offsets now centre the
+		// whole sweep on that middle: travel centres -30.8 / -40.8 / -34.8 (mean -35.5), x band 30 px wide centred
+		// on the body, so the crosses read ACROSS the torso instead of drifting over the head.
+		Vector2[] lot = new Vector2[] { new Vector2(-14.0f, -14.0f), new Vector2(2.0f, -24.0f), new Vector2(16.0f, -18.0f) }; // bunch: left hip | upper torso | right hip
 		for (int k = 0; k < 3; k++)
 		{
 			for (int i = 0; i < _crossFx.Count; i++)
@@ -4832,7 +4840,7 @@ public void RegisterEnemy(Combatant e)
 					continue; // busy slot: this cross takes the next free one
 				_crossT[i] = CROSS_LIFE;
 				_crossFx[i].Modulate = new Color(1.0f, 1.0f, 1.0f, 1.0f); // fresh paint: UpdateHealFx fades it down each frame
-				_crossFx[i].GlobalPosition = WrapNearCamera(p + lot[k]); // head-high start, folded like every FX lane
+				_crossFx[i].GlobalPosition = WrapNearCamera(p + lot[k]); // mid-body start, folded like every FX lane
 				break; // cross placed: claim it and move on
 			}
 		}
