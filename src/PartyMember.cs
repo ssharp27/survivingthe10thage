@@ -617,9 +617,11 @@ public partial class PartyMember : Godot.Node2D
 	// standing model for the same window. VISUAL-ONLY clock, zero gameplay math rides this.
 	public double angerT = 0.0;
 	Godot.Node2D _angPop = null; // the vein-pop stamp: a body child, so the fold-follow rides free like the chip's
+	Godot.Sprite2D _angMark = null; // art-rail vein stamp child of _angPop: null = the greybox strokes below
 	
 	readonly double RAGE_LASTS = 10.0; // user number: the rage window is 10 s
 	readonly double RAGE_SPD = 1.5; // user number: attack 50% faster (EffCooldown divisor)
+	const float RAGE_MARK_PX = 26.0f; // the anger rail reads this wide in stage px (the 26 px cut at 1:1, ROUND 29 approval)
 	
 	// CLAW kit state (Athios, 2026-11-19): the combo is a SWING COUNTER, not the dagger's twinArm
 	// bool - the 2026-11-21 CLAW LINE law (user hand-play: overlapping strikes were the BUG, the march must
@@ -1519,34 +1521,62 @@ public partial class PartyMember : Godot.Node2D
 		// ANGER MARK build (user 2026-12-03): four short red strokes around a 2 px void read as the
 		// anime vein-pop; pure ColorRect children of a body-child node (no PNG ever), hidden until the
 		// FrenzyParty clock runs. Off the y-58 ds label lane and the x+12 chip lane: it parks TOP-LEFT.
+		// ROUND 29 (user hand-play 2026-12-05: "the rage_veins_26 you managed to generate from it looks
+		// good, so let's go with that. Make sure it's closer to the player character's heads."): the rail
+		// is the user's OWN hand-drawn vein, cut straight from their pasted PNG through the 6-step
+		// converter (art/fx/rage_anger_mark.png: 26 px canvas, ONE component, 0 chips, corner alphas 0,
+		// 390 visible px, soft alpha 0.85 of visible) - RESIZED, never regenerated. It replaces the four
+		// strokes when it loads; a null load keeps the greybox EXACTLY as shipped, so the smoke contract
+		// never depends on art. The anchor moves IN and UP for the head band: the mini rig origin sits ~39
+		// px above the node, the crown reads ~y -83 and the torso middle ~y -35, so the head band is y
+		// -70..-45 and the old (-38,-50) floated 13 px OUTSIDE the head; -30 tucks the stamp's right edge
+		// against it. x still stays left of the x -24 ds label lane and clear of the x+12 chip lane.
 		_angPop = new Godot.Node2D();
-		_angPop.Position = new Vector2(-38.0f, -50.0f); // top-left above the head
+		_angPop.Position = new Vector2(-30.0f, -60.0f); // head band, tucked left of the crown
 		_angPop.Visible = false; // reads only while angerT > 0 (the per-frame block below flips it)
 		AddChild(_angPop);
-		Godot.ColorRect _angU = new Godot.ColorRect();
-		_angU.Size = new Vector2(3.0f, 5.0f);
-		_angU.Position = new Vector2(-1.5f, -8.0f); // top stroke over the void
-		_angU.Color = new Color(0.88f, 0.24f, 0.24f, 1.0f); // rage red
-		_angU.ZIndex = 6; // the chip rung: above the body, under the die ink
-		_angPop.AddChild(_angU);
-		Godot.ColorRect _angD = new Godot.ColorRect();
-		_angD.Size = new Vector2(3.0f, 5.0f);
-		_angD.Position = new Vector2(-1.5f, 3.0f); // bottom stroke
-		_angD.Color = new Color(0.88f, 0.24f, 0.24f, 1.0f);
-		_angD.ZIndex = 6;
-		_angPop.AddChild(_angD);
-		Godot.ColorRect _angL = new Godot.ColorRect();
-		_angL.Size = new Vector2(5.0f, 3.0f);
-		_angL.Position = new Vector2(-8.0f, -1.5f); // left stroke
-		_angL.Color = new Color(0.88f, 0.24f, 0.24f, 1.0f);
-		_angL.ZIndex = 6;
-		_angPop.AddChild(_angL);
-		Godot.ColorRect _angR = new Godot.ColorRect();
-		_angR.Size = new Vector2(5.0f, 3.0f);
-		_angR.Position = new Vector2(3.0f, -1.5f); // right stroke
-		_angR.Color = new Color(0.88f, 0.24f, 0.24f, 1.0f);
-		_angR.ZIndex = 6;
-		_angPop.AddChild(_angR);
+		// ONE centred stamp at the chip rung when the rail loads; the rail read stays RAGE_MARK_PX stage
+		// px whatever the canvas height, NEAREST like the painted minis so the painted edges stay hard.
+		// Children inherit _angPop.Visible, so the per-frame gate below stays untouched, and the art
+		// branch and the greybox branch are mutually exclusive: the strokes never fight the stamp.
+		Godot.Texture2D _angTex = GD.Load("res://art/fx/rage_anger_mark.png") as Godot.Texture2D;
+		if (_angTex != null)
+		{
+			_angMark = new Godot.Sprite2D();
+			_angMark.Texture = _angTex;
+			_angMark.Set("texture_filter", 0); // NEAREST like the painted minis: hard edges
+			_angMark.Scale = new Vector2(RAGE_MARK_PX / _angTex.GetHeight(), RAGE_MARK_PX / _angTex.GetHeight()); // rail read stays 26 stage px
+			_angMark.ZIndex = 6; // the chip rung: above the body, under the die ink
+			_angPop.AddChild(_angMark);
+		}
+		else
+		{
+			// greybox exactly as shipped: four strokes around a 2 px void.
+			Godot.ColorRect _angU = new Godot.ColorRect();
+			_angU.Size = new Vector2(3.0f, 5.0f);
+			_angU.Position = new Vector2(-1.5f, -8.0f); // top stroke over the void
+			_angU.Color = new Color(0.88f, 0.24f, 0.24f, 1.0f); // rage red
+			_angU.ZIndex = 6; // the chip rung: above the body, under the die ink
+			_angPop.AddChild(_angU);
+			Godot.ColorRect _angD = new Godot.ColorRect();
+			_angD.Size = new Vector2(3.0f, 5.0f);
+			_angD.Position = new Vector2(-1.5f, 3.0f); // bottom stroke
+			_angD.Color = new Color(0.88f, 0.24f, 0.24f, 1.0f);
+			_angD.ZIndex = 6;
+			_angPop.AddChild(_angD);
+			Godot.ColorRect _angL = new Godot.ColorRect();
+			_angL.Size = new Vector2(5.0f, 3.0f);
+			_angL.Position = new Vector2(-8.0f, -1.5f); // left stroke
+			_angL.Color = new Color(0.88f, 0.24f, 0.24f, 1.0f);
+			_angL.ZIndex = 6;
+			_angPop.AddChild(_angL);
+			Godot.ColorRect _angR = new Godot.ColorRect();
+			_angR.Size = new Vector2(5.0f, 3.0f);
+			_angR.Position = new Vector2(3.0f, -1.5f); // right stroke
+			_angR.Color = new Color(0.88f, 0.24f, 0.24f, 1.0f);
+			_angR.ZIndex = 6;
+			_angPop.AddChild(_angR);
+		}
 
 		_chanBg = new Godot.ColorRect();
 

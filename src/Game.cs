@@ -6071,6 +6071,12 @@ private void UpdateSpirits(float delta)
 					cands[q].hp += (float)SPIRIT_HEAL;
 					if (cands[q].hp > cands[q].EffMaxHp())
 						cands[q].hp = (float)cands[q].EffMaxHp(); // clamp at each own ceiling
+					// FX (user 2026-12-05: also add the heal FX to the minion from Yu's leader passive): the
+					// vigil's drink reads with the SAME cross bunch as every other heal lane (the potion orb in
+					// Pickup.cs and the kindle ring), same pool, life and rise: it is one shared FX law across
+					// the squad, not a special spirit rig. Same recentred offsets as ROUND 29's torso-anchored
+					// lot, so it sits across the body like the potion heal, and the pool's fold law rides free.
+					SpawnHealFx(cands[q].GlobalPosition);
 				}
 				_lbSpiritTaken++;
 				GD.Print("[10thAge] (bonus) kindness spirit heals ALL wounded allies: " + cn + " for 5 hp");
