@@ -253,6 +253,10 @@ public partial class Combatant : Godot.Node2D
 
 	public double thunderDps = 0.0;
 	public double thunderT = 0.0;
+	// ROUND-33 kill attribution for the Explosive Finale lane: the damage of the thunder tick that
+	// ENDED this body (0 = some other source ended it). Bodies are fresh Enemy instances per spawn,
+	// so the zero default is the whole reset - no per-run clear needed.
+	public double thunderKill = 0.0;
 
 	public void Thundermark(double dps, double dur)
 	{
@@ -272,6 +276,8 @@ public partial class Combatant : Godot.Node2D
 		if (thunderT < 0.0)
 			thunderT = 0.0;
 		TakeDamage(thunderDps * delta); // thundermark kills ride the shared kill scan like any other
+		if (hp <= 0.0f)
+			{ thunderKill = thunderDps * delta; } // ROUND-33: THIS tick ended this body - Game.cs detonates the finale with this number
 		if (thunderT <= 0.0)
 			thunderDps = 0.0; // expiry clears the dps (same fix as the burn/bleed/poison/necrotic pairs)
 	}

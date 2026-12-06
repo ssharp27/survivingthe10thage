@@ -4148,6 +4148,13 @@ public void RegisterEnemy(Combatant e)
 			else
 			{
 				CinderBurst(c); // cinder bloom: burst BEFORE the corpse is freed (reads its live pos + stamp)
+				// ROUND-33 (user 2026-12-06 hand-play: the Hew Explosive Finale "doesn't trigger
+				// still from the splash upgrade"): Thundermark deaths used to fall out of this
+				// scan with no detonation at all, so a Hew whose cannon mostly finished bodies
+				// through the DoT loosed no shockwave and never reached the yellow pop. thunderKill
+				// says which thunder tick ended this body; every other exit stays as it was.
+				if (c.thunderKill > 0.0)
+					ExplosiveFinale(c.GlobalPosition, c.thunderKill); // pos read BEFORE the corpse is freed
 				OnEnemyKilled(c);
 				_enemies.RemoveAt(i);
 			}
@@ -8504,21 +8511,16 @@ private void UpdateSpirits(float delta)
 		for (int i = 0; i < slots; i++)
 			_joinOrder[i] = -1;
 		_joinRng = new Godot.RandomNumberGenerator(); // unseeded on purpose
-		// TEMP DIAGNOSTIC (2026-12-01 debug aid for the next hand-play): Hew is OUT of the
-		// recruitment pool for this lap - the scan below skips him, so a hand-play can only
-		// meet him when HE wins the seat (TrySeatLeader + the stage pick stay untouched) and
-		// he can never strand as an escort recruit. WHY: the ROUND-14 weak-start law makes a
-		// Hew-led open nearly unwinnable, so he almost never recruits early and the boundary
-		// episode behind him was untestable. To put him back: delete the Equals("Hew") clause
-		// AND this whole block comment. The dry-pool lanes already handle the shorter pool.
+		// ROUND-33 (user 2026-12-06): the 2026-12-01 TEMP diagnostic that benched Hew out of this
+		// draw is REMOVED - he rides the recruit pool like every other roster PC. The dry-pool
+		// lanes below already handled the shorter pool, so nothing else had to change.
 		int[] pool = new int[_party.Count];
 		int poolCount = 0;
 		foreach (PartyMember pm in _party)
 		{
 			// the leader obviously can't recruit itself (user rule); the table itself stays
 			// leader-agnostic so any PC can show up when another one leads the run
-			// TEMP (2026-12-01): pm.displayName != "Hew" keeps Hew off the recruit draw
-			if (!pm.isLeader && pm.memberIndex < JOIN_W[row].Length && pm.displayName != "Hew")
+			if (!pm.isLeader && pm.memberIndex < JOIN_W[row].Length)
 				{ pool[poolCount++] = pm.memberIndex; }
 		}
 		for (int s = 0; s < slots && poolCount > 0; s++)

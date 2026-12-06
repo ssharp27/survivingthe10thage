@@ -2584,3 +2584,60 @@ ROUND 32 - 2026-12-06: spiderweb slam FX (code-drawn), tier-gate UNLOCKS, ring w
   hand-play veto; fog_sigil re-paste owed before the GDScript port (4a godot-cpp->dll infeasible, no C++ compiler).
 - MARKERS: //T// baseline 35/45/0/0 (Game/PartyMember/Enemy/Pickup) held at every audit this lap. RESUME_NOTES.md is
   append-only: NEW block, nothing earlier rewritten.
+
+================================================================================================
+ROUND 33 - 2026-12-06: Hew Explosive Finale pop FAIL -> Thundermark kill attribution; Hew back
+  in the recruitment draw; spiderweb slam FX FAIL -> art rail REOPENED, no art produced yet
+================================================================================================
+- USER VERDICTS (first hand-play reads off the 2026-12-06 sweep checklist, build was tip 301cd8f):
+  item 9 HEW/MARTHA FINALE detonation pop = FAIL, "doesn't trigger still from the splash upgrade" - the upgrade in
+  hand settled as the EXPLOSIVE FINALE card (Hew row 64, "Kill Blast 25/50/75% Damage"; the SAME name also sits on
+  Stack row 23, the burn-trigger lane, which is NOT the lane in play). No shockwave, no yellow pop. item 1 SPIDERWEB
+  SLAM FX = FAIL, "it looks like a star": the code-drawn crack fan reads as straight spokes out of a core, not a web;
+  the user leans toward a PNG FX for this one. USER REQUEST: "add Hew back to the recruitment draw."
+- HEW LANE ROOT CAUSE (symptom + reasoning, nothing measured): Thundermark (Hew's cannon DoT, Combatant.cs) killed
+  bodies through the SHARED kill scan in Game.cs without ever routing them into ExplosiveFinale - and that is the
+  dominant Hew kill path once the DoT finishes a body, so most of his kills loosed neither a shockwave nor the yellow
+  pop. The detonation itself was fine where it was reached (lance direct hits call it at PartyMember.cs, the Martha
+  bite at Game.cs), and HewKillPop / UpdateHewPopFx mirror the working cinder lane, so the hole was the attribution,
+  not the paint. No damage-attribution mechanism existed on Combatant, so attribution is stamped where it is knowable:
+  the thunder tick that ENDS a body records it.
+- COMBATANT.CS EDITS (342 -> 348 lines, now 348): new public thunderKill double field beside the thunderDps/thunderT
+  pair (0 = some other source ended this body; bodies are fresh Enemy instances per spawn, so the zero default IS the
+  reset - no per-run clear lane needed). TickThundermark records the killing tick's damage right after TakeDamage when
+  hp <= 0, ahead of the expiry clearing thunderDps so the number is still readable.
+- GAME.CS EDITS (11 in / 9 out, now 9,662 lines): (1) kill scan, non-boss branch - if thunderKill > 0 the corpse
+  detonates ExplosiveFinale at its own position with that tick's damage, read BEFORE OnEnemyKilled QueueFrees it and
+  beside the working CinderBurst call. ExplosiveFinale keeps its own gate (hew == null || exploRank <= 0 returns), so
+  the route is inert while the card is not in the pile, and its ring scan still skips already-spent bodies: the
+  ROUND-24 no-chaining law untouched, and a body the shockwave ends never detonates on its own. (2) BuildJoinLottery -
+  the 2026-12-01 TEMP diagnostic that benched Hew OUT of the recruit draw is REMOVED (its block comment AND the
+  displayName != "Hew" clause), so he rides the pool like every other roster PC and hand-play can finally reach the
+  lane above. The dry-pool lanes below already handled the shorter pool, so nothing else had to move.
+- ART RAIL: the item-1 slam FAIL REOPENS the rail (the ROUND-32 code-drawn decision is superseded for that FX). The
+  PNG attempt failed on an infrastructure error (both generate jobs: "Invalid credential"), so there is NO art to
+  show behind the approval gate and NOTHING was wired or committed on the rail this lap - the PNG-vs-code-rework call
+  is owed to the user before any slam change ships.
+- COMPILE FLOOR (MSBuild CLI Debug, assistant-only law: the user does not build in VS): exit 0, EXACTLY the 5 known
+  warnings (3x CS0618 godot_mcp dock API + CS0414 CRESCENT_FLOOR + CS0414 SEL_RING_PAD), 0 errors.
+- //T// AUDIT post-lap (count per file): Game=35 PartyMember=45 Enemy=0 Pickup=0 Boss=0 Combatant=0 - baseline held;
+  the new comments are plain // and no marker moved.
+- MIRROR: copyPD_qa21.py re-run = canonical refresh BEFORE the valve: 7 src + 5 ui files byte-verified from WORKTREE,
+  art/fx passthrough 58 files (no new PNG this lap), imported-cache entries mirrored 0. Fresh natives dll sha1
+  982d9a4103dbddcd (1,270,272 B) / pdb sha1 6ba3a8e9d5e7a6b2 (631,108 B) STALE-FIXED into the four copyPD_qa3 slots;
+  r32_stage_dll.py staged the same pair into the project .godot\mono\temp slots (bin/obj SLOT-SAME from the MSBuild
+  run, ref/refint SLOT-WROTE).
+- PD625 VALVE (copyPD_qa3, headless console, one godot process per run): parse RunSummary.gd rc0; cardparse load rc0
+  cardline=True; boot --quit-after 900 rc0, bootlines=23, errbytes=0, selectish=2, badlines=0. SEAT = SMOKE ONLY -
+  headless never enters play, so NO measured playtest window is claimed for the finale pop, the recruit draw or the
+  slam FX look.
+- HAND-PLAY OWED (fresh, user launcher handplay.log): the Hew Explosive Finale pop + shockwave on his OWN kills now
+  that he is back in the draw (both the lance direct hit and the Thundermark DoT death must pop yellow); and the
+  slam-FX direction call (PNG vs code rework) owed before that FX ships.
+- STILL OWED from earlier laps (unchanged): ROUND-32 items 2-4 (tier mix, ring wave, charging packs), ROUND-31 trio,
+  ROUND-30 trio (Martha flee / leash / leader-down Defeat), ROUND-30g items 8 (Hew cog roll + 20 s expiry; item 9 is
+  now FAIL and was fixed this lap), docs/fx-style-guide.md hand-play veto; fog_sigil re-paste owed before the GDScript
+  port (4a godot-cpp->dll infeasible, no C++ compiler).
+- MARKERS: //T// baseline 35/45/0/0 (Game/PartyMember/Enemy/Pickup) held at every audit this lap. RESUME_NOTES.md is
+  append-only: NEW block, nothing earlier rewritten. The ROUND-32 block above keeps its superseded art-rail-closed
+  read for THAT lap; the item-1 FAIL that reopened the rail is recorded here, not patched into it.
