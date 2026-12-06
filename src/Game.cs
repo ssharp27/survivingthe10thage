@@ -984,11 +984,11 @@ public partial class Game : Godot.Node2D
 		// again, and STILL chomps anything that comes within band while running back (the BROKEN
 		// yard-time above stays the hard fail - the flee just makes 0 hp a burst-fail route).
 		const double MARTHA_REGEN = 1.0;     // user: 1 hp per second recovered while within MARTHA_NEAR of Hew
-		const double MARTHA_FLEE = 0.25;     // user: pool fraction that sends her home to weld herself
+		const double MARTHA_FLEE = 0.10;     // user: pool fraction that sends her home to weld herself (ROUND 30 user hand-play 2026-12-06: she only comes for repair at 10%, not the old 25% - the weld-to-75% release law stands)
 		const double MARTHA_WELD = 0.75;     // user: pool fraction she welds back to before falling in line
 		const double MARTHA_FLEE_SPD = 2.0;  // assistant pick (retune by eye): home-run speed multiplier while chipped
 		const double MARTHA_NEAR = 100.0;  // assistant pick (retunable): px within which Hew's presence DOUBLES the repair tick
-		const double MARTHA_LEASH = 180.0; // ROUND 25 (user): +50% leash (120 px felt short in hand-play): px past which she runs back to Hew by the shortest (wrap) route
+		const double MARTHA_LEASH = 270.0; // ROUND 25 (user): +50% leash (120 px felt short in hand-play), THEN ROUND 30 (user hand-play 2026-12-06): another +50% roam range (180 px): px past which she runs back to Hew by the shortest (wrap) route
 		const double MARTHA_PULL = 140.0;  // assistant pick (mirrors TAUNT_PULL): how far the horde notices her at all
 		const double MARTHA_FIND = 620.0;  // assistant pick (mirrors UNDEAD_FIND): she chews live prey this far
 		const double MARTHA_HUNT = 200.0;  // assistant pick (retunable): px around HEW inside which prey counts as HERS (flank guard: she guards the squad, not the map - hand-play 2026-11-23)
@@ -5410,7 +5410,7 @@ public void RegisterEnemy(Combatant e)
 	 if (_marthaHp <= fleeCap * MARTHA_FLEE && _marthaHp > 0.0)
 	 {
 	 if (!_marthaFlee && _pilot)
-	 GD.Print("[10thAge] (martha) Martha is down to a quarter - running home to Hew to weld"); // the 25% beat
+	 GD.Print("[10thAge] (martha) Martha is down to a tenth - running home to Hew to weld"); // the 10% beat (ROUND 30)
 	 _marthaFlee = true; // chipped: the lanes below walk her home (the bite scan still rides)
 	 }
 	  else if (_marthaFlee && _marthaHp > fleeCap * MARTHA_WELD) // ROUND 29 (user 2026-12-05 hand-play: "Martha should repair up to 75% of her HP when she runs to Hew before she ventures back out to fight again"): the release rides the 75% WELD line, not the 25% arming line
@@ -9557,6 +9557,19 @@ private void UpdateSpirits(float delta)
 
 	private void CheckTpk()
 	{
+		// ROUND 30 (user hand-play 2026-12-06, exact law): LEADER DOWN = DEFEAT. "If the leader
+		// goes down right now, we should consider this an automatic defeat. There's a chance for
+		// soft locking where the leader is stable and nothing is stood on the leader, so leader
+		// down = defeat." The old two-way test kept a downed-but-stable LEADER alive while any ally
+		// could act - but a felled leader never stands back in as leader, so the fall now ends the
+		// run on the spot (same DEAD -> PrintSummary route as a full TPK; the card shows Defeat).
+		// The leader's death saves can no longer rescue a run.
+		if (_leader != null && _leader.joined && (_leader.downed || _leader.eliminated))
+		{
+			_state = StageState.DEAD;
+			PrintSummary("TPK - the leader fell");
+			return;
+		}
 		// TPK, two ways (user rule 2026-10-22 closes the stall): every JOINED member ELIMINATED (3
 		// failed saves), OR nobody can act at all - every joined member is OUT or DOWN-STABLE
 		// (death-save rolls stopped, so the dice cannot save the run either). The old test missed
