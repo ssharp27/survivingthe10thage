@@ -2776,3 +2776,108 @@ ROUND-34 (2026-12-06, lap off tip 3bb33d4) - Hew/Martha Explosive Finale pop: RO
 - STILL OWED (carry, unchanged): ROUND-32 items 2-4, ROUND-31 trio, ROUND-30 trio, ROUND-30g item 8, slam-FX
   PNG-vs-code rail OPEN (fxcore.py, pure-stdlib), docs/fx-style-guide.md veto, fog_sigil re-paste; CLOSED
   this lap: Martha leash (signed off), tier-4 slam look (signed good).
+
+---
+
+## ROUND-37 NIGHT CHECKPOINT (2026-12-06 pm, investigation only - NO code touched, dll stays 7b6155b72af5)
+
+The Lv29/30 hand-play bug cluster (frozen pale band + XP gems never collected + party projectiles
+stalling + Martha HP low->full bounce) is OPEN and under active investigation. This block records
+everything learned in the session so tomorrow can resume straight into the root-cause.
+
+### The pinned arithmetic contradiction (from the user's run log, handplay.log)
+- Census t=405 (Lv 29, log L2397): kills 1121 | xp expected raw 1864 | granted 1873 | pending gems 0
+  | box none | near no live gem. Healthy (granted >= expected as usual, everything collected).
+- Census t=420 (Lv 30): expected 2032 | granted 1925 (SHORT by 107) | pending 0 | box none | near no
+  live gem. Kills in the window paid ~+168 xp expected but only +52 granted, and ZERO live gem
+  carriers at BOTH brackets. Census honest (verified: _dbgGemLive recomputed each tick, skip at
+  UpdateGems L6220 precedes the count at L6227; box/near scans WrapDelta-based), so the XP gap is
+  real: gems from in-window kills vanished WITHOUT payout, or never became live.
+- SpawnGem (Game.cs L1658-1693, read fully) is HONEST: free-slot scan reuses parked slots, pool-full
+  fold picks nearest via WrapDelta, best >= 0 guaranteed -> no silent-drop hole at spawn.
+- ClearEnemies camp sweep (Game.cs L2084-2105) kills with NO gem AND no DbgTrackKill -> invisible to
+  BOTH counters, cannot manufacture the granted<expected gap. DoT/thunder detonation kills DO run the
+  normal kill path (L4168-4170 ExplosiveFinale then OnEnemyKilled -> SpawnGem). Both theories DEAD.
+- No gem TTL/expire lane exists (grep found nothing gem-related); only collect lanes pay + despawn.
+- In-window log prints: THREE "(pickup) xp magnet: whole-field gem vacuum for 6 s" at L2455/2501/2502
+  (three magnet drops L2449/2499/2500) between the censuses. Magnet law (_magnetT>0 widens the bubble,
+  gems ride ~380 px/s to contact dist<14, contact pays) - magnet fired but zero live gems collected:
+  consistent with gems already being mis-skipped as "parked" before any pull ran.
+- In-window elim churn: Hapi DOWN L2462 -> ELIM L2556; Baldrun DOWN L2574 -> ELIM L2699. All allies
+  acted normally per the user; break lives in Game.cs rails.
+
+### Wrap facts re-pinned verbatim (these line numbers are TRUE now; older notes drifted)
+- WrapNearCamera Game.cs L1136; WrapDelta L1150 (fold to camera +/- half-period; leader is the
+  ANCHOR and is never folded).
+- GetCameraCenter Game.cs L2720 = _camera.GlobalPosition (camera follower of the leader): the
+  camera's ABSOLUTE coordinates DRIFT as the party marches.
+- _wrapW/_wrapH default 2400.0/1800.0 at Game.cs L22/23 but are RESIZED per map at L2611-2615
+  (SetWrap); this stage's period is ~29,970 px (census print). The 2400x1800 is the default, not
+  this stage's period.
+- MergeGemClusters is at Game.cs L6388 (confirmed this session; a read at L4245 landed on the
+  leader-perk table - the old note's L6388 was right). Bucket cells key the RAW global position BY
+  DESIGN (L6418-6420 comment), shipped predicate raw DistanceTo.
+
+### PRIME SUSPECT A - the -8000 parked sentinel vs a drifting camera (XP starvation)
+- The parked test X < -8000 (UpdateGems skip L6220; SpawnGem free-slot reads L1664/L1679;
+  MergeGemClusters L6393/L6423; Martha gates L1198/L1202) is an ABSOLUTE coordinate, but live
+  folded positions are camera-anchored within +/- period/2 (~+/-15,000 here). The sentinel is only
+  sane while the camera center stays within ~+/-7,000 of origin. If the march drifts the camera past
+  that, EVERY live gem/pickup lands in the "looks parked" zone: skipped forever before counting,
+  before folding, before pulling -> census shows pending 0 / box none / near none, XP never granted,
+  gems invisible. SpawnGem likewise plants fresh gems inside the dead zone. This single condition
+  reproduces the whole XP symptom AND the honest-zero census at both brackets, with the magnet firing
+  to nothing.
+- UNVERIFIED, first thing tomorrow: does the camera X actually cross ~-7,000 around t=400 on this
+  stage? Cheapest check: temp-print GetCameraCenter() into the DbgXpCensus line (M1_DBG_XP seat),
+  or hunt march-distance prints in handplay.log (3,933 lines, run ends Lv-30 TPK at L2722).
+- If confirmed, smallest fix stops testing the sentinel in absolute space - e.g. park relative to the
+  camera, or a boolean dead-slot array - keeping the pool discipline. Scope creep note: the SAME
+  pattern guards shots/bees/summons/etc (grep -8000: ~40 sites in Game.cs, more elsewhere). Only the
+  gem family (plus Martha's gates, same gate family) is PROVEN sick; fix the gem family first, audit
+  the rest for the same camera-drift crossing before widening.
+
+### PRIME SUSPECT B - the band is a stretched-FX quad stamped from a seam-spanning raw span
+- crop_ring.png (viewed): heavily upscaled ROTATED quads, navy staircase edges = NEAREST-filtered
+  art scaled huge; reads as twin fanned slabs (dagger/sweep sliver family). Band colors sampled
+  (r39_bandcolor.py): dark green (25,41,25), gray (93,100,93), navy (16,37,57), bright yellow-green
+  specks - matches art/fx sweep/dagger palette, NOT gem art.
+- PickPrey carries an explicit wrap opt-out flag: picker PartyMember.cs L5571, raw branch L5623
+  `wrap ? WrapDelta : raw diff`. Callers passing wrap=false: PartyMember.cs L3900 (shieldKit throw),
+  L4214, L4684, L4697 (HEW cannon lane - Hew shows ULT READY in the crop). L4720 area: raw
+  `best.GlobalPosition - p` spans feed Hew's aim/dist math.
+- THEORY: a seam-spanning raw aim (up to ~one period, ~30k px) into a stamp length (len/texW scale,
+  PoseStabFx L5430-5454 family or the Hew/shot FX lane) = giant stretched quad; the near-camera
+  slice through it is exactly the frozen pale band with zig-zag navy edges. The close-engage gate
+  (Hew re-pick L4694 area) can abort re-posing, leaving the giant stamp FROZEN.
+- Dagger lane already verified CLEAN (both PoseStabFx sites L4082/L4172 pass WrapDelta aims;
+  _twinLen single writer L4170). Raw-diff sites still un-swept: PartyMember.cs L3952 ShieldArt
+  rotation heading, L4720 `to =`, L5189, L5300 raw `c.GlobalPosition - p`, axeFx compare L3188.
+
+### Martha HP low->full bounce - open theory (unconfirmed)
+- PartyMember.cs TakeHit L1224 / TakeHitHeavy L1256 use a RAW leader-leash distance; a seam-spanning
+  raw distance misreads the member as far/downed -> revive loop (revive-complete lane Game.cs L4118-4133
+  sets 50% max HP + 2 s invuln). Sweep tomorrow for the smallest wrap-law fix.
+
+### Hand-play verdicts owed (unchanged, dll 7b6155b72af5 fresh in all six user-tree slots)
+- Explosive Finale pop + 30/40/50 ring (ROUND-36 FOLLOW-UP): PAID (user confirmed pop + ring sizes).
+- Black-web spiderweb slam recolor: PAID. STILL OWED: rider puffs, ROUND-32 items 2-4, ROUND-31 trio,
+  ROUND-30 pair, ROUND-30g item 8, docs veto, fog_sigil re-paste.
+
+### Evidence files (all under C:\Users\Steve\AppData\Local\Temp\opencode unless noted)
+- handplay.log (3,933 lines): censuses L2397/L~2603; magnet prints L2449-2502; elim prints L2462-2699.
+- Screenshots 2026-12-06 202624.png / 202614.png (3,838x2,158 real px = 2x display): the band at Lv 30.
+- r39_crop.py + crop_ring.png/_b/_tr, crop_band_bot/top, crop_crescent, crop_gemstack; r39_bandcolor.py.
+- r40_loggrep.py / r40_dumpwin.py: window dumps made this session.
+- Ritual tools: r24_msbuild.py, copyPD_qa21.py, r34_clean_seat.py, r35_stage_user.py.
+
+### Resume list (tomorrow, in order)
+1. Measure the camera: temp-print GetCameraCenter() into DbgXpCensus (M1_DBG_XP), or find march
+   distance in the user log, and confirm whether camera X crosses ~-7,000 near Lv 29/30. If yes, the
+   gem-family sentinel fix is the smoking gun; reproduce cheaply before code change.
+2. Sweep the raw-diff FX sites (L3952/L4720/L5189/L5300/L3188 + the wrap=false PickPrey callers L3900/
+   L4214/L4684/L4697) for a seam-spanning span feeding a stamp scale; confirm the band lane, then fix.
+3. Martha: TakeHit/TakeHitHeavy L1224/L1256 raw-leader checks -> smallest wrap-law fix.
+4. Ship the fix through the full lap ritual (MSBuild, //T// audit Game 41 / PartyMember 45 / Enemy 1,
+   copyPD_qa21 mirror, dll staging into all six user-tree slots, PD seat smoke, new RESUME_NOTES block,
+   explicit-path commit, push, ff-merge user tree).
