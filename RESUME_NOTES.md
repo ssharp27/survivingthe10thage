@@ -2723,3 +2723,31 @@ ROUND-34 (2026-12-06, lap off tip 3bb33d4) - Hew/Martha Explosive Finale pop: RO
   slam-FX PNG-vs-code-rework call (rail OPEN - art/fx/ PNGs are painted by fxcore.py, pure-stdlib, so a
   code-made slam PNG does NOT need the dead generate infra), docs/fx-style-guide.md hand-play veto, fog_sigil
   re-paste owed before the GDScript port.
+
+## ROUND-36 (2026-12-06 late evening - hand-play verdicts on the fresh build land)
+- USER VERDICTS (hand-play on the fresh staged DLL, handplay.log 17:50): (1) "Hew pop is working good now"
+  - the ROUND-34/35 chain of fixes CONFIRMED IN PLAY. Log proof same run: "finale audit live" marker present
+  (fresh-DLL proof), "finale apply" rows climb exploRank 1/2/3, 17 "explo gate" rows with rank=3 dealt rows
+  (ring fires). (2) "radius may be too big" - ANSWERED with facts, no change yet: EXPLO_BLAST_STEP 30.0
+  (Game.cs L1053), ringPx = STEP x exploRank used as the KILL radius (off^2 > ringPx^2 lane L5741/L5748) =
+  30/60/90 px radius at rank 1/2/3. User decides the shrink next; no call paid yet. (3) Martha LEASH RANGE
+  SIGNED OFF good by hand-play - close that owed thread. (4) ogre slam "looks good" = tier-4 slam hand-check
+  item 1 CARRIED from ROUND-32 list: signed good.
+- SLAM COLOUR (user, same verdict): "change the colour of the slam effect to black... Keep the circle
+  indicator red... only the spiderweb style pattern that needs to be black". The three brown web pieces
+  (0.26,0.19,0.13) go black at Game.cs L3388 main crack (+1 //T// citing user line 3388), L3399 branch
+  crack, L3414 inner broken-ring chords (chords are part of the web pattern). UNTOUCHED: red telegraph disc
+  (modulate lane L854), dust ring, dirt clods, dust puffs.
+- FLOOR: MSBuild CLI exit 0, exactly the 5 known warnings. //T// audit: Game 41 (40 + the one new slam
+  marker), Enemy 1, PartyMember 45, Pickup/Boss/Combatant 0 - held. Game.cs 9,680 lines (net 0).
+- MIRROR + STAGING: copyPD_qa21.py 7 src + 5 ui byte-verified, art/fx passthrough 58; fresh dll sha1
+  0d03a3cad9ce (1,271,296 B) / pdb sha1 0f8860a419e8 (631,356 B) STALE-FIXED into all four copyPD_qa3 slots;
+  r35_stage_user.py staged the same pair into all SIX user-tree slots (was d1f71609231a from the ROUND-35
+  lap). User launcher runs the black-web build without recompiling.
+- PD SEAT (copyPD_qa3, headless console, valves OFF): smoke only - 9.0 s rc 0, 0 TEMP-CALIB tokens leaked,
+  0 error-ish lines. Headless never enters play; the black-web look is the user's hand-play verdict, unpaid.
+- HAND-PLAY OWED (fresh build staged): the black web ON the slam beat (the red circle must stay red), and
+  if the radius shrink is wanted: say the new STEP number, one constant change at L1053 rescales all ranks.
+- STILL OWED (carry, unchanged): ROUND-32 items 2-4, ROUND-31 trio, ROUND-30 trio, ROUND-30g item 8, slam-FX
+  PNG-vs-code rail OPEN (fxcore.py, pure-stdlib), docs/fx-style-guide.md veto, fog_sigil re-paste; CLOSED
+  this lap: Martha leash (signed off), tier-4 slam look (signed good).

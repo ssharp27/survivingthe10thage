@@ -3385,7 +3385,7 @@ public void RegisterEnemy(Combatant e)
 				bool longSpoke = (k % 3) != 1; // irregular web: short spokes break the even-clockwork look
 				c.Size = new Vector2(longSpoke ? 112.0f : 74.0f, longSpoke ? 4.0f : 3.0f);
 				c.Position = new Vector2(10.0f, longSpoke ? -2.0f : -1.5f); // starts off-centre: the crack runs outward
-				c.Color = new Color(0.26f, 0.19f, 0.13f, 1.0f); // dark earth: a crack is a shadow over the floor
+				c.Color = new Color(0.0f, 0.0f, 0.0f, 1.0f); //T// (user line 3388) BLACK cracks: "change the colour of the slam effect to black ... only the spiderweb style pattern" - the web reads as charred ground, the red telegraph disc stays untouched
 				c.ZIndex = -1; // floor decal under bodies and the horde like the telegraph
 				pv.AddChild(c);
 				for (int b = 0; b < 2; b++)
@@ -3396,7 +3396,7 @@ public void RegisterEnemy(Combatant e)
 					Godot.ColorRect bc = new Godot.ColorRect();
 					bc.Size = new Vector2(30.0f + (k % 3) * 9.0f + b * 6.0f, 2.0f);
 					bc.Position = new Vector2(3.0f, -1.0f); // starts at the fork point: the branch runs outward off the main crack
-					bc.Color = new Color(0.26f, 0.19f, 0.13f, 1.0f);
+					bc.Color = new Color(0.0f, 0.0f, 0.0f, 1.0f); // black: branch cracks ride the same web pass
 					bc.ZIndex = -1;
 					bp.AddChild(bc);
 					pv.AddChild(bp);
@@ -3411,7 +3411,7 @@ public void RegisterEnemy(Combatant e)
 				inpts[k6] = new Vector2((float)(System.Math.Cos(a0) * 46.0f), (float)(System.Math.Sin(a0) * 46.0f));
 			}
 			inner.Polygon = inpts;
-			inner.Color = new Color(0.26f, 0.19f, 0.13f, 1.0f); // same dark earth as the cracks: the chords read as breaks, not chalk
+			inner.Color = new Color(0.0f, 0.0f, 0.0f, 1.0f); // black too: the chords are part of the web pattern, not the dust
 			inner.ZIndex = -1;
 			s.AddChild(inner);
 			Godot.Polygon2D ring = new Godot.Polygon2D();
