@@ -2475,3 +2475,51 @@ ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
   4b port (4a godot-cpp->dll infeasible, no C++ compiler).
 - MARKERS: //T// baseline 35/45/0/0 held at every audit this lap. RESUME_NOTES.md append-only: NEW block, nothing
   earlier rewritten.
+
+
+## ROUND-31 LEDGER - Rewrite Reality rework: horde FULL freeze, boss-types NEVER frozen (+25% dmg 10 s) (code 7cf69f2)
+- USER REQUESTS (verbatim intent): rework Keeko's Rewrite Reality - "Melee enemy attacks and contact damage should
+  NOT apply during the time freeze" (horde freeze must be FULL: no move, no shots, no slams, no contact) / "mini-boss
+  and boss can be changed to not be frozen" - instead "take 25% increased damage for 10s" / mirror that wording in
+  Keeko's card description.
+- GAME.CS EDITS (9,626 -> 9,626 lines):
+  1. RewriteReality() L2481-2500 re-spliced (20 -> 20 lines): the combatant walk marks every boss-kind body with the
+     private IsBossKind() (kinds mini/mini1/mini2/boss1/boss2/final - the horde in Enemy.cs never carries these) with
+     Combatant.Vulnerable(0.25, 10.0) (max-mark, refresh-never-stack rail reused as-is, Combatant.cs L47) and the
+     horde freeze then ALWAYS runs alongside the mark walk: _freezeT = 10.0 unconditional. No "freeze only if no boss"
+     branch exists.
+  2. FreezeHold() doc L2505 updated to the FULL-freeze law (no chase, shots, slams or contact).
+  3. SEL ult card string L7562: horde "frozen in place for 10 seconds: they cannot move, shoot, slam or touch you.
+     Boss-type enemies instead take 25% increased damage for 10 seconds."
+- ENEMY.CS EDITS (E1-E10, 990 -> 990 lines): contact damage, ogre slam, hurl arcs and body-check lanes ALL gated on
+  !froz - nothing lands on the player while the horde stands frozen.
+- BOSS.CS EDITS (515 -> 515 lines): the three `if (!froz)` guards DELETED - each governed exactly ONE following
+  statement, so deleting the guard makes that statement unconditional = the de-freeze law (boss-types ignore freeze
+  entirely). Drift/charge lanes no longer read freeze; freeze tint paint -> white (B1) with the tint doc block L299-302
+  rewritten (B12); B3 comment + B13 dance-comment fix. No code `froz` reference left in Boss.cs (only the white-paint
+  line L304 mentions it in text).
+- PARTYMEMBER.CS EDITS (5,668 -> 5,668 lines): P3 ult print "freezes every horde enemy (incl. any that spawn) in
+  place for 10 s - no chase, shots, slams or contact damage - boss-type bodies instead take 25% increased damage for
+  10s"; P4/P5 comment lines synced (double-tab anchors).
+- FLOORS: MSBuild CLI Debug = exit 0, EXACTLY the 5 known warnings (3x CS0618 godot_mcp + CS0414 CRESCENT_FLOOR +
+  CS0414 SEL_RING_PAD), 0 errors. //T// audit after patch: Game=35 Boss=0 PartyMember=45 Enemy=0 - none lost.
+- PATCH METHOD NOTE: byte-level python with count-checked rep() (OK/MISS per tag); comment-region anchors replaced by
+  line-splice with content validation (tab-level anchors kept missing inside comment blocks); Game.cs anchors needed
+  repr dumps (ripgrep fails INSIDE Game.cs - search trap); Boss.cs comment blocks are 8-SPACE indented (tabs miss);
+  PartyMember.cs is plain CRLF with REAL alternating blank lines.
+- MIRROR: first valve pass ran on a STALE copyPD_qa3 (lawG=False, `if (!froz)` still present) = INVALID, discarded.
+  copyPD_qa21.py re-run = canonical v21 refresh -> mirror byte-current (scratch-mirrorchk.py: lawG=True, gateLeft=False,
+  stamps 12-06 09:27:28); valve re-run on the fresh mirror is the valid green. Fresh natives dll sha1 68fe65ef4d40
+  (1,262,080 B) / pdb sha1 1189e4cb0ccf (626,556 B) staged byte-identical into the four .godot\mono\temp slots (no
+  bin\ folder in r14 this lap).
+- PD624 VALVE (copyPD_qa3, one godot process per dir, SEQUENTIAL): parse RunSummary.gd rc0; cardparse load rc0 with
+  cardline=True; boot --quit-after 900 rc0, bootlines=23, errbytes=0, selectish=2, badlines=0 everywhere. SEAT = SMOKE
+  ONLY - headless never enters play, so no measured playtest windows claimed for the freeze lanes.
+- HAND-PLAY OWED (fresh, user launcher handplay.log): horde frozen FULL during Rewrite Reality (no chase, shots,
+  slams or contact damage on the player); mini-bosses/bosses NOT frozen, taking 25% increased damage for 10 s (white
+  tint read); card text mirrors the law.
+- STILL OWED from earlier laps (unchanged): ROUND-30 trio (Martha 10% flee, 270 px leash, leader-down Defeat card),
+  ROUND-30g trio (Hew ~2.5% drop, cogs gone at 20 s, yellow finale pop), docs/fx-style-guide.md hand-play veto; fog_sigil
+  re-paste owed before GDExtension 4b port (4a godot-cpp->dll infeasible, no C++ compiler).
+- MARKERS: //T// baseline 35/45/0/0 (Game/PartyMember/Enemy/Pickup) held at every audit this lap. RESUME_NOTES.md is
+  append-only: NEW block, nothing earlier rewritten.
