@@ -2478,31 +2478,31 @@ public void RegisterEnemy(Combatant e)
 	}
 	static readonly double ASS_LASTS = 10.0; // user: ALL allies ride the weak-point window for 10 seconds
 
-	// Keeko "Rewrite Reality" (user 2026-11-14): ALL enemies - including any that spawn, since the
-	// movement commits read EnemiesFrozen() per frame instead of a snapshot - frozen IN PLACE for
-	// 10 s. The final-boss parenthetical is LIVE: if even one live kind "final" boss stands, the
-	// cast flips to +25% damage dealt to them (Combatant.Vulnerable marker lane: max-mark,
-	// refresh-never-stack, the guiding-light rail) and NO freeze happens at all.
+	// Keeko "Rewrite Reality" (user 2026-11-14; boss-type + attack law 2026-12-06 hand-play): ALL
+	// enemies - including any that spawn, since the movement commits read EnemiesFrozen() per frame
+	// instead of a snapshot - frozen IN PLACE for 10 s. Frozen is now FULL: a pinned horde body holds
+	// its chase, its shot volleys, its ogre slam windup AND its contact/body-check damage, so walking
+	// into a pinned body can never cost hp. Boss-TYPE enemies are never frozen at all (user: "mini-boss
+	// and boss can be changed to not be frozen"): every mini/mini1/mini2/boss1/boss2/final body keeps
+	// moving and attacking and instead takes +25% damage for the same 10 s through the Combatant.Vulnerable
+	// marker lane (max-mark, refresh-never-stack, the guiding-light rail) - the same kind set Have a
+	// Drink! reads (IsBossKind). Spawns read the clock live, so newborn horde bodies are born frozen.
 	public void RewriteReality()
 	{
-		bool finalSeen = false;
 		foreach (Godot.Node2D n in GetEnemies()) // the registry carries bosses too
 		{
 			Combatant c = (Combatant)n;
-			if (c != null && c.kind == "final")
-			{
-				finalSeen = true;
-				c.Vulnerable(0.25, 10.0); // +25% incoming damage for the same 10 s the freeze would have run
-			}
+			// the boss half of the cast: mark EVERY live boss-type body (mini + mid + final)
+			if (c != null && IsBossKind(c))
+				c.Vulnerable(0.25, 10.0); // +25% incoming damage for the same 10 s the horde freeze runs
 		}
-		if (!finalSeen)
-			_freezeT = 10.0; // user: 10 seconds, spawns born frozen (live clock, not a snapshot)
+		_freezeT = 10.0; // user: 10 seconds, spawns born frozen (live clock, not a snapshot)
 	}
 	public bool EnemiesFrozen()
 	{
 		return _freezeT > 0.0;
 	}
-	public bool FreezeHold() // user 2026-11-18 hand-play: "Keeko's ultimate time freeze doesn't stop enemies attacking, if you get close they will still shoot projectiles. This needs to be disabled during the time freeze" - the RANGED shot lanes (riderbow/mage/mage2) read this and hold the cadence clock instead of firing while the freeze runs; contact lanes stay live (a pinned body still grazes), and because _shotCd keeps draining a thaw does NOT gift a free volley
+	public bool FreezeHold() // user 2026-11-18 hand-play: "Keeko's ultimate time freeze doesn't stop enemies attacking, if you get close they will still shoot projectiles. This needs to be disabled during the time freeze" - the RANGED shot lanes (riderbow/mage/mage2) read this and hold the cadence clock instead of firing while the freeze runs; the CONTACT + OGRE SLAM lanes now hold on the same read (2026-12-06 law, user: "Melee enemy attacks and contact damage should NOT apply during time freeze"), and because the cadence clocks keep draining a thaw gifts at most ONE volley
 	{
 		return _freezeT > 0.0;
 	}
@@ -7559,7 +7559,7 @@ private void UpdateSpirits(float delta)
 		"Ultimate: Oakhollow Assemble! (R) - All allies gain +25% Movement Speed, +5 Armour and 1% HP Regeneration per second for 10s",
 		"Ultimate: Axes Away! (R) - Bruno spins two axes around him for 10 seconds. These blades gain all of the effects of his chosen upgrades.",
 		"Ultimate: Assassination (R) - All allies gain +25% Multistrike, +15% Crit Chance and +25% Crit Damage for 10s",
-		"Ultimate: Rewrite Reality (R) - All enemies (including any that spawn) become frozen in place for 10 seconds. (against final bosses, this instead increases damage dealt to them by 25%)",
+		"Ultimate: Rewrite Reality (R) - All enemies (including any that spawn) become frozen in place for 10 seconds: they cannot move, shoot, slam or touch you. Boss-type enemies instead take 25% increased damage for 10s.",
 		"Ultimate: Bring Out Yer Dead! (R) - For 10 seconds, every enemy slain rises as an undead ally with the same stats and real HP (they can be killed by enemies) that fights beside the squad for 10 seconds of its own.",
 		"Ultimate: Beastial Rage (R) - All allies take half damage, attack 50% faster and gain +1 attack for 10s.",
 		"Ultimate: Maximum Firepower! (R) - For 10 seconds Martha is invulnerable and gains +25% Damage and +25% Attack Speed, and Hew gains +25% Damage and +50% beam radius and area." };

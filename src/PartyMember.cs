@@ -2084,9 +2084,10 @@ public partial class PartyMember : Godot.Node2D
 
 		}
 
-		// Keeko "Rewrite Reality" (user 2026-11-14): movement-only freeze on the Game clock, spawns
+		// Keeko "Rewrite Reality" (user 2026-11-14; FULL freeze + boss law 2026-12-06 hand-play): every horde
 
-		// included; against FINAL bosses the walk flips to Vulnerable(+25%) for 10 s instead
+		// enemy is pinned (no chase, shots, slams or contact damage) for 10 s on the Game clock, spawns included;
+		// boss-type bodies are never frozen and instead take +25% damage for 10 s
 
 		else if (ultKey() == 10)
 
@@ -2102,7 +2103,7 @@ public partial class PartyMember : Godot.Node2D
 
 				GD.Print("[10thAge] (ult) Rewrite Reality: " + displayName +
 
-						" stops every enemy (incl. any that spawn) in place for 10 s - against FINAL bosses: +25% damage dealt to them, gate " +
+						" freezes every horde enemy (incl. any that spawn) in place for 10 s - no chase, shots, slams or contact damage - boss-type bodies instead take 25% increased damage for 10s, gate " +
 
 						(int)(ULT_CD_BASE / stat[StatTags.ULT]) + " s");
 

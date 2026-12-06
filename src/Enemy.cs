@@ -450,7 +450,7 @@ public partial class Enemy : Combatant
         if (g == null)
             return;
         float spd = speed * (slowT > 0.0 ? 1.0f - (float)slowMul : 1.0f) * (burnT > 0.0 && g.LeaderDrink() ? 0.90f : 1.0f); // Have a Drink!: burning bodies shamble
-        bool froz = g.EnemiesFrozen(); // Rewrite Reality (Keeko ult, user 2026-11-14): movement-only freeze - every horde commit below parks; bodies still get hit and flash (user 2026-11-18 hand-play: the shot lanes are now gated too - riderbow/mage/mage2 hold their aim during the freeze via g.FreezeHold(), contact lanes stay live) (the springer _fgDone clock drains while pinned: the BODY never advances, so a frozen spring simply finishes its spring at the pin mark)
+        bool froz = g.EnemiesFrozen(); // Rewrite Reality (Keeko ult, user 2026-11-14; FULL-freeze law 2026-12-06 hand-play): every horde commit below parks - movement, chase, ogre slam windups AND contact/body-check damage. A pinned body still gets HIT and flashes (it is not invulnerable), it just never lands a hit of its own; the shot lanes hold on the same read via g.FreezeHold(), so walking into a pinned body can never cost hp (the springer _fgDone clock drains while pinned: the BODY never advances, so a frozen spring simply finishes its spring at the pin mark)
         if (_body == null)
             InitVisuals();
         if (kind == "dead")
@@ -585,7 +585,7 @@ public partial class Enemy : Combatant
                     GlobalPosition = g.WrapNearCamera(GlobalPosition +
                                    hold.Normalized() * spd * g.GetEscortCrawl() * delta);
                 _contactCd -= delta;
-                if (hl < 30.0f && _contactCd <= 0.0f)
+                if (hl < 30.0f && _contactCd <= 0.0f && !froz) // Rewrite Reality (2026-12-06 law): a pinned escort never chips the recruit
                 {
                     _contactCd = 1.0f;
                     g.EscortHitRecruit(g.GetRecruitPending(), contactDamage * g.DrinkMul(this)); // Have a Drink!: burning escorts chip softer too
@@ -741,7 +741,7 @@ public partial class Enemy : Combatant
                 if (dir.LengthSquared() > 0.0001f && !froz) // Rewrite Reality: pinned bodies (incl. springers mid lunge: BODY never advances) hold the chase
                     GlobalPosition += dir * moveSpd * delta; // draging maul: a dragged body shambles
                 GlobalPosition = g.WrapNearCamera(GlobalPosition); // fold instead of walls
-                if (dist < hitR + (chaseUndead ? Game.UNDEAD_RADIUS : g.MEMBER_RADIUS) && _contactCd <= 0.0f)
+                if (dist < hitR + (chaseUndead ? Game.UNDEAD_RADIUS : g.MEMBER_RADIUS) && _contactCd <= 0.0f && !froz) // Rewrite Reality (2026-12-06 law, user: melee/contact must not apply while frozen): a pinned body never body-checks a member or chews a risen
                 {
                     _contactCd = 1.0f;
                     if (chaseUndead)
@@ -755,7 +755,7 @@ public partial class Enemy : Combatant
                 {
                     _shotCd -= delta; // user 2026-11-18: the cadence clock keeps draining while frozen (see the hold below), so a thaw does NOT gift a free volley
                     bool inReach = kind == "riderbow" ? dist <= RIDER_SHOT_RANGE : dist <= MAGE_SHOT_RANGE;
-                    if (_shotCd <= 0.0f && inReach && !g.FreezeHold()) // user 2026-11-18 hand-play: "Keeko's ultimate time freeze doesn't stop enemies attacking, if you get close they will still shoot projectiles. This needs to be disabled during the time freeze" - riderbow/mage/mage2 hold their aim while Rewrite Reality runs; contact lanes stay live (a pinned body still grazes), and the cadence above keeps draining so a thaw gifts at most ONE volley
+                    if (_shotCd <= 0.0f && inReach && !g.FreezeHold()) // user 2026-11-18 hand-play: "Keeko's ultimate time freeze doesn't stop enemies attacking, if you get close they will still shoot projectiles. This needs to be disabled during the time freeze" - riderbow/mage/mage2 hold their aim while Rewrite Reality runs; the contact + slam lanes hold on the same read now (2026-12-06 law), and the cadence above keeps draining so a thaw gifts at most ONE volley
                     {
                         _shotCd = kind == "riderbow" ? RIDER_SHOT_EVERY : MAGE_SHOT_EVERY;
                         _shotsLoosed++; // 2026-11-06 repeat-fire audit: count this body's volleys
@@ -801,7 +801,7 @@ public partial class Enemy : Combatant
             if (kind == "ogre" || kind == "ogre2")
             {
                 _slamCd -= delta;
-                if (_slamT > 0.0f)
+                if (_slamT > 0.0f && !froz) // Rewrite Reality (2026-12-06 law, user: ogre attacks freeze too): a pinned ogre holds its windup - the telegraph stays painted at its LOCKED point and the blast waits for the thaw
                 {
                     _slamT -= delta;
                     if (_slamDisc != null)
@@ -822,7 +822,7 @@ public partial class Enemy : Combatant
                             _slamDisc.Visible = false;
                     }
                 }
-                else if (_slamCd <= 0.0f && m != null && g.WrapDelta(p, m.GlobalPosition).Length() <= OGRE_CAST)
+                else if (!froz && _slamCd <= 0.0f && m != null && g.WrapDelta(p, m.GlobalPosition).Length() <= OGRE_CAST) // Rewrite Reality (2026-12-06 law): a pinned ogre never locks a new slam; _slamCd keeps draining so the thaw opens the beat
                 {
                     // lock on THIS body's wrap fold: the slam point rides the same fold as
                     // the ogre, so a seam can never park the telegraph off-frame
@@ -846,7 +846,7 @@ public partial class Enemy : Combatant
             if (kind == "ogre2")
             {
                 _throwCd -= delta;
-                if (_grabT > 0.0f)
+                if (_grabT > 0.0f && !froz) // Rewrite Reality (2026-12-06 law): a pinned ogre2 holds the lift AND the hurl - the quarry stays in hand until the thaw
                 {
                     _grabT -= delta;
                     // GRAB-YANK beat (user 2026-11-12 hand-play: "a quick animation where the goblin he grabs
@@ -899,7 +899,7 @@ public partial class Enemy : Combatant
                         _throwCd = OGRE2_THROW_CD; // beat spent: the lifted body walked out of reach
                     }
                     }
-                else if (_throwCd <= 0.0f && g.NearestTier1Victim(p, OGRE2_GRAB_R) != null)
+                else if (!froz && _throwCd <= 0.0f && g.NearestTier1Victim(p, OGRE2_GRAB_R) != null) // Rewrite Reality (2026-12-06 law): a pinned ogre2 never starts a lift
                 {
                     _grabT = OGRE2_GRAB_TELE; // commit the lift; the next beat resolves the hurl
                     Enemy lift = g.NearestTier1Victim(p, OGRE2_GRAB_R); // the body the yank owns across the beat
@@ -911,7 +911,7 @@ public partial class Enemy : Combatant
             // downed bodies are still run into even though nobody chases them
             PartyMember hitAny = g.NearestMemberAny(p);
             if (hitAny != null && hitAny.downed &&
-                g.WrapDelta(p, hitAny.GlobalPosition).Length() < hitR + g.MEMBER_RADIUS && _contactCd <= 0.0f)
+                g.WrapDelta(p, hitAny.GlobalPosition).Length() < hitR + g.MEMBER_RADIUS && _contactCd <= 0.0f && !froz) // Rewrite Reality (2026-12-06 law): a pinned body never runs into a downed one
             {
                 _contactCd = 1.0f;
                 g.TakeHit(hitAny, contactDamage * g.DrinkMul(this)); // Have a Drink!: burning bodies hit 10% softer
@@ -960,7 +960,7 @@ public partial class Enemy : Combatant
             // Rewrite Reality frost (user 2026-11-14: "give all enemies a dark blue tint when frozen in time"):
             // pinned bodies wear a dark-blue paint (assistant tint pick, retune by eye); the hurt-flash
             // branch above still wins while a hit is blowing, and the white reset below restores as the
-            // freeze clock drains. Paint only - the MOVEMENT-ONLY gate law is untouched.
+            // freeze clock drains. Paint only - the FULL-freeze gate law (movement + attacks, 2026-12-06) is untouched.
             if (_spr != null)
                 _spr.Modulate = new Color(0.45f, 0.55f, 1.3f, 1.0f);
             else
