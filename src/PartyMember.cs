@@ -638,10 +638,10 @@ public partial class PartyMember : Godot.Node2D
 		// new OPT_BARREL/OPT_VAMP/OPT_EXPLO columns; px maths live at the commit site.
 		//T// ROUND 24 (user rework list): the kit was dead in play, so the card maths move out to the
 		//T// read sites - band +25% per rank (not +16%), Vampiric reads MARTHA'S OWN damage only, and
-		//T// Explosive Finale is the 50/75/100% kill blast the pending ring folded into (30/60/90 px).
+		//T// Explosive Finale is the 50/75/100% kill blast the pending ring folded into (30/40/50 px after the 2026-12-06 re-tune from 30/60/90).
 		public int barrelRank = 0;  // Wider Barrel ranks: ROUND 24 the beam band widens +25% per rank (3 ranks = +75%)
 		public double vampRank = 0.0; // Vampiric Core ranks: ROUND 24 heals Martha from HER OWN damage only, 2.5%/rank
-		public int exploRank = 0;   // Explosive Finale ranks: kill blast 25/50/75% damage (2026-12-04 re-tune of the ROUND 24 50/75/100%) at a 30/60/90 px ring
+		public int exploRank = 0;   // Explosive Finale ranks: kill blast 25/50/75% damage (2026-12-04 re-tune of the ROUND 24 50/75/100%) at a 30/40/50 px ring (re-tuned 2026-12-06 from 30/60/90)
 		public int PaintBlastCount = 0; // TEMP-CALIB: paint audit cap counter (debug only). Removal: grep TEMP-CALIB
 		static readonly double CANNON_BAND_PX = 28.0;  // half-width of the cannon beam lane (ROUND 24 FOLLOW-UP 2: user band base 14 -> 28 px half-width)
 		static readonly double CANNON_BEAM_ART_PX = 73.0;  // rail law: art = 146x36 = transparent pad 73 + LANCE 73 = this span denominator

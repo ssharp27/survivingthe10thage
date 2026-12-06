@@ -2747,7 +2747,32 @@ ROUND-34 (2026-12-06, lap off tip 3bb33d4) - Hew/Martha Explosive Finale pop: RO
 - PD SEAT (copyPD_qa3, headless console, valves OFF): smoke only - 9.0 s rc 0, 0 TEMP-CALIB tokens leaked,
   0 error-ish lines. Headless never enters play; the black-web look is the user's hand-play verdict, unpaid.
 - HAND-PLAY OWED (fresh build staged): the black web ON the slam beat (the red circle must stay red), and
-  if the radius shrink is wanted: say the new STEP number, one constant change at L1053 rescales all ranks.
+  the ring re-tune the user then asked for: PAID the next sitting (see ROUND-36 FOLLOW-UP below).
+- STILL OWED (carry, unchanged): ROUND-32 items 2-4, ROUND-31 trio, ROUND-30 trio, ROUND-30g item 8, slam-FX
+  PNG-vs-code rail OPEN (fxcore.py, pure-stdlib), docs/fx-style-guide.md veto, fog_sigil re-paste; CLOSED
+  this lap: Martha leash (signed off), tier-4 slam look (signed good).
+
+## ROUND-36 FOLLOW-UP (same evening - Hew finale ring re-tuned 30/40/50)
+- USER DICTATION: "modify the Hew pop radius to: Rank 1: 30px Rank 2: 40px Rank 3: 50px" - the linear STEP
+  idiom (30/60/90) read too wide at rank 2/3; the shrink is NON-LINEAR so the constant became a small
+  table: Game.cs L1053 `double[] EXPLO_RING_PX = { 30.0, 40.0, 50.0 }` (const dropped: C# rejects an
+  array initializer on a const - CS0133 - matching the non-const SLAM_LOT precedent), and the apply lane
+  L5741 indexes it `hew.exploRank > 3 ? 2 : exploRank - 1` (gate above already proves rank >= 1). Damage
+  scaling untouched (25/50/75%).
+- LEDGER SYNC: every CURRENT-behavior comment citing the old 30/60/90 updated with the re-tune trail -
+  Game.cs L276 (card-table note), L393, L411, L5724, L6817 (pop-stamp radius), L8748 (apply site);
+  PartyMember.cs L641 and L644. Pure-history fold notes (PartyMember L690/L2862, already carrying
+  superseded 50/75/100% damage text) left alone, same as the ROUND-24 trail left them.
+- FLOOR: first MSBuild pass caught the CS0133 const-array error (fix above); second pass exit 0 with
+  exactly the 5 known warnings. //T// audit: Game 41, PartyMember 45, Enemy 1, others 0 - NO marker added
+  this follow-up (text-only edits on existing //T// lines + plain comments).
+- MIRROR + STAGING: copyPD_qa21.py 7 src + 5 ui byte-verified; fresh dll sha1 7b6155b72af5189f (1,271,296 B)
+  / pdb sha1 a1c6bd6e335965a5 (631,612 B) into all four mirror slots + all six user-tree slots (was the
+  black-web build 0d03a3cad9ce). User launcher runs the re-tuned numbers without recompiling.
+- PD SEAT (copyPD_qa3, headless console, valves OFF): smoke only - 9.0 s rc 0, 0 TEMP-CALIB tokens, 0
+  error-ish lines. Headless never enters play; the 30/40/50 feel is the user's hand-play verdict, unpaid.
+- HAND-PLAY OWED (fresh staged): the re-tuned ring size reads right at rank 1/2/3 (plus the black-web slam
+  verdict still owed from the previous sitting).
 - STILL OWED (carry, unchanged): ROUND-32 items 2-4, ROUND-31 trio, ROUND-30 trio, ROUND-30g item 8, slam-FX
   PNG-vs-code rail OPEN (fxcore.py, pure-stdlib), docs/fx-style-guide.md veto, fog_sigil re-paste; CLOSED
   this lap: Martha leash (signed off), tier-4 slam look (signed good).

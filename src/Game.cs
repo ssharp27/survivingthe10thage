@@ -273,7 +273,7 @@ public partial class Game : Godot.Node2D
 		"Lucky Stabs (+5% Crit Chance)", "Sneak Attack (+5% Multistrike Chance)",
 											   "Fire Rune (+1 Burn Damage/sec for 5s)", "Harder Thrusts (+15% Crit Damage)",
 											   "Eagle Eye (+5% Crit Chance)", "Difficult Terrain (10% Slow for 2.5s)",
-											   "Echoing Explosions (+5% Multistrike Chance)", "Arcane Power (+12% Damage)", "Faster Channeling (+16% Attack Speed)", "Split Beams (+1 Beam Target)", "Arcane Reach (+10% Beam Range)", "Arcane Echo (+5% Multistrike Chance)", "Overflowing Necrosis (+12% Damage)", "Swift Curse (+16% Attack Speed)", "Multi-Flame (+1 Pillar Target)", "Necrotic Plague (Flame DoT passes on touch)", "Greater Pestilence (+15% Pillar Radius)" , "Sharper Claws (+12% Damage)", "Savage Attacks (+16% Attack Speed)", "Primal Might (+1 Claw Attack)", "Haemorrhaging Bleed (Bleed slows 10%)", "Longer Claws (+15% Range)" , "Remove Inhibitors (+12% Damage)", "Wider Barrel (+25% Beam Width)", "Efficient Gears (+16% Attack Speed)", "Vampiric Core (Martha Heals 2.5% per Level of Her Own Damage)", "Explosive Finale (Kill Blast 25/50/75% Damage)" }; // 2026-11-23 restore: claw rows 55-59 ride the SAME x/3 rank track as every other character (user law: "any characters we build follow the same formula of 3 skill ranks for all upgrades - this may be reworked down the line, but for now this is law"); an OFF/ON carve-out and a "+20% / Longest Claws" spec were assistant-authored text misfiled as user ground truth (opencode.db session_message has zero user-role hits for "+20%" or "Longest Claws") | rows 60-64 = Hew's Thunder Cannon kit (user 2026-11-22, spec verbatim: "Remove Inhibitors: +12% damage. Wider Barrel: +16% area. Efficient Gears: +16% attack speed. Vampiric Core: Martha heals 1% of all damage dealt. Explosive Finale: Hew and Martha kills explode for 25/50/75% damage" | ROUND 24 (user rework): labels carry the RETUNED numbers - Wider Barrel +25%/rank on the BAND only, attack-speed cards convert to damage at FULL rate, Vampiric Core = Martha's OWN damage only, Explosive Finale 25/50/75% kill blast (2026-12-04 re-tune) at 30/60/90 px ranked ring
+											   "Echoing Explosions (+5% Multistrike Chance)", "Arcane Power (+12% Damage)", "Faster Channeling (+16% Attack Speed)", "Split Beams (+1 Beam Target)", "Arcane Reach (+10% Beam Range)", "Arcane Echo (+5% Multistrike Chance)", "Overflowing Necrosis (+12% Damage)", "Swift Curse (+16% Attack Speed)", "Multi-Flame (+1 Pillar Target)", "Necrotic Plague (Flame DoT passes on touch)", "Greater Pestilence (+15% Pillar Radius)" , "Sharper Claws (+12% Damage)", "Savage Attacks (+16% Attack Speed)", "Primal Might (+1 Claw Attack)", "Haemorrhaging Bleed (Bleed slows 10%)", "Longer Claws (+15% Range)" , "Remove Inhibitors (+12% Damage)", "Wider Barrel (+25% Beam Width)", "Efficient Gears (+16% Attack Speed)", "Vampiric Core (Martha Heals 2.5% per Level of Her Own Damage)", "Explosive Finale (Kill Blast 25/50/75% Damage)" }; // 2026-11-23 restore: claw rows 55-59 ride the SAME x/3 rank track as every other character (user law: "any characters we build follow the same formula of 3 skill ranks for all upgrades - this may be reworked down the line, but for now this is law"); an OFF/ON carve-out and a "+20% / Longest Claws" spec were assistant-authored text misfiled as user ground truth (opencode.db session_message has zero user-role hits for "+20%" or "Longest Claws") | rows 60-64 = Hew's Thunder Cannon kit (user 2026-11-22, spec verbatim: "Remove Inhibitors: +12% damage. Wider Barrel: +16% area. Efficient Gears: +16% attack speed. Vampiric Core: Martha heals 1% of all damage dealt. Explosive Finale: Hew and Martha kills explode for 25/50/75% damage" | ROUND 24 (user rework): labels carry the RETUNED numbers - Wider Barrel +25%/rank on the BAND only, attack-speed cards convert to damage at FULL rate, Vampiric Core = Martha's OWN damage only, Explosive Finale 25/50/75% kill blast (2026-12-04 re-tune) at 30/40/50 px ranked ring (2026-12-06 hand-play re-tune from 30/60/90)
 	static readonly int[] OPT_MEMBER = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 0, 1, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 0, 1, 2, 3, 4, 9, 9, 9, 9, 9 , 10, 10, 10, 10, 10 , 11, 11, 11, 11, 11 , 12, 12, 12, 12, 12 };
 	static readonly float[] OPT_CD = {1.0f, 1.0f, 0.885f, 0.86f, 1.0f, 1.0f, 1.0f, 0.85f, 1.0f, 1.0f, 1.0f, 1.0f, 0.877f, 1.0f, 1.0f, 1.0f, 0.877f, 1.0f, 1.0f, 1.0f, 1.0f, 0.877f, 1.0f, 1.0f, 1.0f, 1.0f, 0.877f, 1.0f, 1.0f, 1.0f, 1.0f, 0.87f, 1.0f, 1.0f, 1.0f, 1.0f, 0.87f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.86f, 1.0f, 1.0f, 1.0f, 1.0f, 0.86f, 1.0f, 1.0f, 1.0f, 1.0f, 0.86f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.86f, 1.0f, 1.0f}; // row 56 Savage Attacks: cd x0.86 = +16% attack speed (hand-play brief) | row 62 Efficient Gears: cd x0.86 = +16% (shared lane; HEW clamps the authored 2.0 s and reroutes speed to damage at HALF rate)
 	static readonly float[] OPT_RANGE = {1.15f, 1.0f, 1.0f, 1.0f, 1.16f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.18f, 1.0f, 1.0f, 1.0f, 1.16f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.15f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f}; // row 59 Longer Claws: +15% range PER RANK (user brief seq 129914) | Hew keeps reach PINNED at 520: Wider Barrel rides OPT_BARREL and widens only the beam band
@@ -390,7 +390,7 @@ public partial class Game : Godot.Node2D
 	// OPT_VAMP = Vampiric Core presence (ROUND 24: Martha heals 2.5% of her OWN damage only - self lifesteal,
 	// the ROUND 12 halve-against-40-hp-pool note stands for her own reads; Hew's cannon blast no longer feeds
 	// her sip), OPT_EXPLO = Explosive Finale presence (Hew and Martha kills explode for 25/50/75% of the (2026-12-04 re-tune: 25% per level)
-	// kill's damage by rank at a 30/60/90 px RANKED blast ring at the corpse - ROUND 24 folded Hew's own
+	// kill's damage by rank at a 30/40/50 px RANKED blast ring at the corpse (re-tuned 2026-12-06 from 30/60/90) - ROUND 24 folded Hew's own
 	// pending 0.1 s ring into this lane and replaced the flat ~60 px pick).
 	// The Leader Bonus lane is separate: every defeated enemy while Hew leads has a 5% chance to drop an
 	// UPGRADE part (5% damage / 5% attack speed / 5% radius / 1 armour / 5 hp / 5% crit / 5% evasion / 5% move speed (ROUND 12 widened the pool from five kinds) boosting that stat for ALL
@@ -408,7 +408,7 @@ public partial class Game : Godot.Node2D
 	//T// OPT_EXPLO has exactly 65 rows: only row 64, the Explosive Finale card, raises exploRank.
 	//T// The old 66-wide literal parked the lone 1 at row 65, past the table: both pop lanes dead.
 	//T// Hew's kill scan and Martha's kill lane share this gate - the one row fixes both.
-	//T// Rank now reaches 1/2/3 through the card and the ranked 30/60/90 px ring arms on kills.
+	//T// Rank now reaches 1/2/3 through the card and the ranked 30/40/50 px ring (re-tuned 2026-12-06) arms on kills.
 	//T// The 25/50/75% blast fraction and the ring radii are unchanged (ROUND 24 retune).
 	static readonly int[] OPT_EXPLO = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
 
@@ -1050,7 +1050,7 @@ public partial class Game : Godot.Node2D
 		// (clones PrecisionElixirCrit = 0.10 added to the crit chance)
 		double _muElixMagT = 0.0;       // Wildcraft elixir (any member): her bubble +10%
 		// (clones the +10% the brew puts on the leader's collection bubble - her own 110 px)
-		const double EXPLO_BLAST_STEP = 30.0; // ROUND 24 (user): ring px PER Explosive Finale rank - 30/60/90 px at rank 1/2/3
+		double[] EXPLO_RING_PX = new double[] { 30.0, 40.0, 50.0 }; // ROUND 24 lane, RE-TUNED (user 2026-12-06 hand-play: "the radius may be too big"): kill RADIUS px per Explosive Finale rank - 30/40/50 at rank 1/2/3, replacing the linear 30/60/90
 		// The Kaka (Yu ult, user 2026-10-26): six EMPOWERED copies of the ritual familiars -
 		// same pool, steering, fuse and no-split blast, only doubled reach and bite. The x2
 		// multiplies AFTER the rank scaling: the member passes already-scaled kit numbers and
@@ -5721,7 +5721,7 @@ public void RegisterEnemy(Combatant e)
 			_marthaHp = cap;
 	}
 //T// Explosive Finale (Hew's card): a Hew or Martha kill detonates a 25/50/75% kill blast (ROUND 24
-//T// retune) at a ranked 30/60/90 px ring into the horde. Ranks live on the Hew member (Game.cs has no
+//T// retune) at a ranked 30/40/50 px ring (re-tuned 2026-12-06) into the horde. Ranks live on the Hew member (Game.cs has no
 //T// them through FindHew. The ring never chains: the scan skips bodies that are already spent, so
 //T// the one kill that fired it cannot fan out across the squad.
 	public void ExplosiveFinale(Vector2 at, double dealt)
@@ -5737,8 +5737,8 @@ public void RegisterEnemy(Combatant e)
 		double blast = dealt * 0.25 * (double)hew.exploRank; // ROUND 24 lane, re-tuned 2026-12-04 (user): 25 / 50 / 75% of the kill that made it (25% per level)
 		if (blast <= 0.0)
 			return;
-		//T// ROUND 24 (user): the ring is RANKED too - 30/60/90 px at rank 1/2/3 (replaces the flat 60 px pick)
-		double ringPx = EXPLO_BLAST_STEP * (double)hew.exploRank;
+		//T// ROUND 24 (user): the ring is RANKED too - 30/40/50 px at rank 1/2/3 after the hand-play re-tune (replaces the flat 60 px pick)
+		double ringPx = EXPLO_RING_PX[hew.exploRank > 3 ? 2 : hew.exploRank - 1]; // the gate above already proved rank >= 1
 		//T// ROUND 24 FOLLOW-UP (user 2026-12-01): the thunder EXPLOSION FX rides the DETONATION, not the
 		//T// cannon shot - stamp Hew's blob slot here, spanning the ranked ring ("" art = no stamp, the
 		//T// blast still bites). The kill that fired this ring pops visibly before the shockwave loop.
@@ -6814,7 +6814,7 @@ private void UpdateSpirits(float delta)
 			continue; // occupied slot (same sentinel as the cinder pool)
 			b.GlobalPosition = at;
 			_hewPopLife[i] = 0.16; // one Yu-detonation beat: grow to the blast, fade to nothing
-			_hewPopR[i] = ringPx; // THIS detonation's ring: 30/60/90 px by rank
+			_hewPopR[i] = ringPx; // THIS detonation's ring: 30/40/50 px by rank
 			Godot.ColorRect bc = (Godot.ColorRect)b.GetChild(0);
 			bc.Size = new Vector2(10.0f, 10.0f);
 			bc.Position = new Vector2(-5.0f, -5.0f);
@@ -8745,7 +8745,7 @@ private void UpdateSpirits(float delta)
 		{ m.bleedSlow += OPT_BLEEDSLOW[option]; } // Haemorrhaging Bleed (Athios row 58): +10%/rank slow stamped beside the Bleed (user brief seq 129914: "Bleed effect now also slows the enemy by 10%", per rank)
 		{ m.barrelRank += OPT_BARREL[option]; } // Wider Barrel (Hew row 61) keeps RANK like every other track: the cannon band widens +16%/rank, reach stays PINNED at 520
 		{ m.vampRank += OPT_VAMP[option]; } // Vampiric Core (Hew row 63) is a presence switch: Martha heals 2.5%/rank of all party damage (ROUND 12: was 1% authored, 5% at round 7) (Game.cs reads presence via GetMemberByIndex(12))
-		{ m.exploRank += OPT_EXPLO[option]; } // Explosive Finale (Hew row 64) keeps rank: Hew/Martha kills blast 25/50/75% of the kill damage (2026-12-04 re-tune from the ROUND 24 50/75/100%) at a 30/60/90 px ranked ring (ROUND 24; Game.cs kill attribution)
+		{ m.exploRank += OPT_EXPLO[option]; } // Explosive Finale (Hew row 64) keeps rank: Hew/Martha kills blast 25/50/75% of the kill damage (2026-12-04 re-tune from the ROUND 24 50/75/100%) at a 30/40/50 px ranked ring (re-tuned 2026-12-06 from 30/60/90; ROUND 24; Game.cs kill attribution)
 		if (_dbgXpOn && _dbgExploApply < 40) // TEMP-CALIB: proves whether the row-64 APPLY lane ran; hand-play saw rank=0 with no line below, so either the card was never picked or the apply lane misfired
 		{ // TEMP-CALIB
 			_dbgExploApply++; // TEMP-CALIB
