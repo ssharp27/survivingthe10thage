@@ -233,6 +233,7 @@ public partial class Game : Godot.Node2D
 	// the RAW XP those kills dropped, and the gem XP still pending on the field. Valve:
 	// M1_DBG_XP (unset = every read below stays zero). Removal: grep TEMP-TRACK
 	bool _dbgXpOn = false;
+	int _dbgExploApply = 0; // TEMP-CALIB: Explosive Finale APPLY-site audit print cap (debug only, never ships). Removal: grep TEMP-CALIB
 	int _dbgExploPrint = 0; // TEMP-CALIB: detonation gate audit print cap (debug only, never ships). Removal: grep TEMP-CALIB
 	int _dbgKills = 0;
 	double _xpExpected = 0.0;
@@ -2884,6 +2885,7 @@ public void RegisterEnemy(Combatant e)
 		if (_dbgXpOn)
 		{
 			GD.Print("[10thAge] (test) xp-stall census live");
+			GD.Print("[10thAge] (test) finale audit live"); // TEMP-CALIB: boot marker - one line per run PROVES the hand-play DLL carries the apply + gate prints; hand-play saw xp-stall without this line on the 09:14 bin DLL, so that build predates the finale audit lane entirely
 		}
 		string thv = OS.GetEnvironment("M1_TEST_HP") == null ? "" : OS.GetEnvironment("M1_TEST_HP");
 		int thAcc = 0; // TEMP-TRACK: same hand-rolled digit parse as the M1_TIMEWARP valve above
@@ -8744,6 +8746,11 @@ private void UpdateSpirits(float delta)
 		{ m.barrelRank += OPT_BARREL[option]; } // Wider Barrel (Hew row 61) keeps RANK like every other track: the cannon band widens +16%/rank, reach stays PINNED at 520
 		{ m.vampRank += OPT_VAMP[option]; } // Vampiric Core (Hew row 63) is a presence switch: Martha heals 2.5%/rank of all party damage (ROUND 12: was 1% authored, 5% at round 7) (Game.cs reads presence via GetMemberByIndex(12))
 		{ m.exploRank += OPT_EXPLO[option]; } // Explosive Finale (Hew row 64) keeps rank: Hew/Martha kills blast 25/50/75% of the kill damage (2026-12-04 re-tune from the ROUND 24 50/75/100%) at a 30/60/90 px ranked ring (ROUND 24; Game.cs kill attribution)
+		if (_dbgXpOn && _dbgExploApply < 40) // TEMP-CALIB: proves whether the row-64 APPLY lane ran; hand-play saw rank=0 with no line below, so either the card was never picked or the apply lane misfired
+		{ // TEMP-CALIB
+			_dbgExploApply++; // TEMP-CALIB
+			GD.Print("[10thAge] TEMP-CALIB finale apply #", _dbgExploApply, " option=", option, " member=", m.Name, " delta=", OPT_EXPLO[option], " exploRank=", m.exploRank); // TEMP-CALIB
+		} // TEMP-CALIB
 		m.pickHistory += (m.pickHistory == "" ? "" : ", ") + m.weaponName + " " +
 						 OPT_LABEL[option] + " x" + _pickRank[option];
 		GD.Print("[10thAge] upgrade: " + m.displayName + " " + OPT_LABEL[option] +

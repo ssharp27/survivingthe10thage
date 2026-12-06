@@ -2685,3 +2685,41 @@ ROUND-34 (2026-12-06, lap off tip 3bb33d4) - Hew/Martha Explosive Finale pop: RO
   row-table markers). RESUME_NOTES.md
   is append-only: this NEW block corrects nothing earlier; the ROUND-33 block above keeps its thunderKill
   attribution read for THAT lap - the pop failing AFTER that fix is recorded here, not patched into it.
+
+## ROUND-35 (2026-12-06 evening - stale-build smoking gun found)
+- USER VERDICT (post-2053ce9 hand-play): "Still no pop on a Hew or Martha kill. Is there any logging you
+  can do to confirm if the upgrade is actually being fired?" item 9 FAIL again; the build question opened.
+- SMOKING GUN (handplay.log 17:13 read): the user DID pick the card - "[10thAge] upgrade: Hew Explosive
+  Finale ... rank 1/3" through "3/3" all present, 9 test-room kills logged - but ZERO TEMP-CALIB gate lines,
+  even though the gate print shipped at 2053ce9. Cause: the Desktop DEBUG-LOG bat runs --run-main-scene with
+  NO recompile, and the user tree's DLL slots were the 09:14 build (bin sha c8cb0a2fb390) while our fixed
+  build was 16:49 (sha 63d0260a8163), staged only into the worktree + copyPD_qa3 mirror. The user's evening
+  run executed a PRE-ROUND-33/34 DLL - old OPT_EXPLO data in compiled bytecode, rank stayed 0, gate blocked.
+  The source was never wrong; the launcher's bin slots were stale.
+- UNBLOCK: r35_stage_user.py staged the fresh 17:32 build (dll sha1 d1f71609231a, 1,271,296 B / pdb sha1
+  2c6a98db6064, 631,356 B) into all SIX user-tree slots: bin\ dll+pdb, .godot\mono\temp\bin\Debug\ dll+pdb,
+  .godot\mono\temp\obj\Debug\ dll+pdb (was 1982a7a489ce there, 12-03). Verify line printed all-fresh True.
+- LOGGING (Game.cs, same M1_DBG_XP valve the DEBUG-LOG bat already sets, capped 40): (1) boot marker
+  "(test) finale audit live" in the xp-stall census block - ONE line per run that PROVES the running DLL
+  carries the finale audit lane; hand-play saw xp-stall WITHOUT it on the 09:14 build. (2) apply-site audit
+  print after the row-64 apply: option / member / delta / resulting exploRank. The gate print (hew / rank /
+  dealt) SHIPPED EARLIER at 2053ce9 - not duplicated; it sits BEFORE the gate so it covers both the blocked
+  and firing sides. Removal for all new lines: grep TEMP-CALIB.
+- RIDER PUFFS (Enemy.cs, first //T// of this file): rider/riderbow dust feet y 38/31 = the 88/72 px mount
+  art half-heights minus the same 6 px contact inset the 20/17 px foot units ride; the shared pick left the
+  puff mid-MOUNT, one px per art height over the ground line - the same sunk-cloud symptom as before.
+- FLOOR: MSBuild CLI exit 0, exactly the 5 known warnings (3x CS0618 godot_mcp, CS0414 CRESCENT_FLOOR,
+  CS0414 SEL_RING_PAD). //T// audit: Game 40 held, Enemy 0 -> 1 (new rider marker), others held. Game.cs 9,680
+  lines (+7). copyPD_qa21.py canonical refresh 7 src + 5 ui byte-verified + fresh dll/pdb STALE-FIXED into
+  the four mirror slots; runtime dll equal-fresh True.
+- PD SEAT (copyPD_qa3, headless console, valves OFF): smoke only - 9.2 s rc 0, 0 new TEMP-CALIB tokens
+  leaked (valves off, prints can't run), 0 error-ish lines. Headless never enters play; NO measured playtest
+  window is claimed for the pop.
+- HAND-PLAY OWED (fresh build now staged): re-run the DEBUG-LOG bat, then grep handplay.log for "(test)
+  finale audit live" (fresh-DLL proof), "TEMP-CALIB finale apply" (option-64 lane ran, exploRank up), and
+  "TEMP-CALIB explo gate" (rank>0 = ring fires). Pop + shockwave verdict still the user's to give; rider
+  puff height verdict owed too.
+- STILL OWED (carry, unchanged): ROUND-32 items 2-4, ROUND-31 trio, ROUND-30 trio, ROUND-30g item 8, the
+  slam-FX PNG-vs-code-rework call (rail OPEN - art/fx/ PNGs are painted by fxcore.py, pure-stdlib, so a
+  code-made slam PNG does NOT need the dead generate infra), docs/fx-style-guide.md hand-play veto, fog_sigil
+  re-paste owed before the GDScript port.

@@ -535,7 +535,8 @@ public partial class Enemy : Combatant
                     if (steps > 2)
                         steps = 2; // a hitch frame must not spam the pool
                     _dustPlant = plants;
-                    float feet = kind == "hobgoblin" ? 20.0f : 17.0f; // 2026-11-09 hand-play (user: "shift them a little higher/closer to the enemies' feet"): the art CENTRES on the node so half a sprite below IS the ground line - at 26/23 px the cloud sat with its middle ON the ground and read as sunk; riding a few px above that line reads as contact (pick - retunable)
+                    //T// (user line 538) rider mounts: the hooves sit where the art bottom is, half a TH taller than the foot units - the shared 17/20 px pick left the puff mid-MOUNT, one px per art height over the ground line, exactly the sunk-cloud symptom. 38/31 = the rider 88 / riderbow 72 px art half-heights minus the same 6 px contact inset the foot units ride.
+                    float feet = kind == "rider" ? 38.0f : kind == "riderbow" ? 31.0f : kind == "hobgoblin" ? 20.0f : 17.0f; // 2026-11-09 hand-play (user: "shift them a little higher/closer to the enemies' feet"): the art CENTRES on the node so half a sprite below IS the ground line - at 26/23 px the cloud sat with its middle ON the ground and read as sunk; riding a few px above that line reads as contact (pick - retunable)
                     for (int q = 0; q < steps; q++)
                         g.SpawnDustPuff(gp + new Vector2(sw, feet));
                 }
