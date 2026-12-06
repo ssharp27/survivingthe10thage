@@ -399,7 +399,17 @@ public partial class Game : Godot.Node2D
 	// NOTE: no claw-specific guards remain (2026-11-23 restore) - every track, claw and Hew alike, keeps rank.
 	static readonly int[] OPT_BARREL = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 1, 0, 0, 0 };
 	static readonly int[] OPT_VAMP = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 0, 0, 1, 0 };
-	static readonly int[] OPT_EXPLO = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 0, 0, 0, 1 };
+	// ROUND-34 (user 2026-12-06 hand-play: "Hew's finale still doesn't pop. He's shooting and killing
+	// them"): the array was 66 wide, one row longer than the 65-row card table, so the lone 1 sat at
+	// row 65 while the Explosive Finale card lives at row 64 - ApplyUpgrade(64) added +0 to exploRank
+	// and the ExplosiveFinale gate never passed for the Hew scan OR the Martha kill lane. Symptom +
+	// reading only (scratch repro printed OPT_EXPLO[64]=0 + byIdx-explo=0 after two applies).
+	//T// OPT_EXPLO has exactly 65 rows: only row 64, the Explosive Finale card, raises exploRank.
+	//T// The old 66-wide literal parked the lone 1 at row 65, past the table: both pop lanes dead.
+	//T// Hew's kill scan and Martha's kill lane share this gate - the one row fixes both.
+	//T// Rank now reaches 1/2/3 through the card and the ranked 30/60/90 px ring arms on kills.
+	//T// The 25/50/75% blast fraction and the ring radii are unchanged (ROUND 24 retune).
+	static readonly int[] OPT_EXPLO = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
 
 
 	int[] _pickRank = new int[OPT_LABEL.Length];

@@ -2641,3 +2641,47 @@ ROUND 33 - 2026-12-06: Hew Explosive Finale pop FAIL -> Thundermark kill attribu
 - MARKERS: //T// baseline 35/45/0/0 (Game/PartyMember/Enemy/Pickup) held at every audit this lap. RESUME_NOTES.md is
   append-only: NEW block, nothing earlier rewritten. The ROUND-32 block above keeps its superseded art-rail-closed
   read for THAT lap; the item-1 FAIL that reopened the rail is recorded here, not patched into it.
+================================================================================
+ROUND-34 (2026-12-06, lap off tip 3bb33d4) - Hew/Martha Explosive Finale pop: ROOT CAUSE FOUND
+================================================================================
+- USER VERDICT (hand-play off the 3bb33d4 build, supersedes the ROUND-33 fix read): "Hew's finale still doesn't
+  pop. He's shooting and killing them, so maybe it's not firing because he kills too quickly? It should also pop
+  from Martha's kills." - item 9 REOPENED even with the thunderKill attribution in: the pop never fires at all,
+  on the Hew scan OR the Martha lane.
+- ROOT CAUSE (scratch repro seat, symptom + reading only): the OPT_EXPLO row array was 66 entries wide, ONE
+  longer than the 65-row card table, so its lone 1 sat at row 65 while the Explosive Finale card lives at row
+  64. ApplyUpgrade(64) therefore added +0 to exploRank for every pick of that card, and the ExplosiveFinale
+  gate (hew == null || exploRank <= 0 returns) never passed - which explains BOTH lanes dying at once and the
+  "kills too quickly" red herring: no rank means no pop on ANY kill path. Seat evidence printed OPT_MEMBER[64]
+  =12 (Hew index matches the Main.tscn roster stanza), OPT_EXPLO[64]=0 and byIdx-explo=0 after two forced
+  applies; after the realignment the same seat printed OPT_EXPLO[64]=1, hew-explo=2 and an armed pop slot
+  after a direct call - the gate passes and HewKillPop arms.
+- FIX SHIPPED (Game.cs, now 9,673 lines): OPT_EXPLO rebuilt programmatically to exactly 65 rows, the lone 1 on
+  row 64 (Explosive Finale). One-cell data fix: the Hew kill-scan route (ROUND-33 thunderKill) and the Martha
+  kill call at Game.cs share this gate, so both pop lanes come up together; no call-site change was needed.
+  Comment block records symptom + reasoning only; 5 new //T// lines for the row table.
+- SCRATCH LANE: the R34-REPRO one-shot valve (env R34_REPRO audit block after PickerTick + _r34Done field) was
+  INJECTED, SEATED and FULLY STRIPPED this lap - zero R34-REPRO tokens left in any src file; the audit never
+  shipped.
+- COMPILE FLOOR (MSBuild CLI Debug, assistant-only law): exit 0 with EXACTLY the 5 known warnings (3x CS0618
+  godot_mcp dock API + CS0414 CRESCENT_FLOOR + CS0414 SEL_RING_PAD), 0 errors.
+- //T// AUDIT post-lap: Game=40 PartyMember=45 Enemy=0 Pickup=0 Boss=0 Combatant=0 - baselines 35/45/0/0/0/0
+  held (Game grew +6 from the row-table markers, nothing dropped).
+- MIRROR: copyPD_qa21.py canonical refresh = 7 src + 5 ui byte-verified from WORKTREE, art/fx passthrough 58
+  files (no new PNG this lap), fresh dll sha1 63d0260a8163 (1,270,272 B) / pdb sha1 9dfe73424200 (631,108 B)
+  STALE-FIXED into all four copyPD_qa3 slots; r32_stage_dll.py staged the same pair into the project slots.
+- PD SEAT (copyPD_qa3, headless console, R34 valve OFF): smoke only - seat ran, boot healthy, 0 R34 tokens
+  leaked. Headless never enters play, so NO measured playtest window is claimed for the pop: the seat proved
+  the DATA table and the gate, hand-play must confirm the yellow pop + shockwave.
+- HAND-PLAY OWED (fresh): the Explosive Finale pop + shockwave on Hew's OWN kills (lance direct hit AND
+  Thundermark DoT death) and on MARTHA's kills, once the card is picked - the lane is live by the seat's gate
+  evidence but unproven in play until the user sees the pop.
+- STILL OWED from earlier laps (unchanged): ROUND-32 items 2-4 (tier mix, ring wave, charging packs), ROUND-31
+  trio, ROUND-30 trio (Martha flee / leash / leader-down Defeat), ROUND-30g item 8 (Hew cog roll + 20 s expiry),
+  the ogre-first Enemy Test Room spawn for the tier-4 slam hand-check (item 1, not started this lap), the slam-
+  FX PNG-vs-code-rework call (rail open, generate infra still failing), docs/fx-style-guide.md hand-play veto;
+  fog_sigil re-paste owed before the GDScript port (4a godot-cpp->dll infeasible, no C++ compiler).
+- MARKERS: //T// baselines 35/45/0/0/0/0 held at every audit this lap (Game ends the lap at 40, +5 from the
+  row-table markers). RESUME_NOTES.md
+  is append-only: this NEW block corrects nothing earlier; the ROUND-33 block above keeps its thunderKill
+  attribution read for THAT lap - the pop failing AFTER that fix is recorded here, not patched into it.
