@@ -2523,3 +2523,64 @@ ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
   re-paste owed before GDExtension 4b port (4a godot-cpp->dll infeasible, no C++ compiler).
 - MARKERS: //T// baseline 35/45/0/0 (Game/PartyMember/Enemy/Pickup) held at every audit this lap. RESUME_NOTES.md is
   append-only: NEW block, nothing earlier rewritten.
+
+================================================================================================
+ROUND 32 - 2026-12-06: spiderweb slam FX (code-drawn), tier-gate UNLOCKS, ring wave + charging packs
+================================================================================================
+- USER REQUESTS (verbatim intent): tier-4 ogre slam FX reworked to a spiderweb-crack look (user reference image;
+  user answer = CODE-DRAWN branching cracks, NO PNG - art rail CLOSED untouched this lap) / tier complaint: tier-1
+  kinds must still appear once higher tiers spawn - user answer UNLOCKS (cumulative, tier-1 floor stays live) /
+  two new horde styles cycling swarm -> ring wave -> charging pack on the existing bonus-horde schedule: RING WAVE
+  closes in on the player (volleys at 0/+10/+20 s) and CHARGING PACKS cross the whole screen, NEVER attack, keep
+  body-check contact damage, despawn at the far screen edge (user named all three variants: wolf L->R, fastgoblin
+  T->B 20 s, wolf rider '<' wedge R->L).
+- GAME.CS EDITS (9,626 -> 9,661 lines): slam FX pool rebuilt spiderweb-style - 12 crack pivots (children 0 = crack
+  ColorRect, 1-2 = fork sub-pivots whose ColorRects ride the parent's Scale.x), child 12 = broken inner hex-chord
+  ring r=46 (dark 0.26,0.19,0.13 set at build), 13 = dust ring r=130, 14-21 = eight clod pivots; SLAM_POOL stays
+  4. Spawn resets pivots Scale (0,1) + inner ring 0.6 + clods re-seat at 14+k; the update animates each pivot's
+  Scale (pop,1) (forks ride passively), inner ring eases 0.6+0.3*pop and fades 0.85*(1-prog^2), dust ring
+  0.3+1.05*prog, clods fly out from 14+k. Four dust puffs loop untouched. Doc comment re-indexed to the new layout.
+- DIRECTOR.CS EDITS (548 -> 732 lines): horde STYLE cursor in Director fields (_hordeStyle cycles swarm -> ring
+  -> pack on the bonus-horde schedule; HORDE_EVENT_EVERY 60.0 s > the ring wave's 20 s span = no overlap). Tier
+  gate REBUILT from the hard-capped "TIER-1/2 ONLY" pool: fixed-size C# array floor+t3+t4 gated by count (pn = 7
+  floor / +3 at tier>=3 rider,riderbow,mage / +2 at tier>=4 ogre,ogre2) - retired branches REVIVED cumulatively,
+  the tier-1 floor (goblin,goblin2,fastgoblin,...) stays live at EVERY tier (the UNLOCKS answer); pool pick idiom
+  pool[(int)GD.RandRange(pn - 1, 0)]. New spawner trio: SpawnHordeCardBody helper (the card-table idiom: _spawnStamp
+  (g,true) + budget-free RegisterHordeBody + AddChild), SpawnRingWave (open band = wolves at the frame edge, arms
+  _ringVolleys=2 / _ringDue=GetRunTime()+RING_VOLLEY_GAP 10.0 / _ringCen snapshot; mid-wave volley check sits in
+  _Process BELOW the GetHordeActive() gate so camp/picker pauses hold volleys back; volley pool re-reads LIVE
+  GetHordeTier() at volley time, bands walk inward via vreach), SpawnChargingPack cycles _chargeVariant through the
+  three named variants (wolf L->R, fastgoblin T->B, rider '<' wedge R->L) and sets chargeRun/chargeDir/chargeLife
+  14.0 fallback. AdvanceHordeSchedule() stays once at wave OPEN.
+- ENEMY.CS EDITS (990 -> 1,030 lines): charge fields L22-24 (chargeRun bool / chargeDir / chargeLife double 90.0);
+  charge-run lane owns the if-chain slot ABOVE escort/ranged/chase (ranged + mage lanes live INSIDE the chase
+  branch, so "never attacks" is true BY CONSTRUCTION). Straight movement along chargeDir at lane spd gated !froz
+  (full-freeze law: a frozen charger halts AND stops biting); contact damage REPLICATED from the enemy side
+  (_contactCd <= 0.0f && !froz guard + g.TakeHit(contactDamage * DrinkMul) + _contactCd = 1.0f on land) or the
+  charge would read as a free pass-through; edge exit = signed progress along chargeDir against the camera's
+  half-extents (a wrapping world has no offscreen - the frame is the exit law), past far edge +160 px the body
+  despawns via the reaper precedent (kind "dead" + park (0,-10000) + Visible=false + g.ReleaseLiveCount(this),
+  counted-guarded no-op on budget-free horde bodies); chargeLife is a lane backstop ONLY.
+- COMPILE FIXES mid-lap (symptom + reasoning, no invented evidence): pool.Add on fixed-size C# arrays did not
+  compile (CS0136 family) -> literal pool + count gate in BOTH spots; inner n / float reach shadowed outer n /
+  double reach -> vn + vreach renames. MSBuild CLI Debug final floor = exit 0, EXACTLY the 5 known warnings
+  (3x CS0618 godot_mcp + CS0414 CRESCENT_FLOOR + CS0414 SEL_RING_PAD), 0 errors.
+- //T// AUDIT post-lap: Game=35 PartyMember=45 Enemy=0 Pickup=0 Boss=0 - baseline held (grep -c per file).
+- MIRROR: copyPD_qa21.py re-run = canonical refresh BEFORE the valve (law gate): 7 src + 5 ui files byte-verified
+  from WORKTREE, art/fx passthrough 58 files (no new PNG this lap - slam FX stays code-drawn, rail untouched);
+  fresh natives dll sha1 a917ca44c099f06b (1,270,272 B) / pdb sha1 ff0bb1640947deb9 (630,900 B) STALE-FIXED into
+  all four copyPD_qa3 slots; r32_stage_dll.py staged the same pair into the four project .godot\mono\temp slots
+  (bin/obj SLOT-SAME from the MSBuild run, ref/refint SLOT-WROTE).
+- PD625 VALVE (copyPD_qa3, headless console, one godot process per run): parse RunSummary.gd rc0; cardparse load
+  rc0 cardline=True; boot --quit-after 900 rc0, bootlines=23, errbytes=0, selectish=2, badlines=0. SEAT = SMOKE
+  ONLY - headless never enters play, so NO measured playtest windows claimed for the slam FX look, the tier mix,
+  the ring wave or the charging packs.
+- HAND-PLAY OWED (fresh): spiderweb slam look (twelve crack pivots + forks + broken dark inner ring + clods);
+  tier-1 kinds STILL PRESENT while tier-3/4 unlock (floor live at every tier); ring wave closes on the squad with
+  volleys at 0/+10/+20 s; charging packs cross the screen (all three named variants), never attack, contact still
+  bites, leave at the far edge.
+- STILL OWED from earlier laps (unchanged): ROUND-31 trio, ROUND-30 trio (Martha 10% flee / 270 px leash / leader-
+  down Defeat card), ROUND-30g trio (Hew ~2.5% drop / cogs gone at 20 s / yellow finale pop), docs/fx-style-guide.md
+  hand-play veto; fog_sigil re-paste owed before the GDScript port (4a godot-cpp->dll infeasible, no C++ compiler).
+- MARKERS: //T// baseline 35/45/0/0 (Game/PartyMember/Enemy/Pickup) held at every audit this lap. RESUME_NOTES.md is
+  append-only: NEW block, nothing earlier rewritten.

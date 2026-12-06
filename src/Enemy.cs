@@ -15,6 +15,13 @@ public partial class Enemy : Combatant
     // registration (weapon kill, reaper self-despawn, ClearEnemies, kill-scan cleanup),
     // so the horde cap can never leak upward and stop binding
     public bool counted = false;
+    // CHARGING HORDE (user 2026-12-06): the bonus charging packs plow straight across the
+    // frame - "they don't try to attack the player, but collision damage still hurts the
+    // player" (USER law) - and despawn at the screen edge. The Director sets all three per
+    // body; the _Process charge lane below owns the movement + body-check, nothing else reads these.
+    public bool chargeRun = false; // the body owns a straight charge lane: never chases, never winds an attack
+    public Vector2 chargeDir = new Vector2(1.0f, 0.0f); // normalized lane direction (screen axes)
+    public double chargeLife = 90.0; // lane backstop in seconds (fast-goblin rain = the user's 20 s); Director re-seats per variant
     // field-recruit escort (user design 2026-10-20): the goblins that cage a stranded
     // PC creep toward escortHold and stop - they pressure the scene instead of dogging
     // the Leader like the rest of the horde. Killing them all is what recruits the PC.
@@ -541,6 +548,39 @@ public partial class Enemy : Combatant
             }
         }
         Vector2 p = GlobalPosition;
+        if (chargeRun)
+        {
+            // CHARGING PACK lane (round 32, user 2026-12-06: packs that charge across the whole
+            // screen, never attack, keep body-check contact damage and leave at the far edge):
+            // runs straight along chargeDir. Owning this slot ABOVE escort/ranged/chase makes
+            // "never attacks" true BY CONSTRUCTION - a charging body never reaches the spring,
+            // slam, grab or shot lanes, so the body-check replicated here is its only bite.
+            // Full-freeze law: a frozen charger slides to a halt AND stops biting. The edge exit
+            // reads signed progress along chargeDir against the camera's own half-extents (a
+            // wrapping world has no "offscreen", so the frame is the exit law); past the far
+            // edge the body despawns via the reaper self-despawn precedent below.
+            chargeLife -= delta; // lane backstop ONLY: the edge exit is the law, this catches stray bodies
+            if (!froz)
+                GlobalPosition = g.WrapNearCamera(GlobalPosition + chargeDir * spd * delta); // lane legs ride the same spd chip as every other body: mounts cross fast, goblins quick
+            PartyMember touch = g.NearestMemberAny(GlobalPosition);
+            if (touch != null && g.WrapDelta(GlobalPosition, touch.GlobalPosition).Length() < hitR + g.MEMBER_RADIUS
+                && _contactCd <= 0.0f && !froz) // contact damage is the ENEMY side everywhere: replicate the chase lane's guard, or the charge would read as a free pass-through
+            {
+                _contactCd = 1.0f;
+                g.TakeHit(touch, contactDamage * g.DrinkMul(this)); // Have a Drink!: a burning charger still body-checks softer
+            }
+            Vector2 f = g.WrapDelta(g.GetCameraCenter(), GlobalPosition); // folded offset from the camera: progress along the lane, seam-safe
+            double prog = f.X * chargeDir.X + f.Y * chargeDir.Y;
+            double lim = g.GetVisibleHalfExtents().X * System.Math.Abs(chargeDir.X) + g.GetVisibleHalfExtents().Y * System.Math.Abs(chargeDir.Y); // lane reach along a screen axis
+            if (prog > lim + 160.0 || chargeLife <= 0.0)
+            {
+                kind = "dead";
+                GlobalPosition = new Vector2(0.0f, -10000.0f);
+                Visible = false; // absolute parking is the real despawn: wrap loops would drag it back into frame
+                g.ReleaseLiveCount(this); // counted-guarded: a no-op on budget-free horde bodies, a real slot release elsewhere
+            }
+            return;
+        }
         if (kind == "reaper")
         {
             // TEST reaper: chase the nearest ally, DOWN the first body it touches

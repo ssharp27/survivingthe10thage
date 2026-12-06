@@ -15,6 +15,16 @@ public partial class Director : Godot.Node2D
     // one hobgoblin per ten goblins spawned (user rule); counts real spawns only,
     // rolls rejected by the near-party guard burn the timer but not this counter
     int _goblinsSinceHob = 0;
+    // ROUND-32 bonus-horde styles (user 2026-12-06 asked for both new styles): bonus events
+    // cycle swarm -> ring wave -> charging pack, and the ring wave's +10 s tiered volleys
+    // (USER cadence) live on the Director so one bonus event stays one wave.
+    int _hordeStyle = 0; // bonus-event style cursor
+    int _chargeVariant = 0; // charging-pack cursor: wolf run | fast-goblin rain | wolf-rider wedge
+    int _ringVolleys = 0; // ring wave: volleys still to fire (0 = no wave open)
+    double _ringDue = 0.0; // run-clock deadline of the next ring volley
+    Vector2 _ringCen = new Vector2(0.0f, 0.0f); // ring anchor: camera centre frozen when the wave opens
+    const float RING_VOLLEY_GAP = 10.0f; // volley-to-volley gap (USER cadence)
+    const double RING_EDGE_MARGIN = 90.0; // ring sits this far outside the frame (assistant pick)
         // TIER-3 spawn cadence (user 2026-11-03 creatures): assistant-picked knobs, tune after playtest.
         const float RIDER_PACK_CH = 0.05f; // per-spawn-roll chance a sword/bow pack enters on a tier-3+ leg (assistant pick: 0.16 TPKed Bruno, 0.08 still bled; retunable post-playtest)
         int _hobsSinceMage = 0; // USER RULE: one mage per two hobgoblin spawns
@@ -103,8 +113,25 @@ public partial class Director : Godot.Node2D
         // the FIRST mini-boss kill; it fires ONLY while the horde actually marches (camp + picker
         // pauses hold it back), and placement lives HERE on the same edge-ray lane as ordinary
         // spawns - that is the infrastructure the user asked for to reuse hordes on other maps.
+        // RING WAVE mid-event volleys: an open wave fires its +10 s tiered volleys on the
+        // run clock, under the SAME march gate every bonus event obeys above (camp + picker
+        // pauses hold the whole bonus lane back). No deadline: the wave owns _ringDue.
+        if (_ringVolleys > 0 && g.GetRunTime() >= _ringDue)
+            SpawnRingWave(g, (float)g.GetHordeScale());
         if (g.GetHordeEventDue() > 0.0 && g.GetRunTime() >= g.GetHordeEventDue())
-            SpawnHordeEvent(g, (float)g.GetHordeScale(), (int)g.GetHordeTier());
+        {
+            // ROUND-32 style cycle (user 2026-12-06 asked for both new styles): bonus
+            // events cycle swarm -> ring wave -> charging pack, one style per event.
+            // HORDE_EVENT_EVERY (60 s) outruns the ring wave's 20 s span, so a wave is
+            // always closed when the next event opens.
+            if (_hordeStyle == 0)
+                SpawnHordeEvent(g, (float)g.GetHordeScale(), (int)g.GetHordeTier());
+            else if (_hordeStyle == 1)
+                SpawnRingWave(g, (float)g.GetHordeScale());
+            else
+                SpawnChargingPack(g, (float)g.GetHordeScale());
+            _hordeStyle = (_hordeStyle + 1) % 3;
+        }
         _spawnTimer -= (float)d * (float)g.GetTimeWarp(); // TEST M1_TIMEWARP: cadence charges on the RUN clock so legs keep their NORMAL spawn budgets at warp speed
         if (_spawnTimer > 0.0f)
             return;
@@ -439,24 +466,26 @@ public partial class Director : Godot.Node2D
             if (g.GetLeader() != null && pos.DistanceTo(g.GetLeader().GlobalPosition) < 260.0f)
                 continue; // near-party guard, same discipline as Spawn()
             Enemy e = new Enemy();
-            // HORDE MIX LAW (user 2026-11-12: the all-tier mix "was actually a bad idea - keep
-            // swarms a mix of tier 1 and 2 enemies until I decide what else to do with them"): the
+            // HORDE MIX LAW revisit (user 2026-12-06: the tier complaint read as "a tier-1 goblin
+            // has no business being in a horde that has wolves/hobs in it" - and the answer was
+            // UNLOCKS, not replacements: goblins keep showing up once higher tiers do). The
             // FIRST swarm stays pure tier-1 goblins (opening rule); every LATER swarm re-rolls
-            // ONE kind per body across TIER-1/2 ONLY (the tier-2 cadence pool below). Rider /
-            // mage / ogre stat cards stay live for the planned revisit; the tier-3/4 pool
-            // branches are retired as comments just below (the hordeTier param stays).
+            // ONE kind per body over the tier-1/2 floor ALWAYS live, plus the retired tier-3/4
+            // branches revived CUMULATIVELY behind hordeTier - at tier 4 a swarm can mix goblins,
+            // wolves, hobgoblins, riders, mages AND ogres. Escort semantics (rider packs, ogre2
+            // escorts) still do NOT chain inside a bonus wave: the swarm enters as one fanned
+            // group and chained escorts would break the fan (assistant call, retunable).
             string k = "goblin";
-            if (_hordeEventsSeen > 0) // tier gate dropped: the POOL is tier-capped (mix law)
+            if (_hordeEventsSeen > 0) // tier gate dropped: the POOL is tier-unlocked (mix law above)
             {
                 string[] pool = new string[] { "goblin", "goblin2", "fastgoblin", "hobgoblin",
-                "wolf", "wolf2", "wolf3" }; // TIER-1/2 ONLY (the mix-law cap above)
-                // REVISIT OWED (user 2026-11-12: "until I decide what else to do with
-                // them"): the all-tier mix was walked back - revive behind hordeTier when
-                // decided, the rider / mage / ogre stat cards below stay live for exactly
-                // that:
-                //   if (hordeTier == 3) pool += { "rider", "riderbow", "mage" };
-                //   if (hordeTier >= 4) pool += { "ogre", "ogre2" };
-                k = pool[(int)GD.RandRange(pool.Length - 1, 0)];
+                "wolf", "wolf2", "wolf3", "rider", "riderbow", "mage", "ogre", "ogre2" }; // tier-1/2 floor first, tier-3 unlocks, tier-4 unlocks stacked behind - C# arrays are fixed-size, so the GATE is the count below, not an Add
+                int pn = 7; // the floor stays live at EVERY tier (the UNLOCKS answer)
+                if (hordeTier >= 3)
+                    pn += 3; // tier-3 unlocks ADD to the floor, never replace it
+                if (hordeTier >= 4)
+                    pn += 2; // tier-4 unlocks stack on top
+                k = pool[(int)GD.RandRange(pn - 1, 0)];
             }
             float hp = 30.0f, spd = 90.0f, contact = 2.0f, ranged = 0.0f, xp = 1.0f; // tier-1 goblin card (USER numbers)
             if (k == "goblin2") { hp = 25.0f; spd = 100.0f; contact = 2.0f; }
@@ -484,7 +513,162 @@ public partial class Director : Godot.Node2D
         }
         _hordeEventsSeen++; // the swarm that just fired was the pure one if it was the first (mix law)
         g.AdvanceHordeSchedule();
-        GD.Print("[10thAge] (horde) bonus swarm: " + n + " bodies fan in on one bearing (first swarm pure goblins, later swarms mix tier-1/2 kinds), budget-free (xp per body)");
+        GD.Print("[10thAge] (horde) bonus swarm: " + n + " bodies fan in on one bearing (first swarm pure goblins, later swarms mix every unlocked tier - the tier-1 floor stays live), budget-free (xp per body)");
+    }
+
+    // HORDE BODY CARDS: the two new bonus styles route every body through the SAME numbers
+    // SpawnTestBody above keeps (USER card table), but register through the budget-free
+    // RegisterHordeBody lane like swarm bodies - never counted, exactly like the boss nodes.
+    private Enemy SpawnHordeCardBody(Game g, string kind, float hordeScale, Vector2 at)
+    {
+        Enemy e = new Enemy();
+        e.kind = kind;
+        float hp = 30.0f, spd = 90.0f, contact = 2.0f, ranged = 0.0f, xp = 1.0f;
+        if (kind == "goblin2") { hp = 25.0f; spd = 100.0f; contact = 2.0f; xp = 1.0f; }
+        else if (kind == "fastgoblin") { hp = 40.0f; spd = 110.0f; contact = 3.0f; xp = 2.0f; }
+        else if (kind == "hobgoblin") { hp = 60.0f; spd = 100.0f; contact = 3.0f; xp = 3.0f; }
+        else if (kind == "wolf") { hp = 70.0f; spd = 120.0f; contact = 3.0f; xp = 2.0f; }
+        else if (kind == "wolf2") { hp = 70.0f; spd = 120.0f; contact = 4.0f; xp = 2.0f; }
+        else if (kind == "wolf3") { hp = 100.0f; spd = 100.0f; contact = 4.0f; xp = 3.0f; }
+        else if (kind == "rider") { hp = 140.0f; spd = 110.0f; contact = 4.0f; xp = 5.0f; }
+        else if (kind == "riderbow") { hp = 80.0f; spd = 110.0f; contact = 4.0f; ranged = 3.0f; xp = 5.0f; }
+        else if (kind == "mage" || kind == "mage2") { hp = 40.0f; spd = 70.0f; contact = 4.0f; ranged = 6.0f; xp = 6.0f; }
+        else if (kind == "ogre") { hp = 660.0f; spd = 55.0f; contact = 8.0f; xp = 10.0f; }
+        else if (kind == "ogre2") { hp = 440.0f; spd = 55.0f; contact = 8.0f; xp = 10.0f; }
+        e.maxHp = hp * hordeScale;
+        e.hp = e.maxHp;
+        e.speed = spd;
+        e.contactDamage = contact;
+        e.rangedDamage = ranged;
+        e.xpValue = xp;
+        e.GlobalPosition = at;
+        e._spawnStamp(g, true); // same clock charge + elite roll law ordinary spawns ride (SpawnTestBody idiom)
+        g.RegisterHordeBody(e); // budget-free lane: never counted, exactly like the boss nodes
+        g.AddChild(e);
+        return e;
+    }
+
+    // RING WAVE style (user 2026-12-06 asked for a horde that rings in and closes on the player):
+    // bodies stand evenly around the frame edge, then HOME TO THE SQUAD through the ordinary chase
+    // lane - this style is PLACEMENT ONLY, no chase fork, so every body attacks like an ordinary
+    // one. The front door below serves two roles: with no wave open it OPENS one (band at the
+    // edge) and arms _ringVolleys; mid-wave the Director hook calls it at each _ringDue, firing
+    // one fresh tiered band walking inward (user 2026-12-06: volleys at 0/+10/+20 s). The volley
+    // pool clamps to LIVE g.GetHordeTier() at volley time - if the stage just unlocked tier 3,
+    // the closing bands can carry riders/mages. Bands centre on _ringCen, the squad snapshot at
+    // the open, so the read is "closing on the player", not on a drifting camera. No deadline:
+    // the wave owns _ringDue and closes when _ringVolleys hits 0; HORDE_EVENT_EVERY (60 s)
+    // outruns the wave's 20 s span, so the schedule never opens a second style mid-wave.
+    // Bodies stay budget-free (RegisterHordeBody law). Ring GEOMETRY is even-spaced and Rng-free
+    // so the formation stays readable; kind rolls draw Rng like every other proc.
+    private void SpawnRingWave(Game g, float hordeScale)
+    {
+        Vector2 cen = g.GetCameraCenter();
+        Vector2 half = g.GetVisibleHalfExtents();
+        if (_ringVolleys > 0)
+        {
+            // volley mode: one tiered band walking inward, pool clamped to the LIVE tier at volley time
+            _ringVolleys--;
+            int tier = (int)g.GetHordeTier();
+            string[] pool = new string[] { "goblin", "goblin2", "fastgoblin", "hobgoblin",
+            "wolf", "wolf2", "wolf3", "rider", "riderbow", "mage", "ogre", "ogre2" }; // floor first, tier-3/4 unlocks stacked behind - C# arrays are fixed-size, so the GATE is the count below
+            int pn = 7; // tier-1/2 floor: live at EVERY tier (the UNLOCKS answer)
+            if (tier >= 3)
+                pn += 3; // tier-3 unlocks ADD to the floor, never replace it
+            if (tier >= 4)
+                pn += 2; // tier-4 unlocks stack on top
+            int vn = 8 + _ringVolleys * 2; // each volley thickens slightly as the wave closes (assistant pick)
+            float vreach = (half.X + half.Y) * 0.5f + 30.0f - _ringVolleys * 55.0f; // the band walks inward toward the squad
+            for (int i = 0; i < vn; i++)
+            {
+                float a = (float)i / vn * (float)(System.Math.PI * 2.0) + _ringVolleys * 0.26f; // even spokes, offset so the bands interleave
+                Vector2 unit = new Vector2((float)System.Math.Cos(a), (float)System.Math.Sin(a));
+                Vector2 pos = _ringCen + unit * vreach;
+                if (g.GetLeader() != null && pos.DistanceTo(g.GetLeader().GlobalPosition) < 260.0f)
+                    continue; // near-party guard, same discipline as Spawn()
+                SpawnHordeCardBody(g, pool[(int)GD.RandRange(pn - 1, 0)], hordeScale, pos);
+            }
+            if (_ringVolleys == 0)
+            {
+                _ringDue = 0.0;
+                GD.Print("[10thAge] (horde) ring wave closes: the last band dissolved into the squad line");
+            }
+            return;
+        }
+        // wave open: the closing ring stands evenly around the frame edge
+        float partyScale = (float)g.GetPartyInPlay() / 2.0f;
+        int n = (int)(12.0f * hordeScale * partyScale * SpawnRamp(g)); // the ring thickens with the same chips the swarm rides (assistant pick)
+        if (n < 6)
+            n = 6; // even a solo opener reads as a ring, not two shadows
+        for (int i = 0; i < n; i++)
+        {
+            float a = (float)i / n * (float)(System.Math.PI * 2.0) + 0.13f; // even spokes: the formation is the read, no Rng geometry
+            Vector2 unit = new Vector2((float)System.Math.Cos(a), (float)System.Math.Sin(a));
+            double tx = System.Math.Abs(unit.X) > 0.001 ? half.X / System.Math.Abs(unit.X) : 1e30;
+            double ty = System.Math.Abs(unit.Y) > 0.001 ? half.Y / System.Math.Abs(unit.Y) : 1e30;
+            double reach = System.Math.Min(tx, ty) + 60.0; // one band: every body stands just past the same frame edge
+            Vector2 pos = cen + unit * (float)reach;
+            if (g.GetLeader() != null && pos.DistanceTo(g.GetLeader().GlobalPosition) < 260.0f)
+                continue; // near-party guard, same discipline as Spawn()
+            SpawnHordeCardBody(g, "wolf", hordeScale, pos); // the open band is wolves: fast homers the whole ring reads as
+        }
+        _ringVolleys = 2; // the +10 s and +20 s tiered volleys close the wave (user 2026-12-06: 0/+10/+20)
+        _ringDue = g.GetRunTime() + RING_VOLLEY_GAP;
+        _ringCen = cen; // the wave owns its centre snapshot: the bands ring the squad as it stood at the open
+        g.AdvanceHordeSchedule(); // the wave IS the bonus event: the schedule walks on like every style does
+        GD.Print("[10thAge] (horde) ring wave opens: bodies stand a full ring past the frame edge, then close in on the squad (volleys at +10/+20 s, budget-free)");
+    }
+
+    // CHARGING PACK style (user 2026-12-06 asked for packs that charge across the screen, never
+    // attack, keep body-check contact damage and leave at the opposite edge): the Director picks
+    // kind, lane and formation; Enemy.cs runs the movement and the edge exit (chargeRun/chargeDir/
+    // chargeLife fields; the reaper self-despawn precedent does the exit). The charge lane owns
+    // its slot in the chase if-chain, so NO body here can fire a ranged or melee attack - contact
+    // damage is the only way these bodies hurt, replicated on the enemy side like every other
+    // body does (Rewrite Reality law). Bodies stay budget-free (RegisterHordeBody law). The style
+    // cursor walks three named variants per event (user 2026-12-06 named all three): wolves L→R,
+    // fastgoblins top→bottom, wolf riders a '<' wedge R→L.
+    private void SpawnChargingPack(Game g, float hordeScale)
+    {
+        Vector2 cen = g.GetCameraCenter();
+        Vector2 half = g.GetVisibleHalfExtents();
+        float partyScale = (float)g.GetPartyInPlay() / 2.0f;
+        int variant = _chargeVariant;
+        Vector2 dir = new Vector2(1.0f, 0.0f);
+        string kind = "wolf";
+        int n = (int)(6.0f * hordeScale * partyScale * SpawnRamp(g));
+        if (variant == 1)
+        {
+            kind = "fastgoblin"; // fastgoblins T→B: quick small bodies raking the frame (user named this variant)
+            dir = new Vector2(0.0f, 1.0f);
+            n = (int)(8.0f * hordeScale * partyScale * SpawnRamp(g));
+        }
+        else if (variant == 2)
+        {
+            kind = "rider"; // wolf riders '<' wedge R→L: the mount card carries the charge (user named this variant)
+            dir = new Vector2(-1.0f, 0.0f);
+            n = (int)(5.0f * hordeScale * partyScale * SpawnRamp(g));
+        }
+        if (n < 3)
+            n = 3; // even a solo run sends a pack, not one lonesome charger
+        for (int i = 0; i < n; i++)
+        {
+            float frac = n > 1 ? (float)i / (float)(n - 1) : 0.5f;
+            Vector2 pos;
+            if (variant == 0) // wolves: parallel lanes L→R, staggered so the pack is not one column
+                pos = new Vector2(cen.X - half.X - 140.0f - 45.0f * (i % 3), cen.Y + (frac - 0.5f) * half.Y * 1.2f);
+            else if (variant == 1) // fastgoblins: lanes top→bottom across the frame width
+                pos = new Vector2(cen.X + (frac - 0.5f) * half.X * 1.3f, cen.Y - half.Y - 110.0f - 35.0f * (i % 3));
+            else // riders: '<' wedge entering from the right, point leading, flanks trailing
+                pos = new Vector2(cen.X + half.X + 120.0f + System.Math.Abs(frac - 0.5f) * 170.0f, cen.Y + (frac - 0.5f) * half.Y * 1.15f);
+            Enemy e = SpawnHordeCardBody(g, kind, hordeScale, pos);
+            e.chargeRun = true;
+            e.chargeDir = dir;
+            e.chargeLife = 14.0f; // hard safety fallback: the edge exit is the law, this only catches stray bodies
+        }
+        _chargeVariant = (_chargeVariant + 1) % 3;
+        g.AdvanceHordeSchedule(); // the pack IS the bonus event: the schedule walks on like every style does
+        GD.Print("[10thAge] (horde) charging pack enters: variant " + _chargeVariant + " bodies cross the whole screen, never attack, keep contact damage and leave at the far edge (budget-free)");
     }
 
     // ENEMY TEST ROOM rotation (user 2026-11-07): one body every 15-20 s (USER cadence), cycling

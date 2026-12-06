@@ -3352,27 +3352,56 @@ public void RegisterEnemy(Combatant e)
 			_crossFx.Add(s);
 			_crossT.Add(0.0);
 		}
-		// OGRE slam pool: slot = the whole beat. Children 0-7 crack spokes (long/short alternating:
-		// an irregular web), 8 the dust ring (24-gon like the telegraph, at the reference 130 px),
-		// 9-16 dirt clods. Fixed per-slot angle offsets: NO Rng stream touch, two slots still
-		// never look identical. Z -1 like the telegraph: the ground reads UNDER the bodies.
+		// OGRE slam pool: slot = the whole beat. Spiderweb geometry per the reference still in
+		// the user's hand (user 2026-12-06 asked for the branching-crack look): children 0-11 main
+		// crack pivots, each pivot carrying one long ColorRect PLUS two shorter branch-crack
+		// sub-pivots that fork off mid-spoke - the whole subtree draws out under the pivot's
+		// Scale x, so one idiom animates the whole forked crack. 12 the broken inner ring (hex
+		// chords at 46 px: straight segments read broken against the round dust), 13 the dust
+		// ring (24-gon like the telegraph, at the reference 130 px), 14-21 dirt clods. Fixed
+		// per-slot and per-spoke angle/length offsets: NO Rng stream touch, no two slams identical.
+		// Z -1 like the telegraph: the ground reads UNDER the bodies.
 		for (int i = 0; i < SLAM_POOL; i++)
 		{
 			Godot.Node2D s = new Godot.Node2D();
-			for (int k = 0; k < 8; k++)
+			for (int k = 0; k < 12; k++)
 			{
 				Godot.Node2D pv = new Godot.Node2D(); // pivot node carries the spoke angle: Node2D rotation is the proven lane
-				pv.Rotation = (float)(System.Math.PI * 2.0 * k / 8.0 + i * 0.4); // per-slot offset: no two slams identical
+				pv.Rotation = (float)(System.Math.PI * 2.0 * k / 12.0 + i * 0.4); // per-slot offset: no two slams identical
 				pv.Scale = new Vector2(0.0f, 1.0f); // parked: SpawnOgreSlamFx opens the beat
 				Godot.ColorRect c = new Godot.ColorRect();
-				bool longSpoke = (k % 2) == 0;
-				c.Size = new Vector2(longSpoke ? 112.0f : 64.0f, longSpoke ? 4.0f : 3.0f);
+				bool longSpoke = (k % 3) != 1; // irregular web: short spokes break the even-clockwork look
+				c.Size = new Vector2(longSpoke ? 112.0f : 74.0f, longSpoke ? 4.0f : 3.0f);
 				c.Position = new Vector2(10.0f, longSpoke ? -2.0f : -1.5f); // starts off-centre: the crack runs outward
 				c.Color = new Color(0.26f, 0.19f, 0.13f, 1.0f); // dark earth: a crack is a shadow over the floor
 				c.ZIndex = -1; // floor decal under bodies and the horde like the telegraph
 				pv.AddChild(c);
+				for (int b = 0; b < 2; b++)
+				{
+					Godot.Node2D bp = new Godot.Node2D(); // branch-crack pivot: forks off the main crack, rides the parent's draw-out
+					bp.Position = new Vector2(34.0f + b * 30.0f + (k % 4) * 5.0f, (b == 0 ? -2.0f : 2.0f));
+					bp.Rotate((b == 0 ? 0.6f : -0.52f) + (k % 5) * 0.11f); // fixed per-spoke fork angle: NO Rng stream touch
+					Godot.ColorRect bc = new Godot.ColorRect();
+					bc.Size = new Vector2(30.0f + (k % 3) * 9.0f + b * 6.0f, 2.0f);
+					bc.Position = new Vector2(3.0f, -1.0f); // starts at the fork point: the branch runs outward off the main crack
+					bc.Color = new Color(0.26f, 0.19f, 0.13f, 1.0f);
+					bc.ZIndex = -1;
+					bp.AddChild(bc);
+					pv.AddChild(bp);
+				}
 				s.AddChild(pv);
 			}
+			Godot.Polygon2D inner = new Godot.Polygon2D(); // broken inner ring: hex chords, straight runs against the round dust
+			Vector2[] inpts = new Vector2[6];
+			for (int k6 = 0; k6 < 6; k6++)
+			{
+				double a0 = System.Math.PI * 2.0 * k6 / 6.0 + 0.26; // flat-topped: chords land between the first crack spokes
+				inpts[k6] = new Vector2((float)(System.Math.Cos(a0) * 46.0f), (float)(System.Math.Sin(a0) * 46.0f));
+			}
+			inner.Polygon = inpts;
+			inner.Color = new Color(0.26f, 0.19f, 0.13f, 1.0f); // same dark earth as the cracks: the chords read as breaks, not chalk
+			inner.ZIndex = -1;
+			s.AddChild(inner);
 			Godot.Polygon2D ring = new Godot.Polygon2D();
 			Vector2[] pts = new Vector2[24];
 			for (int k5 = 0; k5 < 24; k5++)
@@ -4879,8 +4908,9 @@ public void RegisterEnemy(Combatant e)
 			s.Modulate = new Color(1.0f, 1.0f, 1.0f, (float)(f > 0.5 ? 1.0 : f * 2.0)); // brief full read, then a fade to nothing
 		}
 	}
-	// The slam beat: slot = whole painted beat - crack spokes 0-7 (Scale.x draws them
-	// out), ring 8 (expands + fades across the beat) and clods 9-16 (fly out, decelerating).
+	// The slam beat: slot = whole painted beat - forked crack pivots 0-11 (Scale.x draws the
+	// whole forked subtree out), broken inner ring 12 (static chords, fades with the beat),
+	// dust ring 13 (expands + fades across the beat) and clods 14-21 (fly out, decelerating).
 	// Reset happens at SPAWN: a spent slot never carries last slam clods into this beat.
 	public void SpawnOgreSlamFx(Vector2 at, float radius)
 	{
@@ -4893,13 +4923,15 @@ public void RegisterEnemy(Combatant e)
 			s.GlobalPosition = WrapNearCamera(at); // folded like every FX lane
 			s.Modulate = new Color(1.0f, 1.0f, 1.0f, 1.0f); // fresh paint
 			s.Scale = new Vector2(radius / 130.0f, radius / 130.0f); // the reference geometry fits the real blast
-			for (int k = 0; k < 8; k++)
-				((Godot.Node2D)s.GetChild(k)).Scale = new Vector2(0.0f, 1.0f); // cracks start closed: UpdateSlamFx draws them out
-			Godot.Polygon2D ring = (Godot.Polygon2D)s.GetChild(8);
+			for (int k = 0; k < 12; k++)
+				((Godot.Node2D)s.GetChild(k)).Scale = new Vector2(0.0f, 1.0f); // cracks start closed: UpdateSlamFx draws them out, the fork branches ride the pivot
+			Godot.Polygon2D inner = (Godot.Polygon2D)s.GetChild(12); // broken inner ring: static chords, the slot modulate fades it with the beat
+			inner.Scale = new Vector2(0.6f, 0.6f); // pops just inside the dust: the chords snap open at the landing
+			Godot.Polygon2D ring = (Godot.Polygon2D)s.GetChild(13);
 			ring.Scale = new Vector2(0.3f, 0.3f);
 			ring.Set("modulate", new Color(0.62f, 0.5f, 0.38f, 0.42f)); // the dust ring pops open at the landing
 			for (int k = 0; k < 8; k++)
-				((Godot.Node2D)s.GetChild(9 + k)).Position = SLAM_LOT[k] * 56.0f; // clods re-seat every beat
+				((Godot.Node2D)s.GetChild(14 + k)).Position = SLAM_LOT[k] * 56.0f; // clods re-seat every beat
 			break;
 		}
 		for (int k = 0; k < 8; k += 2) // four grit puffs along the blast edge: the SAME pool the horde kicks up
@@ -4923,13 +4955,16 @@ public void RegisterEnemy(Combatant e)
 			double prog = el / SLAM_LIFE;
 			s.Modulate = new Color(1.0f, 1.0f, 1.0f, (float)(_slamT[i] > SLAM_LIFE * 0.4 ? 1.0 : _slamT[i] / (SLAM_LIFE * 0.4))); // full read then fade
 			double pop = el < SLAM_POP ? el / SLAM_POP : 1.0;
-			for (int k = 0; k < 8; k++)
-				((Godot.Node2D)s.GetChild(k)).Scale = new Vector2((float)pop, 1.0f); // the crack RUNS outward from the centre
-			Godot.Polygon2D ring = (Godot.Polygon2D)s.GetChild(8);
+			for (int k = 0; k < 12; k++)
+				((Godot.Node2D)s.GetChild(k)).Scale = new Vector2((float)pop, 1.0f); // the crack RUNS outward from the centre, fork branches included
+			Godot.Polygon2D inner = (Godot.Polygon2D)s.GetChild(12);
+			inner.Scale = new Vector2((float)(0.6 + 0.3 * pop), (float)(0.6 + 0.3 * pop)); // the broken ring eases out just behind the cracks
+			inner.Set("modulate", new Color(1.0f, 1.0f, 1.0f, (float)(0.85 * (1.0 - prog * prog)))); // and clears a touch before the beat does
+			Godot.Polygon2D ring = (Godot.Polygon2D)s.GetChild(13);
 			ring.Scale = new Vector2((float)(0.3 + 1.05 * prog), (float)(0.3 + 1.05 * prog)); // the dust wave walks past the blast edge
 			ring.Set("modulate", new Color(0.62f, 0.5f, 0.38f, (float)(0.42 * (1.0 - prog)))); // and clears with the beat
 			for (int k = 0; k < 8; k++)
-				((Godot.Node2D)s.GetChild(9 + k)).Position += SLAM_LOT[k] * (float)(150.0 * (1.0 - prog) * delta); // dirt flies out, decelerating: it settles
+				((Godot.Node2D)s.GetChild(14 + k)).Position += SLAM_LOT[k] * (float)(150.0 * (1.0 - prog) * delta); // dirt flies out, decelerating: it settles
 		}
 	}
 	public void SpawnPillarFx(Vector2 p, double radius)
