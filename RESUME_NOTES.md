@@ -2401,3 +2401,35 @@ ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
 - STILL OPEN: bug #3 (drops/gems "stuck in a line") not witnessed again this lap; 168 TEMP-FOLD markers NOT
   stripped (provisional). Root-cause fork for dust: pool saturation (shipped) vs standing-still motion (bug #3
   fold suspicion) - puff lane gates on ACTUAL motion (_moveSpd > SWAY_MIN 30 px/s).
+
+
+## ROUND-30 LEDGER - three this-lap adjustments (leader-down defeat, Martha 10% flee, +50% leash again)
+- USER REQUESTS (round-29g feedback, verbatim intent): "Dust puffs are good, sign them off." / "Martha repair
+  is good, but let's adjust so she only comes for repair at 10% instead. Let's also increase her roam range by
+  another 50%." / "If the leader goes down right now, we should consider this an automatic defeat. There's a
+  chance for soft locking where the leader is stable and nothing is stood on the leader, so leader down = defeat."
+- SIGNED OFF BY HAND-PLAY (real user claims, round-29f lap items): dust puffs restored, Martha 75% weld, Return-
+  to-Main-Menu card landing at character select. Those verdicts legitimate; they were about the PREVIOUS lap's build.
+- GAME.CS EDITS (+13 net lines, now 9,634 lines / 534,623 B):
+  1. MARTHA_FLEE 0.25 -> 0.10 (flee TRIGGER: she only comes for repair at 10%; release stays fleeCap * MARTHA_WELD
+     75% - "repair is good" law from round 29 stands). Flee print reworded "down to a tenth" // the 10% beat (ROUND 30).
+  2. MARTHA_LEASH 180.0 -> 270.0 (ROUND 25 already did +50% from 120; this is the user's ANOTHER +50% this lap).
+  3. CheckTpk() head: leader-down = instant defeat. _leader.joined && (downed || eliminated) -> _state = DEAD,
+     PrintSummary("TPK - the leader fell"), return - BEFORE the old two-way foreach. PrintSummary is _summaryPrinted-
+     guarded so no double card. Old ROUND 22 two-way rule kept verbatim below. Comment quotes the user law; notes
+     the old test kept a downed-but-stable LEADER alive while an ally could act (the soft-lock the user hit).
+- FLOORS: MSBuild CLI Debug = exit 0, exactly the 5 known warnings (3x CS0618 godot_mcp + CS0414 CRESCENT_FLOOR +
+  CS0414 SEL_RING_PAD), 0 errors. //T// audit after patch: Game=35 Enemy=0 - none lost.
+- MIRROR: copyPD_qa20 pattern re-run (v20 layout; 7 src .cs byte-verified from worktree, manual GD list, art/fx 58
+  from REPO). Fresh natives this lap: dll sha1 06a62a80b9fd (1,269,760 B) / pdb sha1 428776f316d9 (630,288 B) into
+  all four copyPD_qa3 slots (STALE-FIXED, all byte-equal after).
+- PD623 VALVE (copyPD_qa3, one process per dir, SEQUENTIAL): parse RunSummary.gd rc0 (80B out, 0 err); cardparse
+  load rc0 "CARDPARSE: scene loaded"; boot --quit-after 900 rc0, 23 lines, 0 stderr bytes. SEAT = SMOKE ONLY.
+  No measured playtest windows claimed for this lap's changes.
+- HAND-PLAY OWED (fresh, user launcher handplay.log): Martha fleeing only at 10% + roaming to 270 px leash;
+  leader-down instantly showing the Defeat card; no soft-lock when leader is down and allies act.
+- STILL OPEN (unchanged): bug #3 (drops/gems "stuck in a line") not witnessed again this lap; 168 TEMP-FOLD markers
+  NOT stripped (provisional); docs/fx-style-guide.md hand-play veto still owed; GDExtension fog_sigil port 4b blocked
+  until user re-pastes sources.
+- MARKERS: //T// 35 at HEAD, 35 now, 0 lost. RESUME_NOTES.md append-only: NEW block, nothing earlier rewritten.
+
