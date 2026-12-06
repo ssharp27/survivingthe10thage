@@ -204,7 +204,6 @@ public partial class Enemy : Combatant
     float _bobPhase = 0.0f;
     int _dustPlant = 0;               // which half-swing last planted grit (the gait clock counts up)
     bool _dustPrimed = false;         // first striding frame seeds the counter: never puffs the past
-    int _dbgStill = 0; // TEMP-FOLD: frames this live body stood still
     Vector2 _lastMovePos = new Vector2(); // odometer: where the body stood last frame
     bool _movePrimed = false;             // the first frame has no previous checkpoint
     float _moveSpd = 0.0f;                // eased px/s: drives cadence + amplitude
@@ -496,15 +495,6 @@ public partial class Enemy : Combatant
         _movePrimed = true;
         if (moved > 400.0f)
             moved = 0.0f; // wrap-fold frame, not motion (the party guard)
-        if (g.DbgXpOn()) // TEMP-FOLD
-        { // TEMP-FOLD
-        	if (moved < 0.05f) // TEMP-FOLD
-        		_dbgStill++; // TEMP-FOLD
-        	else // TEMP-FOLD
-        		_dbgStill = 0; // TEMP-FOLD
-        	if ((_dbgStill == 300 || _dbgStill == 900) && g.DbgPrintOk()) // TEMP-FOLD
-        		GD.Print("[10thAge] TEMP-FOLD horde", kind, "stood still", _dbgStill, "frames at", (int)gp.X, (int)gp.Y); // TEMP-FOLD
-        } // TEMP-FOLD
         float inst = delta > 0.001f ? moved / delta : _moveSpd;
         _moveSpd += (inst - _moveSpd) * (1.0f - (float)System.Math.Exp(-8.0 * delta));
         if (_rig != null)

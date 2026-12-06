@@ -199,8 +199,6 @@ public partial class PartyMember : Godot.Node2D
 
 	Godot.Control[] _beamFx = null; // 4 slots: TextureRect on the art rail, ColorRect fallback when the art is absent (Control is the shared base so both ride the same draw lane)
 
-	int _dbgCresIdle = 0; // TEMP-FOLD: frames a closed crescent record kept its blade art painted
-	int _dbgBeamIdle = 0; // TEMP-FOLD: frames the cannon beam/blob stayed painted off its own decay clock
 	Godot.ColorRect _cannonFx = null; // Hew Thunder Cannon flash band: ONE slot, pure ColorRect (no art-rail lane shipped for the kit yet)
 
 	// Keeko kit fields: ranks ride Game's OPT_BEAM/OPT_REACH rows (50-wide tables, rows 45-49) exactly
@@ -2900,21 +2898,6 @@ public partial class PartyMember : Godot.Node2D
 //		}
 		// Thunder-puff decay (lap-6 FX): the splash star and muzzle stamp live ~0.18 s then drop; own clock
 		// because the cannon kit never arms _fxT (world clock: soft-pause discipline, no real-time leak)
-		Game hpg = GetParent() as Game; // TEMP-FOLD
-		if (hpg != null && hpg.DbgXpOn()) // TEMP-FOLD
-		{ // TEMP-FOLD
-			bool painted = (_muzzleFx != null && _muzzleFx.Visible) || (_flashFx != null && _flashFx.Visible) || (_cannonFx != null && _cannonFx.Visible); // TEMP-FOLD
-			if (_splashFx != null) // TEMP-FOLD
-				foreach (Godot.Sprite2D sbx in _splashFx) // TEMP-FOLD
-					if (sbx != null && sbx.Visible) // TEMP-FOLD
-						painted = true; // TEMP-FOLD
-			if (painted && _splashT <= 0.0f) // TEMP-FOLD
-				_dbgBeamIdle++; // TEMP-FOLD
-			else // TEMP-FOLD
-				_dbgBeamIdle = 0; // TEMP-FOLD
-			if ((_dbgBeamIdle == 2 || _dbgBeamIdle == 120 || _dbgBeamIdle == 600) && hpg.DbgPrintOk()) // TEMP-FOLD
-				GD.Print("[10thAge] TEMP-FOLD cannon slots painted off clock", displayName, _dbgBeamIdle, "frames splashT", _splashT); // TEMP-FOLD
-		} // TEMP-FOLD
 		if (_splashT > 0.0f)
 		{
 			_splashT -= delta;
@@ -3275,21 +3258,6 @@ public partial class PartyMember : Godot.Node2D
 	
 	{
 
-		Game cpg = GetParent() as Game; // TEMP-FOLD
-		if (cpg != null && cpg.DbgXpOn() && _cresDur[vi] <= 0.0f) // TEMP-FOLD
-		{ // TEMP-FOLD
-			bool painted = false; // TEMP-FOLD
-			if (_cresFx != null) // TEMP-FOLD
-				for (int pc = 0; pc < CRESCENT_ART; pc++) // TEMP-FOLD
-					if (_cresFx[vi * CRESCENT_ART + pc] != null && _cresFx[vi * CRESCENT_ART + pc].Visible) // TEMP-FOLD
-						painted = true; // TEMP-FOLD
-			if (painted) // TEMP-FOLD
-				_dbgCresIdle++; // TEMP-FOLD
-			else // TEMP-FOLD
-				_dbgCresIdle = 0; // TEMP-FOLD
-			if ((_dbgCresIdle == 2 || _dbgCresIdle == 120 || _dbgCresIdle == 600) && cpg.DbgPrintOk()) // TEMP-FOLD
-				GD.Print("[10thAge] TEMP-FOLD crescent", displayName, "record", vi, "art painted while idle", _dbgCresIdle, "frames"); // TEMP-FOLD
-		} // TEMP-FOLD
 		if (_cresDur[vi] > 0.0f) // fx-feel8 (user): the volley TICKS while the spin runs - the default attack keeps biting under the ult
 
 		{

@@ -241,30 +241,6 @@ public partial class Game : Godot.Node2D
 	string[] _dbgKindK = new string[16];
 	int[] _dbgKindC = new int[16];
 	int _dbgKindN = 0;
-	// TEMP-FOLD (lap-27 hand-play watch, user 2026-12-04 re-report: "projectiles and drops stuck in a line"
-	// after a map wrap; six bugged line-ups all contain Hew, and the two Hew runs with NO bug were the two
-	// where Martha vacuumed the whole field, so the witnesses are FIELD objects left uncollected (gems +
-	// drops) plus volley bolts. The watch logs (a) every fold SNAP the shared wrap law applies to a mover,
-	// with the delta and the landing spot, and (b) per-object streaks of frames stood still on frame (plus
-	// off-frame parks for drops). Valve: M1_DBG_XP (unset = every read below stays zero, nothing prints).
-	// Removal: grep TEMP-FOLD
-	int[] _dbgStallB = new int[140];   // TEMP-FOLD: bolt frames stood still
-	int[] _dbgStallS = new int[160];   // TEMP-FOLD: shot frames stood still
-	int[] _dbgStallG = new int[240];   // TEMP-FOLD: gem frames sat still
-	float[] _dbgPX = new float[640];   // TEMP-FOLD: last-frame X per mover slot (bolts 0+, shots 200+, gems 400+)
-	float[] _dbgPY = new float[640];   // TEMP-FOLD: last-frame Y per mover slot
-	int[] _dbgSnapN = new int[640];    // TEMP-FOLD: fold-snap prints already spent per mover slot
-	int _dbgPrint = 0;                 // TEMP-FOLD: one print budget for the whole lap, so the log stays readable
-	public bool DbgXpOn() { return _dbgXpOn; }                     // TEMP-FOLD: valve for the other lanes
-	public Godot.Vector2 DbgCam() { return GetCameraCenter(); }    // TEMP-FOLD: frame centre for the other lanes
-	public Godot.Vector2 DbgVisHalf() { return _visHalf; }         // TEMP-FOLD: measured frame for the other lanes
-	public bool DbgPrintOk()                                             // TEMP-FOLD: shared budget across every lane
-	{                                                             // TEMP-FOLD
-		if (!_dbgXpOn || _dbgPrint >= 900)                          // TEMP-FOLD
-			return false;                                             // TEMP-FOLD
-		_dbgPrint++;                                                // TEMP-FOLD
-		return true;                                                // TEMP-FOLD
-	}                                                             // TEMP-FOLD
 	double _dbgTick = 0.0;              // TEMP-TRACK: census clock (lap-24b: prints on ANY run once M1_DBG_XP is set, hand-play included). Removal: grep TEMP-TRACK
 	// (human pickers never time out now - user-locked; this constant is intentionally
 	// unused in human play, kept as the tuning knob in case the pilot gate ever needs it)
@@ -698,6 +674,12 @@ public partial class Game : Godot.Node2D
 		// because a chain of deaths can pop several corpses on one frame.
 		Godot.Collections.Array<Godot.Node2D> _bursts = new();
 		Godot.Collections.Array<double> _burstLife = new(); // seconds left in the 0.16 s pop window
+		// ROUND-30g (user 2026-12-06): Hew finale pop lane - the SAME cinder-bloom pattern (Stack's read
+		// + Yu's DetonateSummon shell) tinted YELLOW. Pooled like its siblings: a kill sweep can detonate
+		// several Finale rings on one frame and each pop lives only 0.16 s.
+		Godot.Collections.Array<Godot.Node2D> _hewPops = new();
+		Godot.Collections.Array<double> _hewPopLife = new(); // seconds left in the 0.16 s pop window
+		Godot.Collections.Array<double> _hewPopR = new(); // the ring px this pop grows out to
 		// fx-feel9 chain-bolt pool (see LooseChainBolt + UpdateChainFx): one thin blue streak
 		// segment per hop of Baldrun's leader-bonus chain. life<=0 = free; delay = reveal beat.
 		Godot.Collections.Array<Godot.Node2D> _boltN = new();
@@ -3111,6 +3093,25 @@ public void RegisterEnemy(Combatant e)
 			_bursts.Add(s);
 			_burstLife.Add(0.0);
 		}
+		// ROUND-30g (user 2026-12-06): Hew finale pop pool - the cinder bloom's grow-to-blast + fade shell
+		// in YELLOW (see HewKillPop + UpdateHewPopFx): shell-only, no art on disk. 12 slots like the cinder
+		// lane: a kill sweep can fire several rings on one frame and a pop lives only 0.16 s.
+		for (int i = 0; i < 12; i++)
+		{
+			Godot.Node2D s = new Godot.Node2D();
+			Godot.ColorRect cr = new Godot.ColorRect();
+			cr.Size = new Vector2(10.0f, 10.0f); // small core: UpdateHewPopFx grows it to the ring that fired
+			cr.Position = new Vector2(-5.0f, -5.0f); // Control origin is the rect corner -> centred under the node
+			cr.Color = new Color(0.95f, 0.85f, 0.25f, 1.0f); // YELLOW read: the user's "just a yellow version instead"
+			cr.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // parked invisible until HewKillPop looses a pop
+			cr.ZIndex = 9; // pops draw over the corpse so the burst reads on top
+			s.AddChild(cr);
+			s.GlobalPosition = new Vector2(-9000.0f, -9000.0f); // -8000 sentinel: free slot when parked
+			AddChild(s);
+			_hewPops.Add(s);
+			_hewPopLife.Add(0.0);
+			_hewPopR.Add(0.0);
+		}
 		// fx-feel9 chain-bolt pool: thin streak segments authored electric blue; UpdateChainFx
 		// fades them via Modulate (same pooled pattern as the cinder pops right above).
 		for (int i = 0; i < CHAIN_BOLT_POOL; i++)
@@ -4131,6 +4132,7 @@ public void RegisterEnemy(Combatant e)
 		UpdateShots(delta); // the party's own projectiles: mirror pool, opposite faction
 		UpdateSummons(delta); // Yu's familiars: run at prey, detonate on contact OR on the fuse
 		UpdateCinderFx(delta); // cinder blooms: the pops the last CinderBurst loosed, grow + fade
+		UpdateHewPopFx(delta); // ROUND-30g: yellow finale pops - same grow + fade beat as the cinder blooms
 		UpdateChainFx(delta); // fx-feel9: chain bolts reveal + fade (Baldrun leader-bonus streaks)
 		// The UpdateCogFx pass went out WITH the FX cog pool (user hand-play 2026-11-30 one-cog law):
 		// the real pk=3 Pickup cog spins and seam-folds in its own Pickup._Process, like the gems.
@@ -5686,7 +5688,9 @@ public void RegisterEnemy(Combatant e)
 		//T// ROUND 24 FOLLOW-UP (user 2026-12-01): the thunder EXPLOSION FX rides the DETONATION, not the
 		//T// cannon shot - stamp Hew's blob slot here, spanning the ranked ring ("" art = no stamp, the
 		//T// blast still bites). The kill that fired this ring pops visibly before the shockwave loop.
-		hew.PaintKillBlast(at, ringPx); // the FX lane: the shot no longer paints the thunder puff
+		HewKillPop(at, ringPx); // ROUND-30g (user 2026-12-06): the thunder-blob lane never read on screen;
+		// the finale now looses a YELLOW cinder-pop instead - same grow-to-blast + fade as Stack/Yu,
+		// this pop grown to the ranked ring it made. PaintKillBlast stays defined but goes UNCALLED.
 		double r2 = ringPx * ringPx;
 		foreach (Godot.Node2D n in GetEnemies())
 		{
@@ -5713,8 +5717,8 @@ public void RegisterEnemy(Combatant e)
 	{
 		if (LeaderBonusKey() != 13)
 			return; // the seat is not Hew's: the bonus is inert under every other leader
-		if (Rng == null || Rng.Randf() >= 0.05)
-			return; // the 5% roll
+		if (Rng == null || Rng.Randf() >= 0.025)
+			return; // the 2.5% roll (ROUND-30g user 2026-12-06: "a 2.5% drop chance instead" - the live 5% halved)
 		// ROUND 13 (user hand-play 2026-11-25): "They will all grant a 5% bonus at base and will be the
 		// following: HP, attack damage, attack speed, move speed, area, collection range, XP. They will
 		// continue their diminishing returns as previously mentioned" - SEVEN kinds, uniform, in the
@@ -6168,26 +6172,6 @@ private void UpdateSpirits(float delta)
 			gem.GlobalPosition = WrapNearCamera(lawWas);
 			_dbgGemLive++; // TEMP-TRACK: counts every live gem, folded or not
 			_dbgGemLiveXp += _gemVals[i]; // TEMP-TRACK
-			if (_dbgXpOn && i < 240) // TEMP-FOLD
-			{ // TEMP-FOLD
-				int slot = 400 + i; // TEMP-FOLD
-				Godot.Vector2 q = gem.GlobalPosition; // TEMP-FOLD
-				Godot.Vector2 snap = q - lawWas; // TEMP-FOLD: what the wrap law did to it THIS frame
-				if (snap.X != 0.0f || snap.Y != 0.0f) // TEMP-FOLD
-				{ // TEMP-FOLD
-					_dbgSnapN[slot]++; // TEMP-FOLD
-					if (_dbgSnapN[slot] <= 2 && DbgPrintOk()) // TEMP-FOLD
-						GD.Print("[10thAge] TEMP-FOLD gem", i, "fold snap", snap.X, snap.Y, "-> landed", (int)q.X, (int)q.Y, "cam", (int)GetCameraCenter().X, (int)GetCameraCenter().Y, "xp", _gemVals[i]); // TEMP-FOLD
-				} // TEMP-FOLD
-				if (System.Math.Abs(q.X - _dbgPX[slot]) + System.Math.Abs(q.Y - _dbgPY[slot]) < 0.12) // TEMP-FOLD
-					_dbgStallG[i]++; // TEMP-FOLD
-				else // TEMP-FOLD
-					_dbgStallG[i] = 0; // TEMP-FOLD
-				_dbgPX[slot] = q.X; // TEMP-FOLD
-				_dbgPY[slot] = q.Y; // TEMP-FOLD
-				if ((_dbgStallG[i] == 120 || _dbgStallG[i] == 420 || _dbgStallG[i] == 1200) && DbgPrintOk()) // TEMP-FOLD
-					GD.Print("[10thAge] TEMP-FOLD gem", i, "sat still", _dbgStallG[i], "frames xp", _gemVals[i], "at", (int)q.X, (int)q.Y); // TEMP-FOLD
-			} // TEMP-FOLD
 			// nearest living member whose bubble holds this gem: on overlap the
 			// CLOSEST PC owns the magnet so a gem rides one stream, and pickup
 			// pays that member's own XP_PCT tag (party max 5, gems few: cheap)
@@ -6512,26 +6496,6 @@ private void UpdateSpirits(float delta)
 			// the despawn below still kills a bolt a touch past the frame, so volley law is untouched.
 			Vector2 lawMoved = b.GlobalPosition + _bulletVel[i] * delta;
 			b.GlobalPosition = WrapNearCamera(lawMoved);
-			if (_dbgXpOn && i < 140) // TEMP-FOLD
-			{ // TEMP-FOLD
-				int slot = i; // TEMP-FOLD
-				Godot.Vector2 q = b.GlobalPosition; // TEMP-FOLD
-				Godot.Vector2 snap = q - lawMoved; // TEMP-FOLD: what the wrap law did to it THIS frame
-				if (snap.X != 0.0f || snap.Y != 0.0f) // TEMP-FOLD
-				{ // TEMP-FOLD
-					_dbgSnapN[slot]++; // TEMP-FOLD
-					if (_dbgSnapN[slot] <= 2 && DbgPrintOk()) // TEMP-FOLD
-						GD.Print("[10thAge] TEMP-FOLD bolt", i, "fold snap", snap.X, snap.Y, "-> landed", (int)q.X, (int)q.Y, "cam", (int)GetCameraCenter().X, (int)GetCameraCenter().Y, "vel", _bulletVel[i]); // TEMP-FOLD
-				} // TEMP-FOLD
-				if (System.Math.Abs(q.X - _dbgPX[slot]) + System.Math.Abs(q.Y - _dbgPY[slot]) < 0.12) // TEMP-FOLD
-					_dbgStallB[slot]++; // TEMP-FOLD
-				else // TEMP-FOLD
-					_dbgStallB[slot] = 0; // TEMP-FOLD
-				_dbgPX[slot] = q.X; // TEMP-FOLD
-				_dbgPY[slot] = q.Y; // TEMP-FOLD
-				if ((_dbgStallB[slot] == 45 || _dbgStallB[slot] == 180 || _dbgStallB[slot] == 600) && DbgPrintOk()) // TEMP-FOLD
-					GD.Print("[10thAge] TEMP-FOLD bolt", i, "stood still", _dbgStallB[slot], "frames at", (int)q.X, (int)q.Y, "vel", _bulletVel[i]); // TEMP-FOLD
-			} // TEMP-FOLD
 			// HURL tumble (user 2026-11-12 hand-play): only thrown-goblin slots hold a non-zero
 			// spin, so arrows / bolts / fireballs never twitch; the tumble rides the NODE so the
 			// art child AND the fallback square turn. Motion + hit lanes read POSITION: visual only.
@@ -6656,26 +6620,6 @@ private void UpdateSpirits(float delta)
 			// while the camera slid ~2400 px on a leader wrap, so they drew stuck in a seam line.
 			Vector2 lawMoved = s.GlobalPosition + _shotVel[i] * delta;
 			s.GlobalPosition = WrapNearCamera(lawMoved);
-			if (_dbgXpOn && i < 160) // TEMP-FOLD
-			{ // TEMP-FOLD
-				int slot = 200 + i; // TEMP-FOLD
-				Godot.Vector2 q = s.GlobalPosition; // TEMP-FOLD
-				Godot.Vector2 snap = q - lawMoved; // TEMP-FOLD: what the wrap law did to it THIS frame
-				if (snap.X != 0.0f || snap.Y != 0.0f) // TEMP-FOLD
-				{ // TEMP-FOLD
-					_dbgSnapN[slot]++; // TEMP-FOLD
-					if (_dbgSnapN[slot] <= 2 && DbgPrintOk()) // TEMP-FOLD
-						GD.Print("[10thAge] TEMP-FOLD shot", i, "fold snap", snap.X, snap.Y, "-> landed", (int)q.X, (int)q.Y, "cam", (int)GetCameraCenter().X, (int)GetCameraCenter().Y, "life", _shotLife[i]); // TEMP-FOLD
-				} // TEMP-FOLD
-				if (System.Math.Abs(q.X - _dbgPX[slot]) + System.Math.Abs(q.Y - _dbgPY[slot]) < 0.12) // TEMP-FOLD
-					_dbgStallS[i]++; // TEMP-FOLD
-				else // TEMP-FOLD
-					_dbgStallS[i] = 0; // TEMP-FOLD
-				_dbgPX[slot] = q.X; // TEMP-FOLD
-				_dbgPY[slot] = q.Y; // TEMP-FOLD
-				if ((_dbgStallS[i] == 45 || _dbgStallS[i] == 180 || _dbgStallS[i] == 600) && DbgPrintOk()) // TEMP-FOLD
-					GD.Print("[10thAge] TEMP-FOLD shot", i, "stood still", _dbgStallS[i], "frames at", (int)q.X, (int)q.Y, "life", _shotLife[i]); // TEMP-FOLD
-			} // TEMP-FOLD
 			Vector2 p = s.GlobalPosition;
 			Vector2 bc = GetCameraCenter();
 			if (_shotLife[i] <= 0.0 ||
@@ -6799,6 +6743,54 @@ private void UpdateSpirits(float delta)
 			bc.Size = new Vector2(g, g);
 			bc.Position = new Vector2(-g * 0.5f, -g * 0.5f); // keep it centred under the node
 			bc.Modulate = new Color(1.0f, 0.85f, 0.6f, 1.0f - t); // ember-warm, fades to nothing
+		}
+	}
+	// ROUND-30g (user 2026-12-06): "His explosion FX still isn't working, but let's change it anyway to
+	// work like Stack's upgrade and Yu's minion explosions - just a yellow version instead." The broken
+	// thunder-blob lane (PartyMember.PaintKillBlast) stays DEFINED but is no longer CALLED: ExplosiveFinale
+	// now looses a cinder-bloom pop - the SAME shell-only grow-to-blast + fade pattern CinderBurst +
+	// UpdateCinderFx run (Yu's DetonateSummon read), tinted yellow and grown to the ranked ring this
+	// detonation made. Visual only: the shockwave scan below is the whole damage story.
+	private void HewKillPop(Vector2 at, double ringPx)
+	{
+		for (int i = 0; i < _hewPops.Count; i++)
+		{
+			Godot.Node2D b = _hewPops[i];
+			if (b.GlobalPosition.X >= -8000.0f)
+			continue; // occupied slot (same sentinel as the cinder pool)
+			b.GlobalPosition = at;
+			_hewPopLife[i] = 0.16; // one Yu-detonation beat: grow to the blast, fade to nothing
+			_hewPopR[i] = ringPx; // THIS detonation's ring: 30/60/90 px by rank
+			Godot.ColorRect bc = (Godot.ColorRect)b.GetChild(0);
+			bc.Size = new Vector2(10.0f, 10.0f);
+			bc.Position = new Vector2(-5.0f, -5.0f);
+			bc.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.9f); // first frame already readable
+			break;
+		}
+	}
+	// Hew finale pops: drive the shells HewKillPop loosed - the cinder update's twin, grown to the
+	// ring each pop carries instead of the fixed CINDER_R, yellow instead of ember. No physics, no
+	// damage, no budget.
+	private void UpdateHewPopFx(float delta)
+	{
+		for (int i = 0; i < _hewPops.Count; i++)
+		{
+			if (_hewPopLife[i] <= 0.0)
+			continue;
+			_hewPopLife[i] -= delta;
+			Godot.Node2D b = _hewPops[i];
+			Godot.ColorRect bc = (Godot.ColorRect)b.GetChild(0);
+			if (_hewPopLife[i] <= 0.0)
+			{
+				b.GlobalPosition = new Vector2(-9000.0f, -9000.0f); // back to the free-slot sentinel
+				bc.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // nothing left to draw
+				continue;
+			}
+			float t = 1.0f - (float)(_hewPopLife[i] / 0.16); // 0 at the pop -> 1 as the window closes
+			float g = 10.0f + (float)(_hewPopR[i] * 2.0) * t; // grows to the ring it actually made
+			bc.Size = new Vector2(g, g);
+			bc.Position = new Vector2(-g * 0.5f, -g * 0.5f); // keep it centred under the node
+			bc.Modulate = new Color(1.0f, 0.95f, 0.4f, 1.0f - t); // yellow-warm, fades to nothing
 		}
 	}
 	// fx-feel9: chain bolts - drive the streaks LooseChainBolt loosed: reveal clock first (hops
