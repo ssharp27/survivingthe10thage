@@ -2433,3 +2433,45 @@ ROUND-27b  2026-12-04  BASE-STAT SWEEP (user opening pass for stat tuning)
   until user re-pastes sources.
 - MARKERS: //T// 35 at HEAD, 35 now, 0 lost. RESUME_NOTES.md append-only: NEW block, nothing earlier rewritten.
 
+## ROUND-30g LEDGER - Hew 2.5% drop, cogs vanish at 20 s, Hew finale pop yellow (strip lap folded in)
+- USER REQUESTS (round-30f feedback, verbatim intent): Hew leader-passive drop chance "a 2.5% drop chance instead"
+  (the live 5% halved) / "make them [field cogs] vanish after 20 seconds to avoid having them sitting on the map
+  taking up performance space" / "His explosion FX still isn't working, but let's change it anyway to work like
+  Stack's upgrade and Yu's minion explosions - just a yellow version instead."
+- TEMP-FOLD STRIP LANDED THIS LAP (bug #3 "drops stuck in a line" CONFIRMED DEAD by user hand-play - the 168-
+  marker provisional lane is now sanctioned): 161 marked lines dropped (Game.cs 84, PartyMember.cs 32, Pickup.cs
+  35, Enemy.cs 10). Fold-LAW locals (lawWas/lawMoved and the permanent WrapNearCamera wrap) KEPT unmarked; M1_DBG_XP
+  _dbgXpOn valve KEPT (only TEMP-FOLD helpers removed). TEMP-TRACK + TEMP-CALIB lanes are DIFFERENT markers, left
+  in place. Post-strip audit: 0 unmarked references to removed symbols (scratch-item61 sweep).
+- GAME.CS EDITS (strip -84 then patches +76 -> 9,550 -> 9,626 lines / 533,282 B):
+  1. "Upgrades!" roll halved: Rng.Randf() >= 0.05 -> >= 0.025; the guard comment reworded to the 2.5% beat (ROUND-
+     30g). //T// header lines on the passive lane untouched.
+  2. Hew finale pop lane (NEW, shell-only NO PNG - no art rail this lap): the broken thunder-blob call hew.PaintKillBlast
+     swapped for HewKillPop(at, ringPx). NEW pool _hewPops/_hewPopLife/_hewPopR, 12 slots like the cinder lane;
+     ColorRect YELLOW core (0.95,0.85,0.25), ZIndex 9, -8000 free-slot sentinel. NEW methods HewKillPop + UpdateHewPopFx
+     are the cinder-bloom TWIN: same 0.16 s grow-to-blast + fade as CinderBurst/UpdateCinderFx (Stack's read + Yu's
+     DetonateSummon shell), grown to THIS detonation's ranked ring (30/60/90 px) instead of fixed CINDER_R, fading
+     yellow-warm (1.0,0.95,0.4,1-t). UpdateHewPopFx call slotted after UpdateCinderFx on the update rail. PaintKillBlast
+     stays DEFINED in PartyMember.cs but is now UNCALLED (Game.cs' two remaining hits are comment text only). Visual
+     only: the shockwave scan in ExplosiveFinale is unchanged - the whole damage story.
+- PICKUP.CS EDITS (206 -> 208 lines / 13,149 B): spawn sets pk==3 _life = 20.0 (field cogs), others keep LIFE_D 18.0;
+  the _Process guard "if (pk != 3) _life -= delta;" + "pk != 3 && _life <= 0.0" went OUT - ALL flavours count down
+  and expire now (ROUND 8's "cogs do NOT expire" carve-out went out WITH the user's 20 s law). The spin-telegraph
+  comment's stale "never expires" claim corrected to "no fade WHILE it waits (it now dims out after 20 s)".
+- FLOORS: MSBuild CLI Debug = exit 0, EXACTLY the 5 known warnings (3x CS0618 godot_mcp + CS0414 CRESCENT_FLOOR +
+  CS0414 SEL_RING_PAD), 0 errors - twice (mid-lap and on final files). //T// audit after strip AND patches: Game=35
+  PartyMember=45 Enemy=0 Pickup=0 - none lost (baseline held through the strip).
+- MIRROR: copyPD_qa21 (v21 layout, supersedes v20): 7 src .cs byte-verified from worktree, manual GD list, art/fx 58
+  files from REPO (NO new art this lap - passthrough keeps mirror current; 0 imported-cache moves). Fresh natives
+  dll sha1 c8cb0a2fb39037e3 (1,262,080 B) / pdb 568fbaa9ce7b149f (626,664 B) -> all four copyPD_qa3 slots STALE-FIXED,
+  byte-equal after.
+- PD624 VALVE (copyPD_qa3, one godot process per dir, SEQUENTIAL): parse RunSummary.gd rc0 (80B out, 0 err); cardparse
+  load rc0 "CARDPARSE: scene loaded"; boot --quit-after 900 rc0, 23 lines, 0 stderr bytes. SEAT = SMOKE ONLY. No
+  measured playtest windows claimed for this lap's changes.
+- HAND-PLAY OWED (fresh, user launcher handplay.log): ROUND-30 trio (Martha 10% flee + 270 px leash, leader-down
+  Defeat card, no soft-lock) AND ROUND-30g trio (Hew passive reads ~2.5%, cogs gone at 20 s, yellow cinder-pop on
+  Hew/Martha Finale detonations).
+- STILL OPEN (unchanged): docs/fx-style-guide.md hand-play veto still owed; fog_sigil re-paste owed before GDExtension
+  4b port (4a godot-cpp->dll infeasible, no C++ compiler).
+- MARKERS: //T// baseline 35/45/0/0 held at every audit this lap. RESUME_NOTES.md append-only: NEW block, nothing
+  earlier rewritten.
