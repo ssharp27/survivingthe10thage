@@ -996,7 +996,18 @@ public partial class PartyMember : Godot.Node2D
 
 		if (displayName == "Baldrun")
 
+		{
+			// 2026-12-07 refresh: user's ~2x-quality drop (214x232 canvas vs the class 98x118 -
+			// same lane as Athios's 175x235). Probe: 22 soft-alpha fringe px, 41 opaque colours,
+			// cx_delta 0, art bleeds to the canvas edge (no 1 px margins like the class). Base-
+			// rim band is 45 px UP from the canvas bottom (widest rows 179..193) - the class
+			// default rim 7.0 would pin the topple/dash-plate origin mid-air on this deeper
+			// plate, so rim is MEASURED here, not carried. 232 px x 0.43 = ~100 px stage read,
+			// matching the finished Athios (~99 px at 0.42); assistant pick, retune by eye at hand-play
 			miniPath = "res://art/characters/baldrun.png";
+			miniScale = 0.43f; // Athios-parity stage read (class default 0.75 would paint ~174 px)
+			miniRim = 45.0f;
+		}
 
 		else if (displayName == "Mosiah")
 
@@ -1042,37 +1053,46 @@ public partial class PartyMember : Godot.Node2D
 
 		else if (displayName == "Wash")
 
-			// 2026-10-31: Wash art audit-passed (80x121 canvas, hard alpha 0 soft px, 60 opaque
-
-			// colours, 1 px margins all sides, cx_delta -0.7). Row profile shows the base plate shallow
-
-			// at the canvas edge like the class, so scale/rim carry over
-
+		{
+			// 2026-12-07 refresh: user's ~2x-quality drop (148x235 canvas vs the class 80x121;
+			// the 2026-10-31 audit above described the OLD sheet). Probe: 0 soft px, 55 opaque
+			// colours, cx_delta 0, art bleeds to the canvas edge (no 1 px margin). Base-rim band
+			// centre sits 32.5 px UP from the canvas bottom (widest rows 198..205) - the class
+			// shallow-plate carry no longer holds, so rim is MEASURED here. 235 px x 0.42 =
+			// ~99 px stage read, matching the finished Athios; assistant pick, retune by eye
+			// at hand-play
 			miniPath = "res://art/characters/wash.png";
+			miniScale = 0.42f; // class default 0.75 on the 235 px sheet would paint ~176 px
+			miniRim = 32.5f;
+		}
 
 		else if (displayName == "Bruno")
 
-			// 2026-10-31: Bruno art audit-passed (85x118 canvas, hard alpha 0 soft px, 61 opaque
-
-			// colours, 1 px margins all sides, cx_delta -3.2). Row profile shows the base plate
-
-			// shallow at the canvas edge like the class (identical bottom profile to Wash), so
-
-			// 			// scale/rim carry over; the wider cx_delta is his two-handed axe stance, honest
-
+		{
+			// 2026-10-31 audit above described the OLD sheet; 2026-12-07 refresh: user's ~2x-quality
+			// drop (173x199 canvas). Probe: 0 soft px, 51 opaque colours, cx_delta 0, 1 px bottom
+			// margin only. Base-rim band centre sits 25 px UP from the canvas bottom (widest
+			// rows 166..180) - class shallow-plate carry no longer holds, rim MEASURED here.
+			// 199 px x 0.50 = ~99 px stage read, matching the finished Athios; assistant pick,
+			// retune by eye at hand-play
 			miniPath = "res://art/characters/bruno.png";
+			miniScale = 0.50f; // class default 0.75 would paint ~149 px
+			miniRim = 25.0f;
+		}
 
 		else if (displayName == "Brook")
 
-			// 2026-10-31: Brook art audit-passed (80x118 canvas, hard alpha 4017 px, 0 soft
-
-			// px, 61 opaque colours, 1 px margins all sides, cx_delta -1.65). Row profile is
-
-			// IDENTICAL bottom geometry to Bruno (22 px baseline, same widening ramp), so
-
-			// scale/rim carry over; his cx_delta sits centred like the class
-
+		{
+			// 2026-10-31 audit above described the OLD sheet; 2026-12-07 refresh: user's ~2x-quality
+			// drop (150x216 canvas). Probe: 0 soft px, 56 opaque colours, cx_delta 0, art bleeds
+			// to the canvas edge (no 1 px margin). Base-rim band centre sits 29 px UP from the
+			// canvas bottom (widest rows 182..190) - class shallow-plate carry no longer holds,
+			// rim MEASURED here. 216 px x 0.46 = ~99 px stage read, matching the finished Athios;
+			// assistant pick, retune by eye at hand-play
 			miniPath = "res://art/characters/brook.png";
+			miniScale = 0.46f; // class default 0.75 would paint ~162 px
+			miniRim = 29.0f;
+		}
 
 		else if (displayName == "Keeko")
 
