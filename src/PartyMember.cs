@@ -942,6 +942,11 @@ public partial class PartyMember : Godot.Node2D
 
 	Godot.Sprite2D _mini;
 
+		// px from the rig origin UP to the art's top edge; the dash-cooldown rail in
+		// Game.cs reads this to clear heads of any height (ROUND 40: the swapped art
+		// buried the under-base anchor, so the rail now rides the art's own top)
+		public float artTop = 0.0f;
+
 
 
 	public override void _EnterTree()
@@ -994,6 +999,16 @@ public partial class PartyMember : Godot.Node2D
 
 		float miniRim = 7.0f;    // px from canvas bottom to the base-rim band's centre (audit read)
 
+		// draw-lane facing flip (ROUND 40 user hand-play 2026-12-07: Baldrun's and
+
+		// Brook's swapped art read facing BACKWARDS while moving; flipped at the SPRITE so
+
+		// the tracked PNGs and their .import sidecars stay byte-true - Godot texture
+
+		// imports carry no flip parameter anyway)
+
+		bool flipH = false;
+
 		if (displayName == "Baldrun")
 
 		{
@@ -1005,8 +1020,34 @@ public partial class PartyMember : Godot.Node2D
 			// plate, so rim is MEASURED here, not carried. 232 px x 0.43 = ~100 px stage read,
 			// matching the finished Athios (~99 px at 0.42); assistant pick, retune by eye at hand-play
 			miniPath = "res://art/characters/baldrun.png";
-			miniScale = 0.43f; // Athios-parity stage read (class default 0.75 would paint ~174 px)
+			// ROUND 40 hand-play retune (user 2026-12-07: the 0.43 read "too small" on the
+			// stage next to the ring): 232 px x 0.52 = ~121 px stage read, a head taller than
+			// the ~99 px class ring; assistant pick, retune by eye at hand-play
+			// class default 0.75 would paint ~174 px
+			miniScale = 0.52f;
+
+			// rim stays MEASURED at 45 px: the rim pin is canvas-space, scale-invariant
+
+			// bear + hammer face the other way in the user's drop: sprite flip only
+
+			// (the PNG and its .import sidecar stay byte-true)
+
+			// rim stays MEASURED at 45 px: the rim pin is canvas-space, scale-invariant
+
+			// bear + hammer face the other way in the user's drop: sprite flip only
+
+			// (the PNG and its .import sidecar stay byte-true)
+
+			// rim stays MEASURED at 45 px: the rim pin is canvas-space, scale-invariant
+
+			// bear + hammer face the other way in the user's drop: sprite flip only
+
+			// (the PNG and its .import sidecar stay byte-true)
+
 			miniRim = 45.0f;
+
+			flipH = true;
+
 		}
 
 		else if (displayName == "Mosiah")
@@ -1091,7 +1132,25 @@ public partial class PartyMember : Godot.Node2D
 			// assistant pick, retune by eye at hand-play
 			miniPath = "res://art/characters/brook.png";
 			miniScale = 0.46f; // class default 0.75 would paint ~162 px
+
+			// rim stays MEASURED at 29 px: canvas-space pin, scale-invariant
+
+			// brook art reads backwards on the move in the swap: sprite flip only
+
+			// (PNG + .import sidecars stay byte-true; imports carry no flip parameter)
+
+			// brook art reads backwards on the move in the swap: sprite flip only
+
+			// (PNG + .import sidecars stay byte-true; imports carry no flip parameter)
+
+			// brook art reads backwards on the move in the swap: sprite flip only
+
+			// (PNG + .import sidecars stay byte-true; imports carry no flip parameter)
+
 			miniRim = 29.0f;
+
+			flipH = true;
+
 		}
 
 		else if (displayName == "Keeko")
@@ -1150,12 +1209,18 @@ public partial class PartyMember : Godot.Node2D
 				_mini.Set("texture_filter", 0);
 
 				_mini.Scale = new Vector2(miniScale, miniScale);
+				_mini.FlipH = flipH; // draw-lane facing flip (Game.cs movement-mirror lane rides Scale.X, so FlipH composes with it and stays byte-true on the PNGs)
 
 				// rim centre pinned to the rig origin: the topple AND the dash plate
 
 				// (y+12 in Game.cs) anchor off this same contact point
 
 				_mini.Position = new Vector2(0.0f, -(tex.GetHeight() * 0.5f - miniRim) * miniScale);
+
+				// expose the art's top edge height (px above the rig origin) so Game.cs can park
+				// the dash-cooldown rail above heads of any height (top canvas point sits (texH -
+				// miniRim) px above the rim pin, scaled for the stage)
+				artTop = ((float)tex.GetHeight() - miniRim) * miniScale;
 
 				_rig.AddChild(_mini);
 

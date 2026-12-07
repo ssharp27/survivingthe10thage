@@ -976,7 +976,12 @@ public partial class Game : Godot.Node2D
 		// 25% of her pool she RUNS HOME to Hew and welds herself back to 75% before falling in line
 		// again, and STILL chomps anything that comes within band while running back (the BROKEN
 		// yard-time above stays the hard fail - the flee just makes 0 hp a burst-fail route).
-		const double MARTHA_REGEN = 1.0;     // user: 1 hp per second recovered while within MARTHA_NEAR of Hew
+		const double MARTHA_REGEN = 3.0;     // user law (2026-11-21): hp per second recovered while within MARTHA_NEAR of Hew
+		// ROUND 40 (user hand-play 2026-12-07): 1 HP/s felt dead; she returns to Hew/the leader
+		// to repair at 3 HP/s now. Her HP BOUNCE in that run was the EXPLO_LIFESTEAL pulse firing
+		// every time a chained kill detonated at her feet (Enemy.cs TakeKill reap, accepted as
+		// fine law) - not this heal
+
 		const double MARTHA_FLEE = 0.10;     // user: pool fraction that sends her home to weld herself (ROUND 30 user hand-play 2026-12-06: she only comes for repair at 10%, not the old 25% - the weld-to-75% release law stands)
 		const double MARTHA_WELD = 0.75;     // user: pool fraction she welds back to before falling in line
 		const double MARTHA_FLEE_SPD = 2.0;  // assistant pick (retune by eye): home-run speed multiplier while chipped
@@ -3049,7 +3054,13 @@ public void RegisterEnemy(Combatant e)
 		// illegible and fought the death-save chip, so it is now a 64x8 track riding
 		// at y-42 (chip label sits at y-58, the revive channel bar at y-30). ZIndex
 		// 7/8 stay above member bodies (members sit at 5).
+		// ROUND-40 hand-play (2026-12-07): the swapped Baldrun plate buried the y+12
+		// "charge plate under the base" anchor, so the rig floats ABOVE the art top
+		// (ride lane reads the PartyMember's artTop) and the pivot ZIndex 16 puts the
+		// whole rig over every party/crown layer (bodies 4-8, telegraphs 8-13):
+		// track paints at 16+7=23, fill at 23+8=31 absolute, always readable
 		_dashBarPivot = new Godot.Node2D();
+		_dashBarPivot.ZIndex = 16;
 		AddChild(_dashBarPivot);
 		Godot.ColorRect barBg = new Godot.ColorRect();
 		barBg.Size = new Vector2(64.0f, 8.0f);
@@ -4048,14 +4059,24 @@ public void RegisterEnemy(Combatant e)
 		// 2026-10-21 round 2: with the painted mini on, y-42 cut across the bear's torso
 		// - the bar moved BELOW the base (rim bottom sits ~y+5) so it reads as a charge
 		// plate the miniature stands on, never through the art.
+		// ROUND-40 hand-play (screenshot 2026-12-07 165421): the swapped Baldrun plate
+		// (snow base, deeper canvas) covered the rail parked 12 px BELOW the rig origin,
+		// and the Y-sort bake can rank the leader (Z 7-8) AT/ABOVE the bar (Z 7/8) - the
+		// "charge plate under the base" law no longer survives the new art. The rail now
+		// floats above the leader's OWN art top (artTop exposed from the PartyMember rig;
+		// 0 for artless bodies falls back to just over the origin, one uniform rule), and
+		// the ULT READY label rides 20 px above the fill so the pair reads as one tag.
+		// children ride the pivot, so the whole rig moves together
 		if (_dashBarPivot != null && _dashBarFill != null)
 		{
 			if (leader != null)
 			{
-				_dashBarPivot.GlobalPosition = leader.GlobalPosition + new Vector2(0.0f, 12.0f);
+				_dashBarPivot.GlobalPosition = leader.GlobalPosition - new Vector2(0.0f, leader.artTop + 24.0f);
 				if (_ultLabel != null)
 				{
-					_ultLabel.GlobalPosition = leader.GlobalPosition + new Vector2(20.0f, -66.0f);
+					// ULT READY rides 12 px above the fill (rail top sits artTop+32 above the
+					// origin; baseline at artTop+44) so the pair reads as one floating tag
+					_ultLabel.GlobalPosition = leader.GlobalPosition + new Vector2(20.0f, -(leader.artTop + 44.0f));
 					_ultLabel.Visible = leader.ultKey() > 0;
 					_ultLabel.Text = leader.ultCdT <= 0.0 ? "ULT READY" : "ULT " + (int)System.Math.Ceiling(leader.ultCdT);
 				}

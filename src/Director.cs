@@ -454,14 +454,20 @@ public partial class Director : Godot.Node2D
         float a0 = (float)GD.Randf() * (float)(System.Math.PI * 2.0); // random side of the frame
         for (int i = 0; i < n; i++)
         {
-            // one group, one fan: ~70 degrees spread, front row staggered so the swarm is
-            // organic rather than 20 bodies at one pixel
+            // one group, one fan. ROUND-40 hand-play retune (user 2026-12-07 Lv30: the
+            // swarm chased as one tight blob - packs must fill the whole screen): fan
+            // widened ~70 deg -> ~137 deg, row stagger 40 px -> 120 px (assistant pick,
+            // retune by eye at hand-play)
+            // was: ~70 degrees spread, front row staggered so the swarm is organic rather
+            // than 20 bodies at one pixel
             float frac = n > 1 ? (float)i / (float)(n - 1) : 0.5f;
-            float a = a0 + (frac - 0.5f) * 1.2f;
+            float a = a0 + (frac - 0.5f) * 2.4f;
             Vector2 unit = new Vector2((float)System.Math.Cos(a), (float)System.Math.Sin(a));
             double tx = System.Math.Abs(unit.X) > 0.001 ? half.X / System.Math.Abs(unit.X) : 1e30;
             double ty = System.Math.Abs(unit.Y) > 0.001 ? half.Y / System.Math.Abs(unit.Y) : 1e30;
-            double reach = System.Math.Min(tx, ty) + 60.0 + 40.0 * (i % 3);
+            // ROUND-40 row stagger 40 -> 120 px (user 2026-12-07: pack must fill the screen;
+            // assistant pick, retune by eye)
+            double reach = System.Math.Min(tx, ty) + 60.0 + 120.0 * (i % 3);
             Vector2 pos = cen + unit * (float)reach;
             if (g.GetLeader() != null && pos.DistanceTo(g.GetLeader().GlobalPosition) < 260.0f)
                 continue; // near-party guard, same discipline as Spawn()
