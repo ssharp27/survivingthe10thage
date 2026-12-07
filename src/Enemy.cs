@@ -1025,6 +1025,15 @@ public partial class Enemy : Combatant
                 _haloRect.Modulate = new Color(0.35f, 0.55f, 1.6f, a);
         }
     }
+
+    // RE-ANCHOR hook: Game.ShiftSubtree moved this body by the wrap step, so the
+    // absolute world coords held across frames ride along — a locked slam point or
+    // odometer checkpoint left behind sits one whole period off after the shift.
+    public void ShiftWorld(Vector2 d)
+    {
+        _slamPos += d;
+        _lastMovePos += d;
+    }
 }
 
 

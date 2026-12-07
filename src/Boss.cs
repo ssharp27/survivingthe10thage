@@ -511,4 +511,11 @@ public partial class Boss : Combatant
             _miniShotClock = 0.0f; // the enrage cadence starts fresh on every run-in
         }
     }
+
+    // RE-ANCHOR hook: Game.ShiftSubtree moved this body by the wrap step, so the
+    // absolute world coord held across frames (the stride odometer) rides along.
+    public void ShiftWorld(Vector2 d)
+    {
+        _bPrevPos += d;
+    }
 }

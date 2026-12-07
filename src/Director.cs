@@ -728,4 +728,12 @@ public partial class Director : Godot.Node2D
         g.RegisterEnemy(e);
         g.AddChild(e);
     }
+
+    // RE-ANCHOR hook: Game.ShiftSubtree stepped the whole world back to the free-slot
+    // sentinel while a ring wave was open, so its frozen absolute anchor rides along —
+    // the later volleys must ring around the shifted point, not the stale one.
+    public void ShiftWorld(Vector2 d)
+    {
+        _ringCen += d;
+    }
 }

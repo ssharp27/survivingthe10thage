@@ -5665,4 +5665,12 @@ public partial class PartyMember : Godot.Node2D
 		return got;
 	}
 
+	// RE-ANCHOR hook: Game.ShiftSubtree moved this body by the wrap step, so the
+	// absolute world coords held across frames ride along — a captured prey coord or
+	// odometer checkpoint left behind sits one whole period off after the shift.
+	public void ShiftWorld(Vector2 d)
+	{
+		_blastPos += d;
+		_lastMovePos += d;
+	}
 }

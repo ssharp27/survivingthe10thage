@@ -2881,3 +2881,60 @@ everything learned in the session so tomorrow can resume straight into the root-
 4. Ship the fix through the full lap ritual (MSBuild, //T// audit Game 41 / PartyMember 45 / Enemy 1,
    copyPD_qa21 mirror, dll staging into all six user-tree slots, PD seat smoke, new RESUME_NOTES block,
    explicit-path commit, push, ff-merge user tree).
+
+---
+
+## ROUND 38 - WORLD RE-ANCHOR: the Lv 29/30 hand-play cluster ROOT-CAUSED and SHIPPED (2026-12-06 night, continued)
+
+### ROOT CAUSE (confirmed, not theory)
+- The parked sentinel `X < -8000` family (45 tests) and the `-9000` park (39 writes, ALL
+  `new Vector2(-9000,-9000)` both axes) are ABSOLUTE coordinates. The Leader - the camera's
+  anchor - is never folded and drifts unbounded west. Boss-deploy prints in the user's own
+  hand-play log show absolute positions crossing it: -4438,-963 (t=180) and -6764,-1913 (t=360);
+  the XP census gap opens t=345->420 with pending 0 - EXACTLY as the leader crosses x = -8000.
+- Consequence chain: live bodies crossing x=-8000 are misread PARKED (XP-gem collect lane, the
+  shot-kill gate, Martha's seat/leash gates -> HP low->full bounce via the revive lane); and the
+  -9000 park slots physically enter the viewport -> the pale drifting band (NEAREST-filtered
+  parked art at world scale). The "freeze" was never a freeze: allies acted, the Game.cs rails
+  bailed. All symptoms share the ONE sentinel-vs-drift bug. (Same family as ROUND-23 XP fold.)
+
+### FIX: periodic WORLD RE-ANCHOR, one wrap step at a time
+- Game.cs: ReanchorWorld() (after WrapDelta, ~L1176) + trigger in _Process right after
+  MeasureWindow() and BEFORE RebuildSeparationGrid() so the hash snapshots post-shift positions.
+  When _leader.GlobalPosition crosses +-wrapW/2 or +-wrapH/2, shift ALL live world content back
+  by one whole period: leader back within +-1200 (x), live content within ~+-2500 << 8000, so
+  every absolute sentinel keeps its meaning forever. No per-pool alive-flag retread of the 84 sites.
+- ShiftSubtree walk: skips CanvasLayer subtrees (screen UI, rewritten per frame); skips whole
+  subtrees already parked (X or Y < -8000 -> free-slot sentinel stays pinned at -9000); for each
+  CanvasItem... (Node2D binding: the transform lives there; `is` never `as`, Controls below would
+  InvalidCast) shifts GlobalPosition += d and does NOT recurse (children inherit through the moved
+  transform - double-shift hazard). Camera rides too (it is rewritten every frame anyway).
+- Cross-frame world-coord fields audited across ALL scripts: exactly 5. Hooks added:
+  PartyMember.cs ShiftWorld(_blastPos L249, _lastMovePos L925); Enemy.cs (_slamPos L149,
+  _lastMovePos L214); Boss.cs (_bPrevPos L45); Director.cs (_ringCen L25 - ring wave anchor).
+  Pickup.cs/Combatant.cs: none. Game.cs: none (all locals / re-derived per frame).
+- Wrap fns (WrapNearCamera/WrapDelta) are translation-invariant under a common world shift ->
+  re-anchor is gameplay-neutral; censuses and pulls ride WrapDelta.
+
+### Law check this round
+- //T// audit AFTER all edits: Game.cs 41, PartyMember.cs 45, Enemy.cs 1, Boss/Pickup/Director/
+  Combatant.cs 0 - unchanged. No new markers.
+- MSBuild floor GREEN (exit 0, 5 known warnings). Fresh dll 212874cd0fe1 / pdb 85bba8e331eb:
+  staged copyPD_qa21 mirror (4 slots there too) + r35_stage_user.py all six C:\GitHub slots.
+- PD seat smoke: 9.8 s rc 0, zero error tokens - SMOKE ONLY, no measured playtest claim.
+- HAND-PLAY NOT YET MEASURED for this fix: the user must walk past x=-8000 (~t=345 region)
+  again; expected clean: gems collect, shots die only by their own rails, no band, Martha stable.
+
+### Earlier claims corrected (in THIS new block, old text stays)
+- Resume-list item 1 ("confirm camera crosses ~-7,000") - CONFIRMED by the boss-deploy absolutes
+  and the census gap; no temp-print round needed.
+- Open theories for the pale band (giant stretched seam-span stamp) and Martha raw-leash: the
+  drift-vs-sentinel root cause subsumes both - live content can no longer span a wrap period
+  (bounded ~+-2500), so the raw-diff FX sweep (items 2) and the TakeHit leash fix (item 3)
+  become moot AS DRIFT BUGS; they stay only as latent hygiene if ever re-swept.
+
+### Resume list (next, in order)
+1. USER hand-play at Lv 29/30: march past the old x=-8000 crossing; watch band/gems/Martha. If
+   clean, the cluster is closed.
+2. Still owed verdicts: rider puffs, ROUND-32 items 2-4, ROUND-31 trio, ROUND-30 pair,
+   ROUND-30g item 8, docs veto, fog_sigil re-paste.

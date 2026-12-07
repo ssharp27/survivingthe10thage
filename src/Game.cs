@@ -1156,6 +1156,74 @@ public partial class Game : Godot.Node2D
 		return new Vector2((float)dx, (float)dy);
 	}
 
+	// RE-ANCHOR (the Lv 29/30 hand-play cluster: XP gems never collected, shots dying
+	// mid-flight, Martha's HP bouncing low→full, a pale band of parked art drifting
+	// through the arena). The parked sentinel (<-8000) and the -9000 park are ABSOLUTE,
+	// but the Leader — the camera's anchor — is never folded and drifts unbounded. Once
+	// the march crosses x = -8000 the live bodies crossing it are misread as parked
+	// (the gem collect, the shot-kill and the Martha-seat gates), and the -9000 slots
+	// physically sit inside the viewport (the band). Rather than retreading all 84
+	// sentinel sites into per-slot flags: when the anchor crosses half a wrap period,
+	// shift the whole world back by one period. Invariant — the Leader stays within
+	// ±W/2 of the origin, live content within ~±5400 « 8000, so every absolute sentinel
+	// keeps its meaning. Both wrap fns are translation-invariant, and the camera rides
+	// the shift too, so the move is invisible. PARKED slots are never shifted: pinned
+	// at -9000 is exactly where the sentinel reads them.
+	// The walk skips: CanvasLayer subtrees (screen-space UI, rewritten each frame),
+	// any subtree already parked past -8000 (free-slot sentinel stays pinned), and
+	// everything below a shifted CanvasItem — children inherit the shift through the
+	// parent transform, re-shift would double it.
+	private void ReanchorWorld()
+	{
+		// only while a squad exists: no anchor, no drift
+		if (_leader == null)
+			return;
+		// one whole wrap step, fired only when the anchor crosses half a period
+		double dx = 0.0;
+		double dy = 0.0;
+		if (_leader.GlobalPosition.X > _wrapW * 0.5)
+			dx = -_wrapW;
+		else if (_leader.GlobalPosition.X < -_wrapW * 0.5)
+			dx = _wrapW;
+		if (_leader.GlobalPosition.Y > _wrapH * 0.5)
+			dy = -_wrapH;
+		else if (_leader.GlobalPosition.Y < -_wrapH * 0.5)
+			dy = _wrapH;
+		if (dx != 0.0 || dy != 0.0)
+			ShiftSubtree(this, new Vector2((float)dx, (float)dy));
+	}
+	// tree walk for the re-anchor shift (see ReanchorWorld above)
+	private static void ShiftSubtree(Godot.Node n, Vector2 d)
+	{
+		foreach (Godot.Node c in n.GetChildren())
+		{
+			if (c is Godot.CanvasLayer)
+				continue; // screen-space UI: rewritten each frame, not world content
+			// the transform lives on the Node2D binding: every pool body is a Node2D,
+			// so the parked test rides the pattern binding (is, never as: Controls
+			// below would throw InvalidCast)
+			if (c is Godot.Node2D ci)
+			{
+				// parked slot: the free-slot sentinel stays pinned at -9000
+				if (ci.GlobalPosition.X < -8000.0 || ci.GlobalPosition.Y < -8000.0)
+					continue;
+				// shift this body; its children inherit through the moved transform
+				// (a plain Node in between has no world transform of its own to move)
+				ci.GlobalPosition += d;
+				if (c is PartyMember pm)
+					pm.ShiftWorld(d);
+				else if (c is Enemy en)
+					en.ShiftWorld(d);
+				else if (c is Boss bo)
+					bo.ShiftWorld(d);
+				else if (c is Director dr)
+					dr.ShiftWorld(d);
+				continue; // descendants inherit the shift from the moved transform
+			}
+			ShiftSubtree(c, d);
+		}
+	}
+
 	public PartyMember GetLeader()
 	{
 		return _leader;
@@ -3487,6 +3555,8 @@ public void RegisterEnemy(Combatant e)
 	{
 		float delta = (float)d;
 		MeasureWindow(); // keep frame/period honest for any window size (DPI scaling)
+		ReanchorWorld(); // parent-first: if the anchor crossed half a wrap period, the whole
+		// world steps back BEFORE the grid snapshot, so every rail reads post-shift positions
 		RebuildSeparationGrid(); // parent-first: the hash snapshots the registry before any
 		// rail can bail out, so the enemies that process after this always read a fresh grid
 		if (_selHold)
