@@ -433,6 +433,12 @@ public partial class Game : Godot.Node2D
 	Godot.ColorRect _dashBarFill = null;  // the gold fill, re-sized every frame
 	Godot.Label _ultLabel = null;         // ULT READY / countdown, rides the leader
 	double _dashPulse = 0.0;              // free-running clock behind the dash-ready flash
+	Godot.Node2D _ultChip = null;         // spiral ult gauge: medallion + spiral, replaces the ULT READY tag
+	Godot.Polygon2D _chipGlow = null;     // ready halo behind the medallion: swells on the beat
+	Godot.Polygon2D _chipTrack = null;    // the dim full spiral: the run the fill has left to go
+	Godot.Polygon2D _chipFill = null;     // the bright gold spiral, unwound centre-out to the charge
+	Godot.Polygon2D _chipSpark = null;    // the twinkle: 4-point star off the rim, only while ready
+	double _chipFrac = -1.0;              // last cut fill fraction: the ribbon re-cuts only when it moves
 	double _engageInvulnT = 0.0;          // 2 s party immunity window right after a boss engages
 
 	// ---------- rest -> horde scaling (long rest costs the party its safety) ----------
@@ -3080,6 +3086,48 @@ public void RegisterEnemy(Combatant e)
 		_ultLabel.ZIndex = 9;
 		AddChild(_ultLabel);
 		_ultLabel.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
+		// SPIRAL ULT GAUGE (user 2026-12-07: "a nice little spiral-circle next to the
+		// player character's head that slowly fills and has a little glow or sparkle when
+		// it's ready"): a medallion hanging off the LEFT end of the dash bar. Dark plate
+		// + dim track spiral, and the gold fill unwinds centre-out with the recharge, so
+		// the full spiral IS the ready signal and the ULT READY text retires. All of it is
+		// code-drawn Polygon2D like the slam web and the finale ring: the gauge never
+		// enters the art rail, so radius / turns / stroke stay retunable by hand-play.
+		_ultChip = new Godot.Node2D();
+		_ultChip.ZIndex = 16; // same rig rank as the dash bar: the chip paints over every body and telegraph
+		AddChild(_ultChip);
+		_chipGlow = new Godot.Polygon2D();
+		_chipGlow.Polygon = ChipDisc(15.6, 20);
+		_chipGlow.Color = new Color(0.83f, 0.64f, 0.24f, 0.0f); // parked dark: only the ready beat lights it
+		_chipGlow.ZIndex = 4;
+		_ultChip.AddChild(_chipGlow);
+		Godot.Polygon2D chipRim = new Godot.Polygon2D(); // the rim is the disc peeking past the face plate
+		chipRim.Polygon = ChipDisc(13.4, 22);
+		chipRim.Color = new Color(0.55f, 0.42f, 0.18f, 0.95f);
+		chipRim.ZIndex = 5;
+		_ultChip.AddChild(chipRim);
+		Godot.Polygon2D chipFace = new Godot.Polygon2D(); // the face plate: dark ground the spiral is inked on
+		chipFace.Polygon = ChipDisc(11.7, 22);
+		chipFace.Color = new Color(0.10f, 0.09f, 0.08f, 0.96f);
+		chipFace.ZIndex = 6;
+		_ultChip.AddChild(chipFace);
+		_chipTrack = new Godot.Polygon2D();
+		_chipTrack.Polygon = ChipSpiral(1.0, 1.7);
+		_chipTrack.Color = new Color(0.45f, 0.34f, 0.16f, 0.26f); // the unfilled run: quiet, but always legible
+		_chipTrack.ZIndex = 7;
+		_ultChip.AddChild(_chipTrack);
+		_chipFill = new Godot.Polygon2D();
+		_chipFill.Polygon = ChipSpiral(0.0, 1.7); // a spent ult still shows its first stub
+		_chipFill.Color = new Color(0.83f, 0.64f, 0.24f, 1.0f); // grimoire gold, the same ink the dash fill uses
+		_chipFill.ZIndex = 8;
+		_ultChip.AddChild(_chipFill);
+		_chipSpark = new Godot.Polygon2D();
+		_chipSpark.Position = new Vector2(9.0f, -9.5f); // the twinkle sits off the rim, top-right
+		_chipSpark.Polygon = ChipStar(3.0, 1.2);
+		_chipSpark.Color = new Color(1.0f, 0.92f, 0.62f, 0.0f);
+		_chipSpark.ZIndex = 9;
+		_ultChip.AddChild(_chipSpark);
+		_ultChip.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
 		// GEM ART loads ONCE here (the bee / ult pool idiom): GD.Load per spawn would re-enter the
 		// resource loader on every kill. Null art = the shipped greybox square, unchanged.
 		_gemArtTex = GD.Load("res://art/pickups/xp_gem.png") as Godot.Texture2D;
@@ -4072,13 +4120,68 @@ public void RegisterEnemy(Combatant e)
 			if (leader != null)
 			{
 				_dashBarPivot.GlobalPosition = leader.GlobalPosition - new Vector2(0.0f, leader.artTop + 24.0f);
-				if (_ultLabel != null)
+				// SPIRAL ULT GAUGE: the medallion hangs off the bar's LEFT end (the bar spans
+				// x-32..x+32 off its pivot, a 15.6 px halo at x-50 keeps a 3 px gap) on the
+				// bar's own centre line, so bar + chip read as one HUD chip over the head rather
+				// than two floating parts. The fill fraction is how far the ult cooldown has
+				// recovered, so the spiral unwinds centre-out as the ult recharges and the closed
+				// spiral IS "ULT READY"; the seconds countdown stays on the old rail while it
+				// cools, and hand-play can drop that text entirely if the spiral alone is the clock
+				if (_ultChip != null)
 				{
-					// ULT READY rides 12 px above the fill (rail top sits artTop+32 above the
-					// origin; baseline at artTop+44) so the pair reads as one floating tag
-					_ultLabel.GlobalPosition = leader.GlobalPosition + new Vector2(20.0f, -(leader.artTop + 44.0f));
-					_ultLabel.Visible = leader.ultKey() > 0;
-					_ultLabel.Text = leader.ultCdT <= 0.0 ? "ULT READY" : "ULT " + (int)System.Math.Ceiling(leader.ultCdT);
+					_ultChip.GlobalPosition = leader.GlobalPosition + new Vector2(-50.0f, -(leader.artTop + 20.0f));
+					bool ulted = leader.ultKey() > 0;
+					_ultChip.Visible = ulted;
+					if (_ultLabel != null)
+					{
+						// only the READY wording is retired: the closed spiral says it, but a still-
+						// cooling ult keeps its countdown on the rail above the fill
+						_ultLabel.GlobalPosition = leader.GlobalPosition + new Vector2(20.0f, -(leader.artTop + 44.0f));
+						_ultLabel.Visible = ulted && leader.ultCdT > 0.0;
+						_ultLabel.Text = "ULT " + (int)System.Math.Ceiling(leader.ultCdT);
+					}
+					if (!ulted)
+					{
+						_chipGlow.Color = new Color(0.83f, 0.64f, 0.24f, 0.0f);
+						_chipSpark.Color = new Color(1.0f, 0.92f, 0.62f, 0.0f);
+						_ultChip.Scale = new Vector2(1.0f, 1.0f);
+					}
+					else
+					{
+						double gate = leader.ultGate();
+						if (!(gate > 0.0))
+						gate = 1.0; // a zero ULT stat must not divide by zero; the gate is clamped, never the look
+						double frac = leader.ultCdT <= 0.0 ? 1.0 : 1.0 - leader.ultCdT / gate;
+						if (frac < 0.0)
+						frac = 0.0;
+						if (frac > 1.0)
+						frac = 1.0;
+						// the ribbon is only re-cut when the arc actually moved: re-triangulating 44
+						// segments every frame of the march is churn the seat pays for nothing
+						if (System.Math.Abs(frac - _chipFrac) > 0.02)
+						{
+							_chipFill.Polygon = ChipSpiral(frac, 1.7);
+							_chipFrac = frac;
+						}
+						bool ultReady = leader.ultCdT <= 0.0; // not 'charged': the dash rail already owns that name
+						// the ready state twinkles on its own clocks: the halo runs a 1 Hz sawtooth
+						// phase-shifted a quarter-turn against the bar's flash, the star runs the bar's
+						// own 2 Hz, so the two never swell in lockstep. Both read _dashPulse, the free-
+						// running seconds clock the dash rail already owns: one time source for the whole
+						// rig, and the rail's triangle idiom needs no trig (the geometry helpers below
+						// do use System.Math.Sin, but the pulse lane deliberately does not)
+						double hT = (_dashPulse + 0.25) * 2.0;
+						double hc = hT - System.Math.Floor(hT);
+						double halo = ultReady ? (hc < 0.5 ? hc * 2.0 : 2.0 - hc * 2.0) : 0.0;
+						double sT = _dashPulse * 4.0;
+						double sc = sT - System.Math.Floor(sT);
+						double star = ultReady ? (sc < 0.5 ? sc * 2.0 : 2.0 - sc * 2.0) : 0.0;
+						_chipFill.Color = new Color(0.83f + (float)(0.12 * halo), 0.64f + (float)(0.14 * halo), 0.24f + (float)(0.11 * halo), 1.0f);
+						_chipGlow.Color = new Color(0.83f, 0.64f, 0.24f, (float)(0.03 + 0.17 * halo)); // a faint always-on haze, swelling on the beat
+						_chipSpark.Color = new Color(1.0f, 0.92f, 0.62f, ultReady ? (float)(0.05 + 0.85 * star) : 0.0f);
+						// the whole chip breathes 5% with the halo, so the medallion itself says ready
+						_ultChip.Scale = new Vector2(1.0f + (float)(0.05 * halo), 1.0f + (float)(0.05 * halo));
+					}
 				}
 				double ready = _dashCdT <= 0.0 ? 1.0 : 1.0 - _dashCdT / DASH_CD;
 				if (ready < 0.0)
@@ -4101,6 +4204,11 @@ public void RegisterEnemy(Combatant e)
 				_dashBarPivot.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
 				if (_ultLabel != null)
 					_ultLabel.Visible = false;
+				if (_ultChip != null)
+				{
+					_ultChip.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
+					_ultChip.Visible = false;
+				}
 			}
 		}
 		// party Y-sort (user 2026-10-21): painted minis overlap on the table, so a
@@ -9754,6 +9862,86 @@ private void UpdateSpirits(float delta)
 		return n;
 	}
 
+	// ---------- SPIRAL ULT GAUGE geometry (user 2026-12-07) ----------
+	// The medallion is code-drawn, like the slam web and the finale ring: a gauge that
+	// never enters the art rail keeps every size a constant a hand-play pass can retune
+	// instead of a sheet redraw. The disc is the project's existing Polygon2D idiom;
+	// the spiral stroke is ONE simple polygon - the radial edge walked out, then walked
+	// back - which earcut triangulates because the ~3.9 px gap between laps stays wider
+	// than the 1.7 px stroke, so the ribbon never crosses itself and reads as one
+	// continuous winding.
+	private static Vector2[] ChipDisc(double r, int steps)
+	{
+		Vector2[] pts = new Vector2[steps];
+		for (int k = 0; k < steps; k++)
+		{
+			double a = System.Math.PI * 2.0 * k / (double)steps;
+			pts[k] = new Vector2((float)(System.Math.Cos(a) * r), (float)(System.Math.Sin(a) * r));
+		}
+		return pts;
+	}
+	// the twinkle: long points on the axes, short points between them, so it reads as
+	// a sparkle rather than a diamond
+	private static Vector2[] ChipStar(double rA, double rB)
+	{
+		Vector2[] pts = new Vector2[8];
+		for (int k = 0; k < 8; k++)
+		{
+			double a = System.Math.PI * 2.0 * k / 8.0;
+			double r = k % 2 == 0 ? rA : rB;
+			pts[k] = new Vector2((float)(System.Math.Cos(a) * r), (float)(System.Math.Sin(a) * r));
+		}
+		return pts;
+	}
+	// the spiral: Archimedean, 2.3 turns from the medallion's centre to the rim, wound
+	// clockwise from 12 o'clock so the fill reads like a clock closing on its last lap.
+	// frac is how much of that run is charged - the gauge grows by unwinding OUT from
+	// the centre, so the ready state is the stroke that ends on the rim, never a filled
+	// disc, which is what keeps a full and a nearly-full ult readable apart at 13 px.
+	private static Vector2[] ChipSpiral(double frac, double thick)
+	{
+		if (frac < 0.0)
+		frac = 0.0;
+		if (frac > 1.0)
+		frac = 1.0;
+		// 44 segments across ~14.5 px is a chord every ~1.6 px: dense enough that the
+		// winding stays round on the 13 px medallion instead of showing facet corners
+		const int segs = 44;
+		// lap spacing is (r1 - r0) / turns ~ 3.9 px: it has to stay wider than the 1.7
+		// px stroke or the ribbon would self-intersect near the rim and earcut would fold
+		// the whole chip into mush, so the three constants below are one law, not three
+		const double turns = 2.3;
+		const double r0 = 1.5;
+		const double r1 = 10.4;
+		int upto = (int)System.Math.Ceiling(frac * segs);
+		// a spent ult still shows its first stub, so the gauge never reads as nothing
+		if (upto < 1)
+		upto = 1;
+		Vector2[] pts = new Vector2[2 * (upto + 1)];
+		double half = thick * 0.5;
+		for (int k = 0; k <= upto; k++)
+		{
+			double t = (double)k / (double)segs;
+			// -PI/2 starts the winding at the top; with screen Y growing DOWN, a growing
+			// angle runs up -> right -> down, i.e. clockwise
+			double a = -System.Math.PI * 0.5 + t * turns * System.Math.PI * 2.0;
+			double r = r0 + (r1 - r0) * t;
+			float cx = (float)(System.Math.Cos(a) * r);
+			float cy = (float)(System.Math.Sin(a) * r);
+			// the stroke is offset ALONG THE RADIUS, not along the tangent: that is what
+			// keeps the gap between consecutive laps constant, which is the whole point of
+			// a spiral gauge - track and fill have to stay legibly apart all the way to the
+			// rim, and a tangential offset would let them pinch on the inside
+			float nx = (float)System.Math.Cos(a);
+			float ny = (float)System.Math.Sin(a);
+			// outward edge walked out, then the inward edge walked back: k and its mirror
+			// 2*(upto+1)-1-k are the same sample's two sides, so the polygon stays closed
+			pts[k] = new Vector2(cx + nx * (float)half, cy + ny * (float)half);
+			pts[2 * (upto + 1) - 1 - k] = new Vector2(cx - nx * (float)half, cy - ny * (float)half);
+		}
+		return pts;
+	}
+	
 	private static string StateName(StageState s)
 	{
 		switch (s)

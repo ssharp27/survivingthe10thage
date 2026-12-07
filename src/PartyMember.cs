@@ -1835,6 +1835,13 @@ public partial class PartyMember : Godot.Node2D
 
 	// ---------- canonical stat accessors (StatTags registry) ----------
 
+	// the cooldown length the ult gauge fills against: the spiral chip in Game.cs reads
+	// this so meta that shortens the ult also speeds the spiral. It lives here, next to
+	// the one constant it divides, rather than as a second copy of the 120 s gate
+	public double ultGate()
+	{
+		return ULT_CD_BASE / stat[StatTags.ULT];
+	}
 	// ---------- ultimate button (R, user 2026-10-25) ----------
 
 	public int ultKey()

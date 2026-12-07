@@ -2959,3 +2959,63 @@ everything learned in the session so tomorrow can resume straight into the root-
 - HAZARD REPLAY (third time this round): the edit tool duplicated/mangled repeated comment blocks on large newStrings THREE times (MARTHA_REGEN 6x const, dash ride/build comment blocks, Director 'was:' x4) and once ate the `const double ` prefix of the MARTHA_FLEE line (splice anchor landed mid-token). All cleared deterministically: r40_mart.py + r40_dir.py byte splices (built strings, count==1 guards) + one-word edits. Game.cs/Director.cs re-scanned clean; `//T//` audit unchanged 41/45/1 (no new stamps this round - the ride-lane and MARTHA comments are NON-//T//).
 - LAP MECHANICS: MSBuild rc 0 (kept 5 known warnings); copyPD_qa21 fresh dll sha 095a24528d76b45d / pdb 3adb7240c4b59856 staged into copyPD_qa3 slots; seat smoke 9.2 s rc 0, 0 pick lines, 0 error-ish lines; r35_stage_user.py put the fresh pair into ALL 6 user-tree slots (all were f6d0cc70bb75/ba68ede71215 STALE -> fresh). No PNGs touched this round - no import rail needed (.cs-only diff).
 - NEXT (owed, in order): user hand-play on the flipped + resized Baldrun/Brook, the floating dash rail + ULT tag (Baldrun read: rail must clear the snow crown, ULT above it), Martha 3 HP/s weld read, and the widened horde fan at Lv 30+. Retune knobs live this round: Baldrun 0.52/45.0, flip flags, artTop+24/+44 anchors, ZIndex 16, fan 2.4f, stagger 120.0, still-owed older verdicts (tier mix, ROUND-31 trio, docs veto, fog_sigil re-paste).
+## ROUND 41 - spiral ult gauge (user 2026-12-07 evening)
+
+User ask (hand-play, after the ROUND 40 rail): "like in TemTem, a nice little
+spiral-circle next to the player character's head that slowly fills and has a
+little glow or sparkle when it's ready". Two answers locked: the palette is OUR
+grimoire gold, not TemTem's cyan/lime; the spiral REPLACES the "ULT READY" text.
+The TemTem screenshot is LAYOUT ONLY (medallion left of a full-length bar) -
+never a trace of the asset: their pixels are copyrighted, this is code-drawn.
+
+### Route
+- Procedural, not art-rail. A PNG cannot self-fill from the cooldown, and a
+  code-drawn gauge keeps every radius/turn/stroke a constant a hand-play pass
+  can retune instead of a sheet redraw. Polygon2D is the project's existing
+  code-drawn FX idiom (slam web, finale ring), so this adds no art-rail churn.
+- Fake-glow = thick low-alpha pass under a thin bright pass (no engine glow
+  anywhere in this project's idiom). Twinkle = the sawtooth triangle the dash rail
+  already uses; the pulse lane reuses the rail's own _dashPulse clock rather than minting a
+  second time source (the geometry helpers do call System.Math.Sin, which exists).
+
+### Game.cs (chip rig)
+- Fields: `_ultChip` Node2D + `_chipGlow/_chipTrack/_chipFill/_chipSpark`
+  Polygon2D + `_chipFrac` (the last cut fraction).
+- Build: chip built next to the dash rig, ZIndex 16 (same rig rank as the bar,
+  children 4..9 absolute 20..25: over every body and telegraph, under the bar
+  track/fill at 23/31). Layers: halo disc -> rim disc -> dark face plate ->
+  dim track spiral -> gold fill spiral -> star. All parked at -9000 like every
+  other park.
+- Ride: chip hangs off the LEFT end of the bar (bar spans +/-32 off the pivot;
+  a 15.6 px halo at x-50 keeps a 3 px gap) on the bar's centre line, so bar +
+  chip read as ONE floating tag over the head. Fill fraction = how far the
+  cooldown has recovered; `ultCdT <= 0` IS the closed spiral, which is what
+  retires the "ULT READY" wording.
+- Open question shipped as a knob: the seconds COUNTDOWN still rides the rail
+  while cooling (`_ultLabel.Visible = ulted && ultCdT > 0`). If hand-play says
+  the spiral alone is the clock, delete that one condition.
+- Ribbon re-cut gate: `fabs(frac - _chipFrac) > 0.02`, so the 44-segment
+  triangulation runs when the arc moves, not every frame of the march.
+- Ready-state motion: halo runs a 1 Hz sawtooth quarter-turn out of phase with
+  the bar's 2 Hz flash; the star runs the bar's own 2 Hz; the whole chip
+  breathes 5% with the halo.
+
+### PartyMember.cs
+- `public double ultGate()` = `ULT_CD_BASE / stat[StatTags.ULT]`, next to the
+  one constant it divides, so meta that shortens the ult also speeds the
+  spiral. No second copy of the 120 s gate in Game.cs.
+
+### Lap
+- MSBuild rc 0, 5 known warnings (CRESCENT_FLOOR CS0414 + the three plugin
+  CS0618 + the unused-parameter pair) - the chip compiles clean.
+- `//T//` audit 41/45/1 (Game/PartyMember/Enemy) - unchanged.
+- Brace scan: Game.cs 874/874, PartyMember.cs 258/258; zero literal-backslash-
+  t corruption; no lone LFs.
+- Seat smoke 9.1 s rc 0, zero error-ish lines (headless seat only - no play
+  claim here; the chip's readability is the user's hand-play verdict).
+- dll c5ea0c685d0d3aa8 / pdb 874321e9acf5d52b staged into all six user-tree
+  slots (the launcher never recompiles).
+
+### Not yet signed off (hand-play owed)
+- Chip size/position vs the crown, spiral turns/thickness at 13 px, glow
+  pulse speed, and whether to keep the countdown text while charging.
