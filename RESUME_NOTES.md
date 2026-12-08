@@ -3019,3 +3019,74 @@ never a trace of the asset: their pixels are copyrighted, this is code-drawn.
 ### Not yet signed off (hand-play owed)
 - Chip size/position vs the crown, spiral turns/thickness at 13 px, glow
   pulse speed, and whether to keep the countdown text while charging.
+
+## ROUND 42 (2026-12-08) - hand-play verdicts on the ROUND-41 chip build: Baldrun shrink + ULT countdown text RETIRED, three rails signed off
+
+### VERDICTS IN (user hand-play, dll c5ea0c685d0d was the staged build)
+- Baldrun "a bit too big", shrink "just a little more" -> PAID (miniScale 0.52 -> 0.48).
+- "The dash bar and ultimate charge look good" -> the ROUND-41 spiral medallion + rail SIGNED OFF
+  for geometry, position vs the crown and pulse speed (the open questions from that block are closed).
+- "We can remove the ULTIMATE countdown text now" -> PAID, the label is retired outright (see below).
+- Horde fan (ROUND 40: fan 2.4 rad + row stagger 120.0) SIGNED OFF.
+- Rider puffs (ROUND-35 Enemy.cs rider/riderbow dust feet y 38/31) SIGNED OFF.
+- Hew cogs: the passive drop reads right AND the cogs vanish at 20 s SIGNED OFF -> ROUND-30g item 8 CLOSED.
+- STILL OWED (user will test further): ROUND-32 item 2 tier mix, item 3 ring wave, item 4 charging packs.
+
+### BALDRUN SCALE (PartyMember.cs art lookup)
+- 0.52 -> 0.48: 232 px canvas x 0.48 = ~111 px stage read, back between the 0.43 that read "too small"
+  and the 0.52 that read "a bit too big". The ROUND-42 note is APPENDED to the retune trail above the
+  assignment (the ROUND-39 and ROUND-40 notes stay, history is not rewritten).
+- miniRim stays MEASURED at 45.0 (canvas-space, scale-invariant); flipH stays true (the sprite flip).
+- FREE FOLLOW-THROUGH worth recording: artTop = (texH - miniRim) x miniScale, so the ROUND-40 dash rail
+  (artTop + 24) and the ROUND-41 chip (artTop + 20) drop with the smaller art by construction - no
+  anchor constant was touched for the shrink.
+- The chip's own geometry is scale-independent and untouched: halo disc 15.6 / rim 13.4 / face 11.7,
+  spiral 2.3 turns r 1.5..10.4 at 1.7 px, star at (9, -9.5), centre leader + (-50, -(artTop + 20)).
+
+### ULT COUNTDOWN TEXT RETIRED (Game.cs - the Label node is never built)
+- The ROUND-41 open question ("keep the seconds countdown while cooling?") is answered NO by hand-play.
+- Build block deleted (new Godot.Label / Text "ULT READY" / ZIndex 9 / AddChild / -9000 park) -> a
+  retirement note; the ride block that anchored it at artTop + 44 and printed "ULT " + ceil(ultCdT)
+  -> a comment; the -9000 park branch's null guard deleted WITH it, since nothing assigns the field.
+- The field declaration stays (null, unused, comment says RETIRED 2026-12-08 hand-play) and is the
+  file's ONLY remaining _ultLabel reference - verified by a read-back grep after the splice.
+- Net effect: the medallion is now the whole ult clock. Winding spiral = still cooling, closed spiral
+  = ready, and there is no text on the rig at all.
+
+### LAP
+- Splice hazard replay (fourth time in this family): r42_ship.py wrote the 4 CONTINUATION lines of the
+  Baldrun retune comment without their "// " prefix, and the dash-rail comment left a dangling
+  "one uniform rule), and (the ULT countdown label...". Caught by a read-back dump, cleared by
+  r42_fix.py with count==1 guards. Brace scan after the fix: Game.cs 873/873 (the deleted ride block
+  keeps the braces balanced), PartyMember.cs 258/258; zero literal-backslash-t corruption; zero lone LF.
+- MSBuild CLI Debug rc 0, EXACTLY the 5 known warnings (3x CS0618 godot_mcp dock API + CS0414
+  CRESCENT_FLOOR + CS0414 SEL_RING_PAD) - the deleted Label compiles clean and adds no unused warning.
+- //T// audit post-edits: Game 41 / PartyMember 45 / Enemy 1 / Boss+Pickup+Director+Combatant 0 -
+  baseline held, no new marker (every added comment is a plain double-slash).
+- Mirror: copyPD_qa21 7 src + 5 ui byte-verified from the WORKTREE, art/fx 58 passthrough. NO PNG
+  touched this lap (pure .cs diff) -> no import rail, no ART-RAIL APPROVAL GATE call needed.
+- Fresh dll sha1 bc91ae2f60682497 (1,279,488 B) / pdb b8a172674e5d66c5 (636,984 B) STALE-FIXED into
+  the four copyPD_qa3 slots, and r35_stage_user.py put the same pair into ALL SIX C:\GitHub slots
+  (every slot was the ROUND-41 build c5ea0c685d0d / 874321e9acf5 before staging) - the launcher
+  (DEBUG-LOG.bat, M1_DBG_XP=1) never recompiles, so hand-play runs the 0.48 build as staged.
+- PD seat smoke (copyPD_qa3, headless console, valves off): 9.2 s rc 0, 0 pick lines, 0 error-ish
+  lines - SMOKE ONLY. Headless never enters play, so no measured playtest window is claimed here:
+  the 0.48 stage read is the user's next hand-play verdict.
+
+### Ledger status after this lap
+- CLOSED this lap: ROUND-41 chip geometry/position/pulse questions, the countdown-text knob, the
+  ROUND-40 horde fan, the rider puffs, ROUND-30g item 8 (Hew cog roll + 20 s vanish).
+- CLOSED earlier: Hew Explosive Finale pop + 30/40/50 ring, black-web slam, Martha leash, tier-4 slam
+  look, the ROUND-38 re-anchor cluster, Martha 3 HP/s accepted at the weld.
+- STILL OWED: the 0.48 stage read (and whether the rail/chip offsets look loose under the smaller
+  art), ROUND-32 items 2-4 (tier mix, ring wave, charging packs - user testing further), ROUND-31
+  trio (Rewrite Reality full freeze / bosses NOT frozen + 25% for 10 s + card text), the
+  docs/fx-style-guide.md hand-play veto, and the fog_sigil re-paste owed before the GDScript port.
+
+### Resume list (next, in order)
+1. USER hand-play on the 0.48 Baldrun: stage read, and does the dash rail + chip still sit comfortably
+   over the shorter crown (the artTop rule follows the scale, but +24/+20 px offsets may now read
+   loose). Retune knobs: miniScale, the artTop + 24 / + 20 / + 44 offsets, chip radii and spiral
+   turns/stroke.
+2. User to finish the ROUND-32 reads (tier mix, ring wave, charging packs) and the ROUND-31 trio,
+   then the docs veto and the fog_sigil re-paste.

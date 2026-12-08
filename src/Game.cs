@@ -431,7 +431,7 @@ public partial class Game : Godot.Node2D
 	double _memberDashCdT = 0.0;
 	Godot.Node2D _dashBarPivot = null;    // ride-along pivot over the leader's head
 	Godot.ColorRect _dashBarFill = null;  // the gold fill, re-sized every frame
-	Godot.Label _ultLabel = null;         // ULT READY / countdown, rides the leader
+	Godot.Label _ultLabel = null;         // ULT countdown: RETIRED 2026-12-08 hand-play, never built
 	double _dashPulse = 0.0;              // free-running clock behind the dash-ready flash
 	Godot.Node2D _ultChip = null;         // spiral ult gauge: medallion + spiral, replaces the ULT READY tag
 	Godot.Polygon2D _chipGlow = null;     // ready halo behind the medallion: swells on the beat
@@ -3081,11 +3081,9 @@ public void RegisterEnemy(Combatant e)
 		_dashBarFill.ZIndex = 8;
 		barBg.AddChild(_dashBarFill);
 		_dashBarPivot.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
-		_ultLabel = new Godot.Label();
-		_ultLabel.Text = "ULT READY";
-		_ultLabel.ZIndex = 9;
-		AddChild(_ultLabel);
-		_ultLabel.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
+		// ULT COUNTDOWN LABEL RETIRED (user 2026-12-08 hand-play: "we can remove the
+		// ULTIMATE countdown text now"): the spiral gauge below is the whole ult clock,
+		// so no Label node is built at all and the field stays null.
 		// SPIRAL ULT GAUGE (user 2026-12-07: "a nice little spiral-circle next to the
 		// player character's head that slowly fills and has a little glow or sparkle when
 		// it's ready"): a medallion hanging off the LEFT end of the dash bar. Dark plate
@@ -4112,8 +4110,9 @@ public void RegisterEnemy(Combatant e)
 		// and the Y-sort bake can rank the leader (Z 7-8) AT/ABOVE the bar (Z 7/8) - the
 		// "charge plate under the base" law no longer survives the new art. The rail now
 		// floats above the leader's OWN art top (artTop exposed from the PartyMember rig;
-		// 0 for artless bodies falls back to just over the origin, one uniform rule), and
-		// the ULT READY label rides 20 px above the fill so the pair reads as one tag.
+		// 0 for artless bodies falls back to just over the origin, one uniform rule. The
+		// ULT countdown label that used to ride 20 px above the fill is RETIRED (user 2026-12-08
+		// hand-play): the spiral gauge below is the whole ult clock, so no text at all.
 		// children ride the pivot, so the whole rig moves together
 		if (_dashBarPivot != null && _dashBarFill != null)
 		{
@@ -4125,21 +4124,16 @@ public void RegisterEnemy(Combatant e)
 				// bar's own centre line, so bar + chip read as one HUD chip over the head rather
 				// than two floating parts. The fill fraction is how far the ult cooldown has
 				// recovered, so the spiral unwinds centre-out as the ult recharges and the closed
-				// spiral IS "ULT READY"; the seconds countdown stays on the old rail while it
-				// cools, and hand-play can drop that text entirely if the spiral alone is the clock
+				// spiral IS "ULT READY", and the seconds countdown text is RETIRED (user 2026-12-08
+				// hand-play): the spiral alone is the ult clock.
 				if (_ultChip != null)
 				{
 					_ultChip.GlobalPosition = leader.GlobalPosition + new Vector2(-50.0f, -(leader.artTop + 20.0f));
 					bool ulted = leader.ultKey() > 0;
 					_ultChip.Visible = ulted;
-					if (_ultLabel != null)
-					{
-						// only the READY wording is retired: the closed spiral says it, but a still-
-						// cooling ult keeps its countdown on the rail above the fill
-						_ultLabel.GlobalPosition = leader.GlobalPosition + new Vector2(20.0f, -(leader.artTop + 44.0f));
-						_ultLabel.Visible = ulted && leader.ultCdT > 0.0;
-						_ultLabel.Text = "ULT " + (int)System.Math.Ceiling(leader.ultCdT);
-					}
+					// No countdown text rides the rail (user 2026-12-08 hand-play: "we can remove the
+					// ULTIMATE countdown text now"): the unwinding spiral IS the clock, so the Label is
+					// never built and nothing parks or rides it.
 					if (!ulted)
 					{
 						_chipGlow.Color = new Color(0.83f, 0.64f, 0.24f, 0.0f);
@@ -4202,8 +4196,6 @@ public void RegisterEnemy(Combatant e)
 			else
 			{
 				_dashBarPivot.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
-				if (_ultLabel != null)
-					_ultLabel.Visible = false;
 				if (_ultChip != null)
 				{
 					_ultChip.GlobalPosition = new Vector2(-9000.0f, -9000.0f);

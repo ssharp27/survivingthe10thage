@@ -1023,8 +1023,13 @@ public partial class PartyMember : Godot.Node2D
 			// ROUND 40 hand-play retune (user 2026-12-07: the 0.43 read "too small" on the
 			// stage next to the ring): 232 px x 0.52 = ~121 px stage read, a head taller than
 			// the ~99 px class ring; assistant pick, retune by eye at hand-play
+			// ROUND 42 hand-play retune (user 2026-12-08: the 0.52 read "a bit too big", shrink
+			// "just a little more"): 232 px x 0.48 = ~111 px stage read, back between the 0.43
+			// that read too small and the 0.52 that read too tall. artTop is derived from this
+			// scale, so the dash rail and the ult chip follow the shrink for free; assistant
+			// pick, retune by eye at hand-play
 			// class default 0.75 would paint ~174 px
-			miniScale = 0.52f;
+			miniScale = 0.48f;
 
 			// rim stays MEASURED at 45 px: the rim pin is canvas-space, scale-invariant
 
