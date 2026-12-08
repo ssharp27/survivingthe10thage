@@ -3090,3 +3090,102 @@ never a trace of the asset: their pixels are copyrighted, this is code-drawn.
    turns/stroke.
 2. User to finish the ROUND-32 reads (tier mix, ring wave, charging packs) and the ROUND-31 trio,
    then the docs veto and the fog_sigil re-paste.
+
+## ROUND 43 (2026-12-08) - frost-mage fireball FX ROOT-CAUSED and SHIPPED + ult medallion pulse SLOWED, Baldrun 0.48 signed off
+
+### VERDICTS IN (user hand-play, dll 3ea6ed2f29ba / pdb 02205cf7c0c6 is the staged build)
+- Baldrun 0.48 "looks good" -> PAID, SIGNED OFF (the ROUND-42 owed stage read closes).
+- "slow down the pulsing/flashing as it's a bit distracting" on the ult medallion -> PAID, the FREQUENCY
+  halves with the amplitude untouched, see below.
+- "The goblin frost mages are using the fireball FX again. This is a common thing that keeps breaking in
+  versions, what's happening?" -> PAID, ROOT CAUSE FOUND + FIXED, see below.
+- STILL OWED (user testing further): ROUND-32 item 2 tier mix, item 3 ring wave, item 4 charging packs.
+
+### FROST MAGE PAINTS FIREBALL ART - ROOT CAUSE (Game.cs, the shared _fxTried flag)
+- SYMPTOM: mage2 (the frost twin) fires its three-spike ice fan and the projectile rode firebolt.png at
+  the fallback scale + dark-red modulate: a big orange fireball riding an ice volley. The rail was
+  provably wired: Enemy.cs gates the ranged lane on riderbow / mage / mage2 (L795), mage2 passes
+  iceArt = true through the 5-arg SpawnBulletFire (L823) on MAGE2_ICE_SPEED / MAGE2_FIRE_MS, and the
+  plain mage keeps the 3-arg rail (L827, iceArt = false -> mage_fireball.png). The art is there too:
+  art/fx/ice_spike.png is tracked with a current .import sidecar (uid://btk3qkkextu3j) and a fresh
+  .ctex in BOTH trees, and the seat imports it - so the missing-art hypothesis does NOT explain it.
+- ROOT CAUSE: THREE loader blocks shared ONE `_fxTried` try-once flag and each loaded ONLY ITS OWN
+  subset of the pooled-bolt textures. The party-bolt lane (SpawnShot) loaded arrow / flame / stinger and
+  NEVER the ice or mage textures; the enemy-arrow lane loaded arrow / flame / ice; only the mage/fireball
+  lane's block loaded mage + ice. Whoever looses FIRST wins the flag. Party bolts loose long before any
+  mage volley, so `_fxIceTex` AND `_fxMageTex` were still null when the ice lane first read its pick ->
+  it fell through to `_fxFlameTex` at the fallback scale + dark-red modulate.
+- WHY IT KEPT "RE-BREAKING IN VERSIONS": the outcome was a first-loose lottery, not a broken commit. Any
+  version that happened to run a mage volley before the first party bolt looked healthy; any that did not
+  showed the symptom, and partial "re-add the ice load" edits in a DIFFERENT block flipped it back and
+  forth while reviewing as correct. That is the whole reason the same complaint re-appeared after it was
+  "fixed".
+- WRONG CLAIM CORRECTED (history kept, not rewritten): the enemy-arrow block's own comment claimed
+  "an arrow loose BEFORE any mage volley still loads ice / mage tex" - it loaded ice but NEVER the mage
+  tex, only the fireball lane's block did. The 2026-11-13 note on the ice-pick line also blamed "a stale
+  seat dll / un-imported .ctex"; this lap's art audit (bytes + sidecar + .ctex present in every tree,
+  seat import clean) disproves that guess, so the line is restamped to point at the loader.
+- FIX: ONE loader `void EnsureFxArt()` (Game.cs L1934) claims `_fxTried` once and loads the FULL pooled
+  set - arrow, firebolt, mage_fireball, ice_spike, stinger. The three partial blocks are now calls to it:
+  enemy-arrow lane L1854, mage/fireball lane L1968, party SpawnShot lane L7148. The order of the first
+  loose stops mattering. The pick / scale / modulate / rotation lanes below are untouched: a null texture
+  still paints the honest fallback, it just cannot be null because another lane won the flag race first.
+- NOT TOUCHED: `_fxThrownTried` / `_fxThrownTex` keep their own try-once flag - the thrown-goblin lane
+  shares no texture with the pooled-bolt set, so it stays its own discipline.
+- RESIDUAL HAZARD NOTED, NOT FIXED (out of this lap's scope): the pooled-bolt set still rides the shared
+  `_fxTried` NAME, so a future lane that re-uses it for a DIFFERENT asset set reintroduces the same
+  starvation. The loader makes that a one-line change (add the texture to EnsureFxArt); recorded rather
+  than fixed, since no such lane exists today.
+
+### ULT MEDALLION PULSE SLOWED (Game.cs, the chip's ready clocks)
+- `_dashPulse` stays the single free-running seconds clock behind the whole rig (field L435, tick L3664).
+- Halo sawtooth multiplier 2.0 -> 1.0 (period 0.5 s -> 1.0 s of clock), star 4.0 -> 2.0 (0.25 s -> 0.5 s).
+  AMPLITUDE is unchanged - the halo / glow / star spans are untouched - so the medallion breathes instead
+  of strobing. Slow, not dim.
+- The quarter-turn halo offset against the star is still a QUARTER of the halo's own period: it is added
+  to `_dashPulse` BEFORE the multiplier, so the two clocks stay phase-shifted rather than re-timed.
+- The dash bar's OWN fill flash (`float tw = (float)(_dashPulse * 4.0)`, L4216) is left as it was: the
+  complaint was the chip, and the bar predates the medallion. Recorded so a later "slow the bar too"
+  pass has a starting point.
+- The comment above the lane was REWRITTEN with the halving so no stale rate claim survives it.
+
+### LAP
+- Splice route: deterministic python byte-edits (`T` / `R` built, `count==1` guards on every anchor).
+  Two follow-ups after the read-back dump: r43_fix2.py re-indented the fireball-lane comment + call (they
+  came out one tab deeper than their siblings) and rebuilt the ice-pick comment from the file's own text;
+  r43_fix3.py re-normalised CRLF, because rebuilding that one long comment line dropped its trailing CR
+  (1 lone LF -> 0).
+- Brace scan (whole file): 873/873 in the ROUND-42 blob -> 871/871 on disk after the three collapsed
+  loader blocks + the one new method body. Equal counts alone never prove nesting - MSBuild rc 0 does.
+- MSBuild CLI Debug rc 0, EXACTLY the 5 known warnings (3x CS0618 godot_mcp dock API + CS0414
+  CRESCENT_FLOOR + CS0414 SEL_RING_PAD) - the new method adds no warning and no error.
+- `//T//` audit post-edits: Game 41 / PartyMember 45 / Enemy 1 / Boss + Pickup + Director + Combatant 0 -
+  baseline held, no new marker (every added comment is a plain double-slash).
+- Zero literal-backslash-t corruption, zero lone LF, Game.cs 9,977 lines / 556,451 B.
+- Mirror: copyPD_qa21 7 src + 5 ui byte-verified from the WORKTREE, art/fx 58 passthrough. NO PNG touched
+  this lap (pure .cs diff) -> no import rail, no ART-RAIL APPROVAL GATE call needed.
+- Fresh dll sha1 3ea6ed2f29ba (1,280,000 B) / pdb 02205cf7c0c6 (637,096 B) STALE-FIXED into the four
+  copyPD_qa3 slots (they held the ROUND-42 pair bc91ae2f6068 / b8a172674e5d) and r35_stage_user.py put
+  the same pair into ALL SIX C:\GitHub slots (every slot was that ROUND-42 pair before staging) - the
+  launcher (DEBUG-LOG.bat, M1_DBG_XP=1) never recompiles, so hand-play runs THIS build as staged.
+- PD seat smoke (copyPD_qa3, headless console, valves off): 9.7 s rc 0, 0 pick lines, 0 error-ish lines
+  - SMOKE ONLY. Headless never enters play, so no measured playtest window is claimed here: the frost
+  mage riding ice_spike art and the calmer medallion are the user's next hand-play verdicts.
+
+### Ledger status after this lap
+- CLOSED this lap: the ROUND-42 owed Baldrun 0.48 stage read, the chip pulse-speed question.
+- FIXED (root-caused, awaiting hand-play confirmation): the frost-mage fireball FX.
+- CLOSED earlier: Hew Explosive Finale pop + 30/40/50 ring, black-web slam, Martha leash, tier-4 slam
+  look, the ROUND-38 re-anchor cluster, Martha 3 HP/s, the ROUND-40 dash rail + FlipH, the ROUND-41
+  spiral geometry / position / look, the ROUND-40 horde fan + rider puffs, ROUND-30g item 8.
+- STILL OWED: ROUND-32 items 2-4 (tier mix, ring wave, charging packs), the ROUND-31 trio (Rewrite
+  Reality full freeze / bosses NOT frozen + 25% for 10 s + card text), the docs/fx-style-guide.md
+  hand-play veto, and the fog_sigil re-paste owed before the GDScript port.
+
+### Resume list (next, in order)
+1. USER hand-play: does the frost mage now ride ice_spike art on EVERY volley (including the very first
+   mage loose of a run, which was the losing side of the old race), and is the medallion's slower swell
+   a comfortable read? Retune knobs if not: the halo / star multipliers (rate) and the halo / glow / star
+   spans (amplitude).
+2. User to finish the ROUND-32 reads (tier mix, ring wave, charging packs) and the ROUND-31 trio, then
+   the docs veto and the fog_sigil re-paste.

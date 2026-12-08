@@ -1848,13 +1848,10 @@ public partial class Game : Godot.Node2D
 				_bulletBoss[i] = bossShot; // boss run-in fans flag true; riders take the false default
 				b.Rotation = 0.0f; // a recycled slot may still hold a thrown goblin tumble
 				Godot.ColorRect cr = (Godot.ColorRect)b.GetChild(0);
-				if (!_fxTried)
-				{
-					_fxTried = true;
-					_fxArrowTex = GD.Load("res://art/fx/arrow.png") as Godot.Texture2D;
-					_fxFlameTex = GD.Load("res://art/fx/firebolt.png") as Godot.Texture2D;
-					_fxIceTex = GD.Load("res://art/fx/ice_spike.png") as Godot.Texture2D; // 2026-11-13: an arrow loose BEFORE any mage volley still loads ice / mage tex - one try-once flag for all
-				}
+				// fx art: the FULL pooled-bolt set from one try-once loader (ROUND 43). This block used
+				// to claim it loaded the mage tex too; it never did - only the fireball lane's block did,
+				// and only when that lane ran FIRST. See the loader below for the full read.
+				EnsureFxArt();
 				Godot.Sprite2D fxs = (Godot.Sprite2D)cr.GetChild(0);
 				b.Scale = new Vector2(1.0f, 1.0f); fxs.Scale = new Vector2(1.0f, 1.0f); // shed any fireball scale from an earlier mage volley
 				// OUTLINE COLLAR: a second shell child at RELATIVE z -1 (grown at most once per
@@ -1917,6 +1914,35 @@ public partial class Game : Godot.Node2D
 		SpawnBulletFire(pos, vel, dmg, 1.04f, false); // 2026-11-13 legacy 3-arg rail: the 1.04 fireball scale + no-ice default stay the DEFAULT
 		}
 
+	// FX ART LOADER: the ONE try-once block behind every pooled-bolt texture (ROUND 43,
+	// 2026-12-08 hand-play: "The goblin frost mages are using the fireball FX again. This is a
+	// common thing that keeps breaking in versions, what's happening?"). SYMPTOM: the mage2
+	// ice-spike volley painted the firebolt art on the frost mage, while the same rail was
+	// provably wired and art/fx/ice_spike.png is tracked with a current .import sidecar and a
+	// fresh .ctex in every tree - so the missing-art hypothesis does NOT explain it. ROOT
+	// CAUSE: three lanes (party bolts, enemy arrows, mage/ice volleys) shared the ONE _fxTried
+	// flag but each block loaded ONLY ITS OWN subset, so whichever lane loosed FIRST starved
+	// the textures its block left out for the whole run. Party bolts loose long before any mage
+	// volley, so _fxIceTex AND _fxMageTex were still null when the ice lane read its pick -
+	// which then fell through to _fxFlameTex at the fallback scale + dark-red modulate: a big
+	// orange FIREBALL riding an ice volley. Every later FX lane that reused the flag inherited
+	// the same lottery, which is why this kept breaking (and silently re-appearing) across
+	// versions rather than being one bad commit. FIX: one loader, the full set, so the order
+	// of the first loose stops mattering. The pick, scale, modulate and rotation lanes below
+	// stay untouched: a null texture still paints the honest fallback, it just can't be null
+	// because another lane won the flag race first.
+	void EnsureFxArt()
+		{
+		if (_fxTried)
+			return;
+		_fxTried = true;
+		_fxArrowTex = GD.Load("res://art/fx/arrow.png") as Godot.Texture2D;
+		_fxFlameTex = GD.Load("res://art/fx/firebolt.png") as Godot.Texture2D;
+		_fxMageTex = GD.Load("res://art/fx/mage_fireball.png") as Godot.Texture2D;
+		_fxIceTex = GD.Load("res://art/fx/ice_spike.png") as Godot.Texture2D;
+		_fxStingerTex = GD.Load("res://art/fx/stinger.png") as Godot.Texture2D;
+		}
+
 	public void SpawnBulletFire(Vector2 pos, Vector2 vel, double dmg, float msIn, bool iceArt) // 2026-11-13 ice FX overload: iceArt picks art/fx/ice_spike.png (authored LEFT, so the lane adds PI rotation); mage2's THREE ICE SPIKES ride the SAME lane at a SMALLER scale (ice FX lands in a later pass); ordinary missiles stay shatterable
 		{
 		// same bullet pool; the mage fireball rides Stack's firebolt FX scaled UP
@@ -1935,17 +1961,14 @@ public partial class Game : Godot.Node2D
 		_bulletSpin[i] = 0.0; // ordinary volley: no tumble
 		_bulletBoss[i] = false; // mage fireballs are ordinary missiles: shatterable
 		b.Rotation = 0.0f; // a recycled slot may still hold a thrown goblin tumble
-			if (!_fxTried) // first fireball may precede any arrow: same try-once art discipline
-			{
-				_fxTried = true;
-				_fxArrowTex = GD.Load("res://art/fx/arrow.png") as Godot.Texture2D;
-				_fxFlameTex = GD.Load("res://art/fx/firebolt.png") as Godot.Texture2D;
-				_fxMageTex = GD.Load("res://art/fx/mage_fireball.png") as Godot.Texture2D;
-				_fxIceTex = GD.Load("res://art/fx/ice_spike.png") as Godot.Texture2D; // 2026-11-13: same discipline from the fireball side
-			}
+		// fx art: the FULL pooled-bolt set from one try-once loader (ROUND 43). This lane used
+		// to load its own four and share _fxTried with the party-bolt and arrow lanes, so it only
+		// got the ice texture when a mage volley happened to loose BEFORE any party bolt - the
+		// lottery that made the frost mage paint fireball art. See the loader below.
+		EnsureFxArt();
 		Godot.ColorRect cr = (Godot.ColorRect)b.GetChild(0);
 		Godot.Sprite2D fxs = (Godot.Sprite2D)cr.GetChild(0);
-		Godot.Texture2D mfx = iceArt && _fxIceTex != null ? _fxIceTex : _fxMageTex != null ? _fxMageTex : _fxFlameTex; // 2026-11-08 art pass: mage rides its OWN fireball; 2026-11-13: iceArt rides the picked ice_spike.png first, firebolt stays the last fallback; user 2026-11-18 hand-play sighted FIREBALLS on the frost mage: the rail is provably wired (art tracked since 9f365f6, both try-once loaders + this pick verified) - prime suspect is a stale seat dll / un-imported .ctex; if it persists with a fresh import, chase _fxIceTex == null at runtime (the fallback below paints orange when ice is null)
+		Godot.Texture2D mfx = iceArt && _fxIceTex != null ? _fxIceTex : _fxMageTex != null ? _fxMageTex : _fxFlameTex; // 2026-11-08 art pass: mage rides its OWN fireball; 2026-11-13: iceArt rides the picked ice_spike.png first, firebolt stays the last fallback; user 2026-11-18 and 2026-12-08 hand-play both sighted FIREBALLS on the frost mage: the rail is provably wired and the art imports cleanly, so the null here was NOT an import problem - it was this lane sharing a try-once flag with lanes that loaded a smaller set (see EnsureFxArt above for the full read). The fallback below still paints orange if the asset itself ever fails to load, which is now an honest signal rather than a hidden one.
 		if (mfx != null)
 		{
 			fxs.Texture = mfx;
@@ -4158,16 +4181,20 @@ public void RegisterEnemy(Combatant e)
 							_chipFrac = frac;
 						}
 						bool ultReady = leader.ultCdT <= 0.0; // not 'charged': the dash rail already owns that name
-						// the ready state twinkles on its own clocks: the halo runs a 1 Hz sawtooth
-						// phase-shifted a quarter-turn against the bar's flash, the star runs the bar's
-						// own 2 Hz, so the two never swell in lockstep. Both read _dashPulse, the free-
-						// running seconds clock the dash rail already owns: one time source for the whole
-						// rig, and the rail's triangle idiom needs no trig (the geometry helpers below
-						// do use System.Math.Sin, but the pulse lane deliberately does not)
-						double hT = (_dashPulse + 0.25) * 2.0;
+						// the ready state swells on its own clocks, both reading _dashPulse, the free-running
+						// seconds clock the dash rail already owns: one time source for the whole rig, and the
+						// triangle idiom needs no trig (the geometry helpers below DO mint System.Math.Sin, but
+						// the pulse lane deliberately does not). ROUND 43 hand-play (2026-12-08, user: "slow down
+						// the pulsing/flashing as it's a bit distracting"): the amplitude stays, the FREQUENCY
+						// halves. The halo's sawtooth period goes 0.5 -> 1.0 s of clock (the quarter-turn offset
+						// is still a quarter of that period), the star's 0.25 -> 0.5 s, so the medallion breathes
+						// instead of strobing; the dash bar's OWN flash rate is untouched (the complaint was the
+						// chip, and the bar predates the medallion). Slow, not dim: a calmer read that still
+						// says ready at a glance.
+						double hT = (_dashPulse + 0.25) * 1.0;
 						double hc = hT - System.Math.Floor(hT);
 						double halo = ultReady ? (hc < 0.5 ? hc * 2.0 : 2.0 - hc * 2.0) : 0.0;
-						double sT = _dashPulse * 4.0;
+						double sT = _dashPulse * 2.0;
 						double sc = sT - System.Math.Floor(sT);
 						double star = ultReady ? (sc < 0.5 ? sc * 2.0 : 2.0 - sc * 2.0) : 0.0;
 						_chipFill.Color = new Color(0.83f + (float)(0.12 * halo), 0.64f + (float)(0.14 * halo), 0.24f + (float)(0.11 * halo), 1.0f);
@@ -7112,13 +7139,13 @@ private void UpdateSpirits(float delta)
 			// riding this pool) -> flame sprite; every other party bolt rides Asper's arrow,
 			// rotated to its own velocity. No art on disk = the amber shell keeps drawing
 			Godot.ColorRect shell = (Godot.ColorRect)s.GetChild(0);
-			if (!_fxTried)
-			{
-				_fxTried = true;
-				_fxArrowTex = GD.Load("res://art/fx/arrow.png") as Godot.Texture2D;
-				_fxFlameTex = GD.Load("res://art/fx/firebolt.png") as Godot.Texture2D;
-				_fxStingerTex = GD.Load("res://art/fx/stinger.png") as Godot.Texture2D;
-			}
+			// fx art: ONE try-once loader for every pooled-bolt texture, not this lane's own set
+			// alone (ROUND 43, 2026-12-08 hand-play: "the goblin frost mages are using the fireball
+			// FX again. This is a common thing that keeps breaking in versions"). Party bolts loose
+			// LONG before any mage volley, so this lane is the one that used to set _fxTried - and
+			// its block never loaded the ice / mage textures, starving both for the whole run. See
+			// the loader below for the full read.
+			EnsureFxArt();
 			Godot.Texture2D tx = stingerArt ? _fxStingerTex : (burnDps > 0.0 ? _fxFlameTex : _fxArrowTex); // 2026-11-09 fix (user: "Asper should still be using the arrows, it's the friendly bees that spawn from his leader passive ... that should be shooting stingers"): whole-pool default rides the ARROW again; only insect bolts pass stingerArt
 			if (tx != null)
 			{
