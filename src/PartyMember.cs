@@ -1059,11 +1059,42 @@ public partial class PartyMember : Godot.Node2D
 
 			miniPath = "res://art/characters/mosiah.png";
 
+
 		else if (displayName == "Asper")
 
-			// 152-163 region: name -> art lookup (Asper art audit-passed, rim/scale carry over)
+		{
+
+			// 152-163 region: name -> art lookup (Asper art audit-passed; rim/scale used to carry over)
 
 			miniPath = "res://art/characters/asper.png";
+
+			// NEW SHEET (2026-12-09): user drop asper_new.png OVERWRITES the tracked art/characters/asper.png
+
+			// IN PLACE -> miniPath and its tracked uid:// sidecar stay byte-identical (same route as the
+
+			// ROUND-39 art lap). The new sheet is 155x252 vs the old 80x119, so the class default 0.75 /
+
+			// 7.0 - pinned for ~118 px canvases - would paint it ~189 px, past every signed-off cast read.
+
+			// PROBE READS (real census of the drop): 155x252, 0 soft-edge px, 21872 hard-alpha px, 54 opaque
+
+			// colours, opaque margins t0 b0 l0 r0 (the art bleeds to the canvas edge), cx_delta +0.00,
+
+			// widest base band rows 215..232 (w=129 at y=215) -> rim 27.5 = the grass plinth's own base.
+
+			// 0.40 -> ~100.8 px stage read: the Wash/Athios ~99 px mark (Baldrun 0.48 / 111 px signed off).
+
+			// CROWN READ: (252 - 27.5) * 0.40 = 89.8 px above the node (the old read ~83), so the 86 px
+
+			// INSECT_HEAD_LIFT bee law in Game.cs still lands the ~15 px bees just above the crown.
+
+			// NO FlipH: BOTH the old and the new sheet face RIGHT, like every other seat.
+
+			miniScale = 0.40f; // assistant pick, retune by eye at hand-play
+
+			miniRim = 27.5f;   // MEASURED canvas-space pin (the class default 7.0 would bury the plinth)
+
+		}
 
 		else if (displayName == "Alvora")
 
