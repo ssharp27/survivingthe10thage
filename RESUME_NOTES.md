@@ -3254,3 +3254,62 @@ never a trace of the asset: their pixels are copyrighted, this is code-drawn.
    closing in ONE-KIND bands 10 s apart, the 250 ceiling at Lv 100+, rider arrowhead V.
 2. User to finish the ROUND-31 trio + docs veto; fog_sigil sources re-paste (then explanation + port).
 3. Perf pass for the live-body cap is a PLANNED later round (user said "for the time being").
+
+## ROUND 44 FOLLOW-UP (2026-12-09) - splice-scar reflow in the ROUND-44 clamp sites (behaviour-neutral)
+### What was wrong with the shipped blob (self-caught, no hand-play needed to find it)
+- The 3589e65 blob carries three PATCH SCARS from the live-body-clamp edits in Director.cs: the
+  clamp statement was jammed onto the SAME line as the statement that used to open the next block.
+  Spots (line numbers at 3589e65): swarm open L466 `n = room;        Vector2 cen = ...`, ring-open
+  band L654 `n = waveRoom;        for (int i = 0; i < n; i++)`, charging pack L708 `n = room;
+  for (int i = 0; i < n; i++)`. It compiles (C# is newline-insensitive, MSBuild was rc 0 the whole
+  time) so it is NOT a bug and no behaviour changed - it is a legibility slip my own patch made, and
+  the previous lap's Verification block read "clean" without ever checking whitespace, so that
+  claim was too strong: the lap was build-green, not format-clean. Correcting it HERE, in a new
+  block, not by editing the old one.
+### Fixed (three byte-edits, Director.cs only, no token touched other than newline + indent)
+- Split the trailing statement back onto its own line at the enclosing 8-space block level in all
+  three sites: `if (n > room)` / `if (n > waveRoom)` keep their single-statement bodies, and the
+  following `Vector2 cen` / `for` / `for` sits OUTSIDE the if, exactly as the code always meant it
+  to (which is also how it behaved before: braces were never involved). Director.cs 799 -> 802
+  lines, 54,166 -> 54,172 B.
+- Scanned for more of the same: the only other `;` + 4+ spaces hits in Director.cs and in Game.cs
+  are pre-existing ALIGNED TRAILING COMMENTS (`fe.speed = 110.0f;       // USER number`), not scars.
+### Verification (this lap, same ritual)
+- MSBuild CLI Debug rc 0, EXACTLY the 5 known warnings (3x CS0618 godot_mcp dock API + CS0414
+  CRESCENT_FLOOR + CS0414 SEL_RING_PAD). No new warning, no new error.
+- `//T//` audit post-edits: Game 41 / PartyMember 45 / Enemy 1 / Boss + Pickup + Director + Combatant
+  0 - baseline held, no marker added or lost.
+- Mirror: copyPD_qa21 7 src + 5 ui byte-verified from the WORKTREE (Director.cs now 54,172 B),
+  art/fx 58 passthrough. NO PNG touched this lap (pure .cs diff) -> no import rail, no ART-RAIL
+  APPROVAL GATE call.
+- Fresh dll sha1 acb68458f015 (1,280,512 B) / pdb 7b6a7c2f5fb4 (637,752 B): STALE-FIXED into the
+  four copyPD_qa3 slots and staged into ALL SIX C:\GitHub slots via r35_stage_user.py (they held
+  the 3589e65 pair) - the launcher (DEBUG-LOG.bat, M1_DBG_XP=1) never recompiles, so hand-play runs
+  THIS build as staged.
+- PD seat smoke (copyPD_qa3, headless console, valves off): 9.0 s rc 0, 0 pick lines, 0 error-ish
+  lines - SMOKE ONLY, no measured playtest window claimed.
+### Ledger status after this lap
+- CLOSED this lap: the three Director.cs clamp-site scars (formatting only).
+- UNCHANGED / STILL AWAITING HAND-PLAY (identical to the 3589e65 lap): smoother spiral read (gate
+  0.005 vs segs 72, one lever), one-kind ring bands closing 10 s apart, the 250 ceiling reading sane
+  at Lv 100+, the rider arrowhead V.
+- STILL OWED: ROUND-31 trio (Rewrite Reality full freeze / bosses NOT frozen + 25% for 10 s + card
+  text), docs/fx-style-guide.md hand-play veto, fog_sigil re-paste (+ explanation, answered in chat).
+### Resume list (next, in order)
+1. USER hand-play: smoother spiral read, one-kind volley bands 10 s apart, the 250 ceiling at Lv
+   100+, the rider arrowhead V. Nothing here moved since 3589e65 except whitespace.
+2. User to finish the ROUND-31 trio + the docs veto; fog_sigil sources re-paste (then explanation +
+   GDScript port).
+3. Perf pass for the live-body cap stays a PLANNED later round (user said "for the time being").
+
+### LEDGER CORRECTION (self-caught 2026-12-09, same follow-up lap, before any push)
+- The ROUND 44 FOLLOW-UP Verification line above named dll sha acb68458f015 (1,280,512 B) as the
+  pair staged into the six C:\GitHub slots. WRONG as staged: r35_stage_user.py takes the newest-
+  mtime dll anywhere in the worktree, which is the REFINT variant (worktree .godot/mono/temp/obj/
+  Debug/refint/, plus its ref/ twin): sha b18d3e260bdd, 257,024 B - Godot's own ref-assembly link
+  SAME 12:52:45 build pass on the SAME sources. acb68458f015 (the full MSBuild csproj output, also
+  12:52:45) went only into the copyPD_qa3 mirror refresh. The pdbs are one artifact, 7b6a7c2f5fb4
+  (637,752 B), in both trees, so WHICH CODE RUNS is unaffected by the mixup: both dlls are this
+  lap, identical sources, and this lap's diff vs 3589e65 is whitespace-only; hand-play has read
+  fine off these same six slots all round, so the refint route was ALREADY the launcher's - only
+  the ledger named the wrong artifact. Corrected in this NEW block; block above untouched.

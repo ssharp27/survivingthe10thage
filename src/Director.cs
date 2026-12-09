@@ -463,7 +463,8 @@ public partial class Director : Godot.Node2D
 
         int room = HordeRoom(g); // ROUND-44 HANDPLAY: the swarm only fills up to the live-body ceiling
         if (n > room)
-            n = room;        Vector2 cen = g.GetCameraCenter();
+            n = room;
+        Vector2 cen = g.GetCameraCenter();
         Vector2 half = g.GetVisibleHalfExtents();
         float a0 = (float)GD.Randf() * (float)(System.Math.PI * 2.0); // random side of the frame
         for (int i = 0; i < n; i++)
@@ -651,7 +652,8 @@ public partial class Director : Godot.Node2D
 
         int waveRoom = HordeRoom(g); // ROUND-44: the open band only fills up to the ceiling
         if (n > waveRoom)
-            n = waveRoom;        for (int i = 0; i < n; i++)
+            n = waveRoom;
+        for (int i = 0; i < n; i++)
         {
             float a = (float)i / n * (float)(System.Math.PI * 2.0) + 0.13f; // even spokes: the formation is the read, no Rng geometry
             Vector2 unit = new Vector2((float)System.Math.Cos(a), (float)System.Math.Sin(a));
@@ -705,7 +707,8 @@ public partial class Director : Godot.Node2D
 
         int room = HordeRoom(g); // ROUND-44: the pack only fills up to the ceiling
         if (n > room)
-            n = room;        for (int i = 0; i < n; i++)
+            n = room;
+        for (int i = 0; i < n; i++)
         {
             float frac = n > 1 ? (float)i / (float)(n - 1) : 0.5f;
             Vector2 pos;
