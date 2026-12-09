@@ -12,6 +12,15 @@ public partial class Director : Godot.Node2D
     // VS-authentic on-screen cap: horde scale (long rest) multiplies this too, so a
     // long rest spawns MORE live bodies, not just faster ones (user rule)
     const int MAX_LIVE = 40;
+
+    // ROUND-44 HANDPLAY (2026-12-09 user: "have the game cap at a certain number of live
+    // enemies (roughly 250 for now, and I plan to do a performance pass later)"): MAX_LIVE
+    // gates ONLY the budgeted lane - RegisterHordeBody bodies (bonus swarm, ring bands,
+    // charging packs) never enter GetLiveEnemies, so a Lv115 event stacked ~60 bodies on
+    // top of the ~200 budgeted cap (seat: ~283 live). LIVE_BODY_CAP is the ceiling over
+    // EVERY lane, counting real scene bodies; the ROUND-38 parked sentinels (X < -8000)
+    // stand off-screen and do not count.
+    const int LIVE_BODY_CAP = 250; // user number (2026-12-09)
     // one hobgoblin per ten goblins spawned (user rule); counts real spawns only,
     // rolls rejected by the near-party guard burn the timer but not this counter
     int _goblinsSinceHob = 0;
@@ -145,6 +154,8 @@ public partial class Director : Godot.Node2D
         // horde scale multiplies the cap too: a long-rest horde runs bigger AND denser
         float scale = (float)g.GetHordeScale();
         float ramp = (float)SpawnRamp(g); // 2026-11-12 (user): COUNTS + the max allowed grow +5% per run minute
+        if (LiveBodies(g) >= LIVE_BODY_CAP)
+            return; // ROUND-44 ceiling first: bonus bodies are invisible to GetLiveEnemies, so this counts the scene
         if (g.GetLiveEnemies() >= (int)(MAX_LIVE * scale * partyScale * ramp))
             return; // at cap: stop spawning, don't reset the timer either
         // the density curve ramps inside the CURRENT beat leg (len = next beat - this one),
@@ -449,7 +460,10 @@ public partial class Director : Godot.Node2D
         // the full 20+ - the event thickens with the party like every other spawn does.
         float partyScale = (float)g.GetPartyInPlay() / 2.0f;
         int n = (int)(20.0f * hordeScale * partyScale * SpawnRamp(g)); // 2026-11-12 ramp: the bonus swarm thickens +2.5%/min (post-retune step)
-        Vector2 cen = g.GetCameraCenter();
+
+        int room = HordeRoom(g); // ROUND-44 HANDPLAY: the swarm only fills up to the live-body ceiling
+        if (n > room)
+            n = room;        Vector2 cen = g.GetCameraCenter();
         Vector2 half = g.GetVisibleHalfExtents();
         float a0 = (float)GD.Randf() * (float)(System.Math.PI * 2.0); // random side of the frame
         for (int i = 0; i < n; i++)
@@ -567,6 +581,27 @@ public partial class Director : Godot.Node2D
     // outruns the wave's 20 s span, so the schedule never opens a second style mid-wave.
     // Bodies stay budget-free (RegisterHordeBody law). Ring GEOMETRY is even-spaced and Rng-free
     // so the formation stays readable; kind rolls draw Rng like every other proc.
+    // every live body on the field, budgeted or bonus: what the ceiling counts. Parked
+    // sentinels (X < -8000, ROUND-38 law) stand off-screen and are skipped.
+    private int LiveBodies(Game g)
+    {
+        int c = 0;
+        foreach (Godot.Node2D n in g.GetEnemies())
+        {
+            if (n.GlobalPosition.X > -8000.0)
+                c++;
+        }
+        return c;
+    }
+
+    // how many bonus (budget-free) bodies still fit under the ceiling - every bonus lane
+    // clamps its loop count through this, so no event can stack past LIVE_BODY_CAP.
+    private int HordeRoom(Game g)
+    {
+        int room = LIVE_BODY_CAP - LiveBodies(g);
+        return room > 0 ? room : 0;
+    }
+
     private void SpawnRingWave(Game g, float hordeScale)
     {
         Vector2 cen = g.GetCameraCenter();
@@ -585,6 +620,11 @@ public partial class Director : Godot.Node2D
                 pn += 2; // tier-4 unlocks stack on top
             int vn = 8 + _ringVolleys * 2; // each volley thickens slightly as the wave closes (assistant pick)
             float vreach = (half.X + half.Y) * 0.5f + 30.0f - _ringVolleys * 55.0f; // the band walks inward toward the squad
+
+            int vroom = HordeRoom(g); // ROUND-44: the band only fills up to the ceiling
+            if (vn > vroom)
+                vn = vroom;
+            string vk = pool[(int)GD.RandRange(pn - 1, 0)]; // ROUND-44 HANDPLAY (2026-12-09 user: "make sure they're the same kind of enemy"): rolled ONCE per volley, so a band reads as one family
             for (int i = 0; i < vn; i++)
             {
                 float a = (float)i / vn * (float)(System.Math.PI * 2.0) + _ringVolleys * 0.26f; // even spokes, offset so the bands interleave
@@ -592,13 +632,15 @@ public partial class Director : Godot.Node2D
                 Vector2 pos = _ringCen + unit * vreach;
                 if (g.GetLeader() != null && pos.DistanceTo(g.GetLeader().GlobalPosition) < 260.0f)
                     continue; // near-party guard, same discipline as Spawn()
-                SpawnHordeCardBody(g, pool[(int)GD.RandRange(pn - 1, 0)], hordeScale, pos);
+                SpawnHordeCardBody(g, vk, hordeScale, pos);
             }
             if (_ringVolleys == 0)
             {
                 _ringDue = 0.0;
                 GD.Print("[10thAge] (horde) ring wave closes: the last band dissolved into the squad line");
             }
+            else
+                _ringDue = g.GetRunTime() + RING_VOLLEY_GAP; // ROUND-44 HANDPLAY bug (2026-12-09: "I saw the first wave, I never notice the second or third"): the deadline armed ONLY at wave open, so once volley 1 fired the gate stayed true every frame and volleys 2 + 3 landed on the SAME frames as volley 1. Each volley now arms its own +10 s deadline.
             return;
         }
         // wave open: the closing ring stands evenly around the frame edge
@@ -606,7 +648,10 @@ public partial class Director : Godot.Node2D
         int n = (int)(12.0f * hordeScale * partyScale * SpawnRamp(g)); // the ring thickens with the same chips the swarm rides (assistant pick)
         if (n < 6)
             n = 6; // even a solo opener reads as a ring, not two shadows
-        for (int i = 0; i < n; i++)
+
+        int waveRoom = HordeRoom(g); // ROUND-44: the open band only fills up to the ceiling
+        if (n > waveRoom)
+            n = waveRoom;        for (int i = 0; i < n; i++)
         {
             float a = (float)i / n * (float)(System.Math.PI * 2.0) + 0.13f; // even spokes: the formation is the read, no Rng geometry
             Vector2 unit = new Vector2((float)System.Math.Cos(a), (float)System.Math.Sin(a));
@@ -633,7 +678,7 @@ public partial class Director : Godot.Node2D
     // damage is the only way these bodies hurt, replicated on the enemy side like every other
     // body does (Rewrite Reality law). Bodies stay budget-free (RegisterHordeBody law). The style
     // cursor walks three named variants per event (user 2026-12-06 named all three): wolves L→R,
-    // fastgoblins top→bottom, wolf riders a '<' wedge R→L.
+    // fastgoblins top→bottom, wolf riders an arrowhead R→L (ROUND-44 hand-play reshaped it).
     private void SpawnChargingPack(Game g, float hordeScale)
     {
         Vector2 cen = g.GetCameraCenter();
@@ -657,7 +702,10 @@ public partial class Director : Godot.Node2D
         }
         if (n < 3)
             n = 3; // even a solo run sends a pack, not one lonesome charger
-        for (int i = 0; i < n; i++)
+
+        int room = HordeRoom(g); // ROUND-44: the pack only fills up to the ceiling
+        if (n > room)
+            n = room;        for (int i = 0; i < n; i++)
         {
             float frac = n > 1 ? (float)i / (float)(n - 1) : 0.5f;
             Vector2 pos;
@@ -665,8 +713,13 @@ public partial class Director : Godot.Node2D
                 pos = new Vector2(cen.X - half.X - 140.0f - 45.0f * (i % 3), cen.Y + (frac - 0.5f) * half.Y * 1.2f);
             else if (variant == 1) // fastgoblins: lanes top→bottom across the frame width
                 pos = new Vector2(cen.X + (frac - 0.5f) * half.X * 1.3f, cen.Y - half.Y - 110.0f - 35.0f * (i % 3));
-            else // riders: '<' wedge entering from the right, point leading, flanks trailing
-                pos = new Vector2(cen.X + half.X + 120.0f + System.Math.Abs(frac - 0.5f) * 170.0f, cen.Y + (frac - 0.5f) * half.Y * 1.15f);
+            else
+                // riders: ARROWHEAD entering from the right (ROUND-44 HANDPLAY user 2026-12-09:
+                // "the wedge shape is not really a wedge ... make it an arrowhead"): the old
+                // spread was half.Y*1.15 (~414 px) tall but only 170 px deep - a flat '<'. A
+                // real V now: 320 px of flank depth against a half-frame-height rank spread.
+                // Timing (signed off last hand-play) untouched - geometry only.
+                pos = new Vector2(cen.X + half.X + 120.0f + System.Math.Abs(frac - 0.5f) * 320.0f, cen.Y + (frac - 0.5f) * half.Y * 0.55f);
             Enemy e = SpawnHordeCardBody(g, kind, hordeScale, pos);
             e.chargeRun = true;
             e.chargeDir = dir;

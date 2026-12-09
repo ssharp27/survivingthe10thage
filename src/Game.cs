@@ -4173,9 +4173,13 @@ public void RegisterEnemy(Combatant e)
 						frac = 0.0;
 						if (frac > 1.0)
 						frac = 1.0;
-						// the ribbon is only re-cut when the arc actually moved: re-triangulating 44
-						// segments every frame of the march is churn the seat pays for nothing
-						if (System.Math.Abs(frac - _chipFrac) > 0.02)
+						// the ribbon is only re-cut when the arc actually moved. ROUND-44 HANDPLAY (2026-12-09
+						// Hew run: the spiral unwinds in visible CHUNKS, make it smoother): the re-cut gate IS
+						// the smoothness/performance knob - one polygon re-triangulation per cut, never per
+						// frame. 0.02 stepped ~1.6 px of arc tip; 0.005 steps under half a pixel, and on a
+						// 20-30 s gate that is ~7-10 rebuilds per SECOND, so the smoother read costs the seat
+						// a fraction of one frame's retriangulation.
+						if (System.Math.Abs(frac - _chipFrac) > 0.005)
 						{
 							_chipFill.Polygon = ChipSpiral(frac, 1.7);
 							_chipFrac = frac;
@@ -9923,9 +9927,10 @@ private void UpdateSpirits(float delta)
 		frac = 0.0;
 		if (frac > 1.0)
 		frac = 1.0;
-		// 44 segments across ~14.5 px is a chord every ~1.6 px: dense enough that the
-		// winding stays round on the 13 px medallion instead of showing facet corners
-		const int segs = 44;
+		// ROUND-44 HANDPLAY (2026-12-09): the chunked unwind was the 0.02 gate riding THIS vertex
+		// budget; with the gate at 0.005 the budget goes 44 -> 72 segments, a chord every ~0.5 px:
+		// the winding stays round on the 13 px medallion and every cut moves the tip subpixel.
+		const int segs = 72;
 		// lap spacing is (r1 - r0) / turns ~ 3.9 px: it has to stay wider than the 1.7
 		// px stroke or the ribbon would self-intersect near the rim and earcut would fold
 		// the whole chip into mush, so the three constants below are one law, not three

@@ -3189,3 +3189,68 @@ never a trace of the asset: their pixels are copyrighted, this is code-drawn.
    spans (amplitude).
 2. User to finish the ROUND-32 reads (tier mix, ring wave, charging packs) and the ROUND-31 trio, then
    the docs veto and the fog_sigil re-paste.
+
+
+## ROUND 44 (2026-12-09) - hand-play round 2: Hew-run verdicts -> spiral smoothing, ring-wave fix, live-body cap, arrowhead
+### Verdicts PAID by this round (user hand-play, 2026-12-09, Hew run)
+- frost mages on ice_spike art (ROUND-43 fix): CORRECT -> SIGNED OFF.
+- ult medallion pulse / halo rate: PERFECT -> SIGNED OFF.
+- charging packs (side + top): behaviour WORKING -> SIGNED OFF; only the wolf-rider wedge SHAPE was
+  objected to - "the wedge shape is not really a wedge ... make it an arrowhead".
+- ring wave: "I saw the first wave, I never notice the second or third" -> REROUTE (make each wave the
+  SAME enemy kind) AND the missing volleys root-caused (below).
+- spiral: "it moves in chunks - make it smoother" + the user's performance question answered honestly
+  in-game via the re-cut gate + vertex budget (below).
+- NEW KNOB: "have the game cap at a certain number of live enemies (roughly 250 for now, and I plan to
+  do a performance pass later)" -> LIVE_BODY_CAP 250 ships for the time being, perf pass deferred.
+- fog_sigil: STILL OWED, and the user now also asks WHAT IT IS - explained in the chat reply; the GDScript
+  port stays blocked on the user re-pasting the addon's sources (no C++ compiler here for a godot-cpp build).
+### Shipped (four routes, all deterministic byte-edits, comments = symptom + reasoning only)
+1. SPIRAL SMOOTHING (Game.cs): re-cut gate 0.02 -> 0.005 and ChipSpiral segs 44 -> 72. The user saw the
+   unwind stepping in CHUNKS because each cut moved the arc tip ~1.6 px. Honest cost answer: the gate is
+   the performance lever - one polygon re-triangulation per cut, never per frame; at a 20-30 s ult gate
+   0.005 is ~7-10 rebuilds/s of a 72-segment strip (chord ~0.5 px, subpixel tip motion). If the seat ever
+   wants cheaper, raise the gate back up; the look knob and the cost knob are the SAME line.
+2. LIVE-BODY CAP 250 (Director.cs): LIVE_BODY_CAP = 250 (user number). Root cause of the ~283 pile: MAX_LIVE
+   only gates the BUDGETED lane - RegisterHordeBody bodies (bonus swarm, ring bands, charging packs) are
+   counted=false and invisible to GetLiveEnemies, so events stacked ON TOP of the ~200 curve cap. Fix:
+   LiveBodies() counts REAL scene bodies (ROUND-38 parked sentinels X < -8000 skipped) and gates the
+   cadence lane; HordeRoom() clamps the loop counts of every bonus lane (swarm / ring open / volleys /
+   pack), so no event can stack past the ceiling. MAX_LIVE stays the density curve, untouched.
+3. RING WAVE (Director.cs): (i) one kind PER volley - vk rolled ONCE before the band loop (user: "make sure
+   they're the same kind of enemy"; per-body rolls made every band a confetti mix). The wave OPEN band was
+   already one kind (wolves). (ii) ROOT CAUSE of the missing 2nd/3rd volleys: _ringDue was armed ONLY at
+   wave open, so after volley 1 the _Process gate (runTime >= _ringDue) stayed true every frame - volleys
+   2 + 3 landed on the SAME frames as volley 1 at ~the same centre, i.e. three bands stacked instantly and
+   the user never saw separate +10/+20 closes. Each volley now arms its OWN +10 s deadline
+   (_ringDue = GetRunTime() + RING_VOLLEY_GAP); the close still zeroes _ringDue.
+4. RIDER ARROWHEAD (Director.cs, SpawnChargingPack variant 2): the old '<' spread half.Y*1.15 (~414 px)
+   tall but only 170 px deep - a flat chevron. Now 320 px flank depth vs half.Y*0.55 (~198 px) rank spread:
+   a real V pointing at the travel direction. Geometry only - the charge timing (signed off this round) is
+   untouched.
+### Verification (this lap)
+- MSBuild CLI Debug rc 0, EXACTLY the 5 known warnings (3x CS0618 godot_mcp dock API + CS0414 CRESCENT_FLOOR
+  + CS0414 SEL_RING_PAD). One CS0136/CS0128 mid-lap slip (duplicate vn decl + room scope collision inside
+  SpawnRingWave) caught and cleared the same lap - C# scoping, not design.
+- `//T//` audit post-edits: Game 41 / PartyMember 45 / Enemy 1 / Boss + Pickup + Director + Combatant 0 -
+  baseline held, no new marker.
+- Mirror: copyPD_qa21 7 src + 5 ui byte-verified from the WORKTREE (Director.cs now 54,166 B), art/fx 58
+  passthrough. NO PNG touched this lap (pure .cs diff) -> no import rail, no ART-RAIL APPROVAL GATE call.
+- Fresh dll sha1 34ed24451334 (1,280,512 B) / pdb 1d751cc622a5 (637,752 B): STALE-FIXED into the four copyPD_qa3
+  slots (they held the ROUND-43 pair) and staged into ALL SIX C:\GitHub slots via r35_stage_user.py - the
+  launcher (DEBUG-LOG.bat, M1_DBG_XP=1) never recompiles, so hand-play runs THIS build as staged.
+- PD seat smoke (copyPD_qa3, headless console, valves off): 9.3 s rc 0, 0 pick lines, 0 error-ish lines -
+  SMOKE ONLY, no measured playtest window claimed: the smoother spiral, the closing ring volleys, the 250
+  ceiling and the arrowhead are the user's next hand-play verdicts.
+### Ledger status after this lap
+- CLOSED this lap: frost-mage ice art + pulse rate signoffs, the ring-wave volley DEADLINE bug (root-caused),
+  the 250 cap shipped-for-now, the arrowhead shape.
+- AWAITING HAND-PLAY: spiral smoothness read (and its cost answer), one-kind volley bands + visibly-late
+  +10/+20 closes, the 250 ceiling reading sane at Lv 100+, the arrowhead V.
+- STILL OWED: ROUND-31 trio (Rewrite Reality full freeze / bosses NOT frozen + 25% for 10 s + card text),
+  docs/fx-style-guide.md hand-play veto, fog_sigil re-paste (+ explanation owed, answered in chat).
+### Resume list (next, in order)
+1. USER hand-play: smoother spiral read (retune knobs: gate 0.005 vs segs 72, one lever), ring wave now
+   closing in ONE-KIND bands 10 s apart, the 250 ceiling at Lv 100+, rider arrowhead V.
+2. User to finish the ROUND-31 trio + docs veto; fog_sigil sources re-paste (then explanation + port).
+3. Perf pass for the live-body cap is a PLANNED later round (user said "for the time being").
