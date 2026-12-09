@@ -3313,3 +3313,25 @@ never a trace of the asset: their pixels are copyrighted, this is code-drawn.
   lap, identical sources, and this lap's diff vs 3589e65 is whitespace-only; hand-play has read
   fine off these same six slots all round, so the refint route was ALREADY the launcher's - only
   the ledger named the wrong artifact. Corrected in this NEW block; block above untouched.
+
+## ROUND-44 LEDGER #3 (2026-12-09 pm): fog_sigil CLOSED DEAD - shorthand only, zero footprint
+- USER LAW THIS LAP: "I know nothing about it so remove everything about fog_sigil." The user
+  knows nothing of it; it was never meant to be anything in the project.
+- EVIDENCE CENSUS (this lap, both trees): ZERO footprint - no file named fog*/sigil* (tracked or
+  untracked) in worktree or user tree; no .gdextension manifest anywhere; git ls-files 0 hits;
+  git log --all touches 0 matching paths; no .gd/.cs code references; a web search finds no
+  published Godot addon of that name either. The name exists ONLY inside RESUME_NOTES.md itself:
+  first occurrence is a ROUND-29 ledger append - shorthand for a fog-effect GDExtension labelled
+  in an earlier session whose chat-pasted sources were never saved to disk. The thing pasted is
+  gone and the user no longer remembers it, so there is nothing to re-paste and nothing to port.
+- VERDICT: DEAD. No artifact ever existed in the repo; the 4a (godot-cpp->dll) and 4b (GDScript
+  port) routes are meaningless - there is nothing to build or port. No lane in the game depends
+  on it. The item is STRUCK from the owed list: no future lap carries fog_sigil forward again.
+- APPEND-ONLY LAW HONESTY: the ~23 older fog_sigil mentions above are left verbatim; THIS block
+  is the correction superseding them. The scratch checklist test-checklist-2026-12-06.md (untracked)
+  had its item 11 rewritten to CLOSED DEAD this lap.
+- LAP: ledger-only commit, ZERO source bytes touched (Game.cs/Director.cs sha-equal to the
+  3704e4f tip; build floor and //T// audit UNCHANGED since the follow-up lap - nothing to rebuild
+  and nothing to re-audit, per the ROUND-37 notes-only precedent 1b1c1f9 "dll stays"). dll/pdb
+  staging stays as shipped in the follow-up (user 6 slots: refint dll b18d3e260bdd / pdb
+  7b6a7c2f5fb4, mtime 12:52:54).
