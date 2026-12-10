@@ -429,6 +429,15 @@ public partial class Game : Godot.Node2D
 	readonly double MEMBER_DASH_IMPULSE = 120.0; // px burst per ring member (now == leader)
 	readonly double MEMBER_DASH_CD = 6.0;        // seconds between squad lunges
 	double _memberDashCdT = 0.0;
+	// ROUND 46 (user 2026-12-10 hand-play: "the dash should have a quick blue trail like the
+	// elite halo's blue, and the party should be immune while dashing and for half a second
+	// after"): the lunge now paints afterimages AND grants an immunity window. The impulse
+	// itself is a single frame, so the window IS the "+0.5 s" the user asked for; bodies that
+	// already hold a longer window (post-revive) keep it.
+	readonly double DASH_INVULN = 0.5;      // seconds of immunity on every lunging body (user pick)
+	readonly int DASH_TRAIL = 4;            // afterimage stamps per body down the lane (pick)
+	readonly double DASH_TRAIL_LIFE = 0.24; // a ghost stays drawn this long: the QUICK read (pick)
+	readonly int DASH_TRAIL_SLOTS = 24;     // 5 live bodies x 4 stamps: never allocates mid-horde
 	Godot.Node2D _dashBarPivot = null;    // ride-along pivot over the leader's head
 	Godot.ColorRect _dashBarFill = null;  // the gold fill, re-sized every frame
 	Godot.Label _ultLabel = null;         // ULT countdown: RETIRED 2026-12-08 hand-play, never built
@@ -703,6 +712,13 @@ public partial class Game : Godot.Node2D
 		Godot.Collections.Array<Godot.ColorRect> _boltC = new();
 		Godot.Collections.Array<double> _boltLife = new();
 		Godot.Collections.Array<double> _boltDelay = new();
+		// ROUND 46 dash-trail pool (see StampDashTrail + UpdateDashFx): the user asked for a "quick
+		// blue afterimage trail" on a dash, in the SAME electric blue the elite halo wears. One
+		// Sprite2D per stamp; the ghost reuses the dashing body's OWN mini (texture, scale, rim
+		// offset, flip) so it reads as that body's silhouette rather than a blob. life<=0 = free.
+		Godot.Collections.Array<Godot.Node2D> _trailN = new();
+		Godot.Collections.Array<Godot.Sprite2D> _trailC = new();
+		Godot.Collections.Array<double> _trailLife = new();
 		// ---------- party-side summon pool (M2: Yu's occult familiars) ----------
 		// A familiar is NOT a projectile and NOT a Combatant: it runs at the closest prey and
 		// DETONATES - either on contact, or when its fuse burns out (user rule 2026-10-22: "the
@@ -774,6 +790,7 @@ public partial class Game : Godot.Node2D
 		Godot.Collections.Array<double> _insectLife = new();
 		Godot.Collections.Array<double> _insectCd = new();
 		Godot.Collections.Array<int> _insectOwner = new();
+		Godot.Collections.Array<bool> _insectTemp = new(); // ROUND 46 (user 2026-12-10): true = Asper's borrowed extra bee (10 s); a bonded bee is permanent (false)
 		Godot.Collections.Array<Godot.Node2D> _spirits = new();
 		Godot.Collections.Array<double> _spiritLife = new();
 		// spawn / regen clocks and the cumulative lane counters (pilot evidence).
@@ -793,7 +810,11 @@ public partial class Game : Godot.Node2D
 		// leader-bonus numbers: user dictates stay verbatim; the open picks are labelled
 		const double CHAIN_CHANCE = 0.05; // Baldrun: 5% proc per landed party hit (user)
 		const int CHAIN_BOUNCES = 4;      // up to 4 bounces (user)
-		const double CHAIN_DMG = 10.0;    // each bounce bites for 10 (user)
+		// ROUND 46 (user 2026-12-10 hand-play: "the chain lightning damage from Baldrun doesn't scale
+		// with his damage, it should"): the fixed 10-per-bounce constant is RETIRED. A proc now rolls
+		// Baldrun's OWN damage once and every hop bites for that number, so the chain tracks the
+		// same cards the blade does (rank upgrades, crescent, elixirs, crit). One extra RollDamage
+		// draw per proc shifts the run stream downstream, same documented cost as the insect lane.
 		const double CHAIN_RANGE = 150.0; // hop range: left open by the user, this pick
 		// fx-feel9 bolt ART for the chain (user 2026-11-02: "add a visual to Baldrun's leader bonus
 		// that deals chain lightning ... just a simple blue streak of lightning that chains quickly
@@ -826,7 +847,8 @@ public partial class Game : Godot.Node2D
 					 // ceiling is Wash's Inspiring Leader seat); damage spends it FIRST (TakeHit)
 					 // and NO other heal lane tops it (spirits, awakening and campfire still clamp at EffMaxHp)
 		const double INSECT_EVERY = 30.0; // Asper: an insect waits every 30 s (user)
-		const double INSECT_LASTS = 10.0; // a claimed insect helps for 10 s (user)
+		const double INSECT_LASTS = 10.0; // ROUND 46 (user 2026-12-10): bonded bees are PERMANENT - this now only seeds the ride clock (bob phase)
+		const double INSECT_TEMP_LASTS = 10.0; // ROUND 46 (user): once EVERY ally including Asper stands with a bee, each new kindle becomes Asper's EXTRA bee for 10 s
 		const double INSECT_WAIT = 30.0;  // unclaimed wilts after 30 s: pick, keeps slots free
 		const double INSECT_HEAD_LIFT = 86.0; // 2026-11-09 hand-play (user: "place the friendly bees from his leader passive higher, near his head"): 26 px measured out to Asper's KNEE, because a PC node is FEET-anchored (miniScale 0.75 over ~118 px canvases with a 7 px rim pin -> crown ~83 px above the node), unlike an enemy node, which its art CENTRES on (so the ult swarm's 20 px lift is already head-high). 86 px puts the ~15 px bee just above the crown. Assistant knob - retunable
 		const double SPIRIT_EVERY = 30.0; // Yu: a spirit kindles every 30 s (user)
@@ -1326,9 +1348,9 @@ public partial class Game : Godot.Node2D
 			GD.Print("[10thAge] " + m.displayName + " EVASION dodge - the hit glances off");
 			return;
 		}
-		if (m.stat[StatTags.ARMOUR] + (m.oakT > 0.0 ? 5.0 : 0.0) + LeaderArmourFlat() > 0.0) // Oakhollow Assemble!: +5 while assembled | Inspiring Leader: +1 while Wash leads
+		if (m.stat[StatTags.ARMOUR] + (m.oakT > 0.0 ? 5.0 : 0.0) + LeaderArmourFlat() + PartyMember.TEST_ARM > 0.0) // Oakhollow Assemble!: +5 while assembled | Inspiring Leader: +1 while Wash leads
 		{
-			amount -= m.stat[StatTags.ARMOUR] + (m.oakT > 0.0 ? 5.0 : 0.0) + LeaderArmourFlat(); // oak armour + Inspiring Leader ride the same flat-subtract lane
+			amount -= m.stat[StatTags.ARMOUR] + (m.oakT > 0.0 ? 5.0 : 0.0) + LeaderArmourFlat() + PartyMember.TEST_ARM; // oak armour + Inspiring Leader ride the same flat-subtract lane
 			if (amount < 1.0)
 				amount = 1.0; // flat reduction with a never-below-1 floor
 		}
@@ -3001,6 +3023,21 @@ public void RegisterEnemy(Combatant e)
 			PartyMember.TEST_HP = (double)thAcc; // TEMP-TRACK: joined members ride EffMaxHp, so joins seed at the raised cap
 			GD.Print("[10thAge] (test) TEMP cap bump +" + thAcc + " hp for joined members live");
 		}
+		// TEMP-TRACK: M1_TEST_ARM bench valve (user 2026-12-10: the automated seats die too fast -
+		// flat bench armour for joined members while the valve is set; UNSET = hand-play untouched).
+		// Removal: grep TEMP-TRACK
+		string tav = OS.GetEnvironment("M1_TEST_ARM") == null ? "" : OS.GetEnvironment("M1_TEST_ARM");
+		int taAcc = 0; // TEMP-TRACK: same hand-rolled digit parse as the M1_TEST_HP valve above
+		foreach (char taCh in tav)
+		{
+			if (taCh >= '0' && taCh <= '9')
+				taAcc = taAcc * 10 + (taCh - '0');
+		}
+		if (taAcc > 0)
+		{
+			PartyMember.TEST_ARM = (double)taAcc; // TEMP-TRACK: TakeHit armour lane + card rows read it live
+			GD.Print("[10thAge] (test) TEMP bench armour +" + taAcc + " for joined members live");
+		}
 		// camera first, so the frame (and wrap period) are MEASURED from the real window
 		// before any stage geometry is built
 		_camera = GetNode("Camera2D") as Godot.Camera2D;
@@ -3291,6 +3328,23 @@ public void RegisterEnemy(Combatant e)
 			_boltLife.Add(0.0);
 			_boltDelay.Add(0.0);
 		}
+
+		// ROUND 46 dash-trail pool: ghosts ride the character art (shell-free, texture stamped at
+		// spawn from the body's own mini), parked invisible like every other pool here.
+		for (int i = 0; i < DASH_TRAIL_SLOTS; i++)
+		{
+			Godot.Node2D tn = new Godot.Node2D();
+			Godot.Sprite2D tsp = new Godot.Sprite2D();
+			tsp.Set("texture_filter", 0); // NEAREST like the shaft and the minis
+			tsp.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // parked until a dash stamps it
+			tsp.ZIndex = 4; // the trail slides UNDER the bodies (5): a ghost never hides the squad
+			tn.AddChild(tsp);
+			tn.GlobalPosition = new Vector2(-9000.0f, -9000.0f); // free-slot sentinel (shot-pool idiom)
+			AddChild(tn);
+			_trailN.Add(tn);
+			_trailC.Add(tsp);
+			_trailLife.Add(0.0);
+		}
 		// The Hew gear/cog POOL retired with the FX cog lane (user hand-play 2026-11-30: "there should
 		// be only one"): a granted part parks a real Pickup (pk=3) at the kill site, which spins and
 		// never expires. Nothing else on the field wears the gear art, so a fading cog silhouette
@@ -3379,6 +3433,7 @@ public void RegisterEnemy(Combatant e)
 			_insectLife.Add(0.0);
 			_insectCd.Add(0.0);
 			_insectOwner.Add(-1);
+			_insectTemp.Add(false);
 		}
 		Godot.Texture2D fxTreeTex = GD.Load("res://art/fx/tree.png") as Godot.Texture2D;
 		for (int i = 0; i < 6; i++)
@@ -3985,7 +4040,11 @@ public void RegisterEnemy(Combatant e)
 			burst = burst.Normalized();
 			if (_dashCdT <= 0.0)
 			{
+				Vector2 from = leader.GlobalPosition; // ROUND 46: the lane the afterimages walk
 				leader.GlobalPosition = leader.GlobalPosition + burst * (float)DASH_IMPULSE;
+				StampDashTrail(from, burst, (float)DASH_IMPULSE, leader);
+				if (leader.invuln < (float)DASH_INVULN)
+					leader.invuln = (float)DASH_INVULN; // ROUND 46 (user): immune through the lunge + 0.5 s
 				_dashCdT = DASH_CD;
 			}
 			if (_memberDashCdT <= 0.0)
@@ -3995,7 +4054,11 @@ public void RegisterEnemy(Combatant e)
 					if (!m.joined || m.isLeader || m.downed || m.eliminated)
 						continue; // fallen bodies stay where they fell; a stranded recruit
 								  // does not lunge with the squad - it is not in it yet
-					m.GlobalPosition = WrapNearCamera(m.GlobalPosition + burst * (float)MEMBER_DASH_IMPULSE);
+					Vector2 from = m.GlobalPosition; // ROUND 46: the lane the afterimages walk
+					m.GlobalPosition = WrapNearCamera(from + burst * (float)MEMBER_DASH_IMPULSE);
+					StampDashTrail(from, burst, (float)MEMBER_DASH_IMPULSE, m);
+					if (m.invuln < (float)DASH_INVULN)
+						m.invuln = (float)DASH_INVULN; // ROUND 46 (user): the WHOLE party gets the window
 				}
 				_memberDashCdT = MEMBER_DASH_CD;
 			}
@@ -4404,6 +4467,7 @@ public void RegisterEnemy(Combatant e)
 		UpdateCinderFx(delta); // cinder blooms: the pops the last CinderBurst loosed, grow + fade
 		UpdateHewPopFx(delta); // ROUND-30g: yellow finale pops - same grow + fade beat as the cinder blooms
 		UpdateChainFx(delta); // fx-feel9: chain bolts reveal + fade (Baldrun leader-bonus streaks)
+		UpdateDashFx(delta); // ROUND 46: dash afterimages fade out
 		// The UpdateCogFx pass went out WITH the FX cog pool (user hand-play 2026-11-30 one-cog law):
 		// the real pk=3 Pickup cog spins and seam-folds in its own Pickup._Process, like the gems.
 		UpdateMarthaFx(delta); // FX-lap: Martha's bite stamp decays and her broken iron crackles on its own cadence
@@ -4527,6 +4591,9 @@ public void RegisterEnemy(Combatant e)
 		if (Rng.Randf() >= CHAIN_CHANCE)
 			return; // the 5% proc: one run-stream draw per landed hit
 		_lbChainFired++;
+		// ROUND 46 (user): one roll for the WHOLE chain - every bounce bites for the number his
+		// own blade would have dealt, so the lane tracks rank / crescent / elixir / crit reads
+		double hopDmg = _leader.RollDamage(this, _leader.weaponDamage);
 		// visit memo: no body hops twice in one chain (small alloc only on a proc)
 		Godot.Node2D[] vis = new Godot.Node2D[1 + CHAIN_BOUNCES];
 		vis[0] = struck;
@@ -4560,14 +4627,14 @@ public void RegisterEnemy(Combatant e)
 			// fx-feel9 visual: one streak from the body the bolt left off to the one it lands on,
 			// revealed b * GAP s later so the hops read as a fast zigzag (pure art: damage is live)
 			LooseChainBolt(cur.GlobalPosition, next.GlobalPosition, b * CHAIN_BOLT_GAP);
-			((Combatant)next).TakeDamage(CHAIN_DMG);
+			((Combatant)next).TakeDamage(hopDmg);
 			vis[used++] = next;
 			cur = next;
 		}
 		// fx-feel9 bench evidence: the streak ART is visual-only, so a "(chain)" row is a proc worth
 		// counting (the audit cannot see the bolts themselves)
 		if (used > 1)
-			GD.Print("[10thAge] (chain) Baldrun leader bonus: bolt hopped ", used - 1, " bodies for ", (int)((used - 1) * CHAIN_DMG), " total");
+			GD.Print("[10thAge] (chain) Baldrun leader bonus: bolt hopped ", used - 1, " bodies for ", (int)((used - 1) * hopDmg), " total");
 
 	}
 	
@@ -4742,9 +4809,23 @@ public void RegisterEnemy(Combatant e)
 			Vector2 lp = _leader.GlobalPosition;
 			s.GlobalPosition = lp + new Vector2((float)System.Math.Cos(aw), (float)System.Math.Sin(aw)) * (float)rr;
 			((Godot.ColorRect)s.GetChild(0)).Modulate = new Color(1.0f, 1.0f, 1.0f, 1.0f);
-			_insectLife[i] = INSECT_WAIT; // waiting phase: a host claims it on walk contact
+			// ROUND 46 bee law (user 2026-12-10): one bee PERMANENTLY attached to each ally, five total. The
+			// kindle still drops a field bee on the 30 s clock; if every joined ally ALREADY stands with a
+			// bee, the new one cannot wait forever for nobody - it becomes Asper's EXTRA temporary bee for 10 s
+			if (AllAlliesHaveBees())
+			{
+				_insectOwner[i] = _leader.memberIndex;
+				_insectTemp[i] = true;
+				_insectLife[i] = INSECT_TEMP_LASTS;
+				_insectCd[i] = 0.0; // the borrowed volley looses right away, same open-window idiom
+				_lbInsectBound++;
+				GD.Print("[10thAge] (bonus) every ally has a bee - Asper borrows this one for 10 s");
+				return;
+			}
+			_insectLife[i] = INSECT_WAIT; // waiting phase: a bee-LESS ally claims it on walk contact
 			_insectCd[i] = 0.0;
 			_insectOwner[i] = -1;
+			_insectTemp[i] = false;
 			GD.Print("[10thAge] (bonus) insect kindles: one waits in the clearing");
 			return;
 		}
@@ -4850,6 +4931,28 @@ public void RegisterEnemy(Combatant e)
 	// the host and fires the seat's own longbow numbers - same range, same attack speed,
 	// half the damage rolled (user 2026-10-25). No prey leaves the cooldown open so the
 	// first shot looses the instant prey arrives. host lookup keys on memberIndex.
+	// ROUND 46 bee-law helpers: does this member already stand with a bee (bonded or borrowed),
+	// and is EVERY joined ally covered? The spawn-time answer decides whether a new kindle waits
+	// for a bee-less ally or becomes Asper's borrowed extra.
+	private bool HasInsectBee(int memberIdx)
+	{
+		for (int q = 0; q < _insectOwner.Count; q++)
+			if (_insectOwner[q] == memberIdx)
+				return true;
+		return false;
+	}
+	private bool AllAlliesHaveBees()
+	{
+		foreach (PartyMember mm in _party)
+		{
+			if (!mm.joined || mm.eliminated)
+				continue; // unjoined / eliminated bodies do not need coverage
+			if (!HasInsectBee(mm.memberIndex))
+				return false;
+		}
+		return true;
+	}
+	
 	private void UpdateInsects(float delta)
 	{
 		if (_leader == null)
@@ -4864,9 +4967,9 @@ public void RegisterEnemy(Combatant e)
 			{
 				// bound leg: ride the host, fire on the seat's own cooldown
 				_insectLife[i] -= delta;
-				if (_insectLife[i] <= 0.0)
+				if (_insectTemp[i] && _insectLife[i] <= 0.0) // ROUND 46 (user 2026-12-10): bonded bees never time out; only the borrowed extra spends the clock
 				{
-					DespawnInsect(i); // the 10 s ride is up (user)
+					DespawnInsect(i); // ROUND 46 (user 2026-12-10): only Asper's BORROWED extra times out; bonded bees ride forever
 					continue;
 				}
 				PartyMember host = null;
@@ -4910,7 +5013,7 @@ public void RegisterEnemy(Combatant e)
 			}
 			else
 			{
-				// waiting leg: nearest standing ally within HELPER_PICK claims this vigil
+				// waiting leg: nearest standing ally within HELPER_PICK claims this vigil - ROUND 46: bee-LESS allies only
 				_insectLife[i] -= delta;
 				if (_insectLife[i] <= 0.0)
 				{
@@ -4924,6 +5027,8 @@ public void RegisterEnemy(Combatant e)
 				{
 					if (!mm.joined || mm.downed || mm.eliminated)
 					continue; // stranded / fallen bodies cannot claim a helper
+					if (HasInsectBee(mm.memberIndex))
+						continue; // ROUND 46: an ally standing with a bee never claims another - a holder brushing past a field bee leaves it waiting for a bee-less ally
 					float dd = WrapDelta(mm.GlobalPosition, ip).Length();
 					if (dd < hd)
 					{
@@ -4934,10 +5039,11 @@ public void RegisterEnemy(Combatant e)
 				if (host == null)
 				continue;
 				_insectOwner[i] = host.memberIndex;
-				_insectLife[i] = INSECT_LASTS; // the 10 s ride starts AT pickup (user)
+				_insectTemp[i] = false; // ROUND 46: the walk-claim bond is the permanent one
+				_insectLife[i] = INSECT_LASTS; // ride clock seeds the bob phase only: ROUND 46 makes the bond PERMANENT (user 2026-12-10)
 				_insectCd[i] = 0.0; // the first volley looses the moment the ride starts
 				_lbInsectBound++;
-				GD.Print("[10thAge] (bonus) insect joins " + host.displayName + " for 10 s");
+				GD.Print("[10thAge] (bonus) insect bonds with " + host.displayName + " for good");
 			}
 		}
 	}
@@ -7074,6 +7180,58 @@ private void UpdateSpirits(float delta)
 	// Pure art: no physics, no damage, no budget. Positions are the instant the chain ran - a
 	// bolt is past tense by the time bodies move on, so no tracking / wrap handling is needed
 	// (hops are <= CHAIN_RANGE, too short to read a seam).
+	// ROUND 46 dash afterimages: DASH_TRAIL stamps spread DOWN the lane the body just crossed,
+	// each one THAT body (its mini's texture, scale, rim offset and flip) tinted the elite-halo
+	// blue and fading over DASH_TRAIL_LIFE. Stamps further back wilt first, so the smear reads
+	// as motion rather a row of clones. A full pool simply skips the remaining ghosts: the art
+	// is all this lane owns, the lunge and the immunity already happened.
+	private void StampDashTrail(Vector2 from, Vector2 burst, float len, PartyMember body)
+	{
+		Godot.Sprite2D src = body.GetMini();
+		if (src == null || src.Texture == null)
+			return; // a body still on its shell draws nothing: no art to ghost
+		for (int k = 0; k < DASH_TRAIL; k++)
+		{
+			int i = -1;
+			for (int q = 0; q < _trailLife.Count; q++)
+			{
+				if (_trailLife[q] <= 0.0)
+				{
+					i = q;
+					break;
+				}
+			}
+			if (i < 0)
+				return; // pool full: art only, nothing gameplay-side is waiting on it
+			Godot.Node2D slot = _trailN[i];
+			Godot.Sprite2D tsp = _trailC[i];
+			float t = (float)(k + 1) / (float)(DASH_TRAIL + 1); // spread down the lane, tail first
+			slot.GlobalPosition = from + burst * (float)(len * t) + src.Position; // the mini's own rim offset
+			tsp.Texture = src.Texture;
+			tsp.Scale = src.Scale;
+			tsp.FlipH = src.FlipH;
+			tsp.Modulate = new Color(0.35f, 0.55f, 1.6f, 0.55f); // elite-halo blue, alpha below 1
+			_trailLife[i] = DASH_TRAIL_LIFE - k * 0.03; // stamps further back wilt first
+		}
+	}
+	private void UpdateDashFx(float delta)
+	{
+		for (int i = 0; i < _trailLife.Count; i++)
+		{
+			if (_trailLife[i] <= 0.0)
+				continue; // free slot
+			_trailLife[i] -= delta;
+			if (_trailLife[i] <= 0.0)
+			{
+				_trailN[i].GlobalPosition = new Vector2(-9000.0f, -9000.0f); // back to the sentinel
+				_trailC[i].Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f); // nothing left to draw
+				continue;
+			}
+			float k = (float)(_trailLife[i] / DASH_TRAIL_LIFE); // 1 at the stamp -> 0 as the window closes
+			_trailC[i].Modulate = new Color(0.35f, 0.55f, 1.6f, 0.55f * k); // white x the elite-halo blue
+		}
+	}
+
 	private void UpdateChainFx(float delta)
 	{
 		for (int i = 0; i < _boltLife.Count; i++)
@@ -7812,9 +7970,9 @@ private void UpdateSpirits(float delta)
 		// every seat draws THIS height; width follows each canvas aspect exactly
 		static readonly float SEL_ART_BOX_PX = 118.0f; // assistant pick from the PNG IHDRs, retune by eye
 		static readonly string[] SEL_BONUS = {
-		"Leader Bonus: Chain Lightning - All attacks have a 5% chance to unleash lightning on 5 targets for 10 damage.",
+		"Leader Bonus: Chain Lightning - All attacks have a 5% chance to unleash lightning on 5 targets for damage equal to Baldrun's.",
 		"Leader Bonus: Pierce - All attacks gain +1 Pierce and all allies gain +5% Evasion.",
-		"Leader Bonus: Bees! - A friendly bee spawns every 30 seconds. Touching one adds them as a temporary ally for 10s. They deal damage equal to half of Asper's Damage.",
+		"Leader Bonus: Bees! - A friendly bee spawns every 30 seconds and bonds with an ally that does not have one yet, staying with them permanently. Once every ally has a bee, a new one becomes Asper's extra bee for 10s. They deal damage equal to half of Asper's Damage.",
 		"Leader Bonus: Field Medic - All allies regenerate 1 HP every 10 seconds. This can over heal and add an additional 10 Temporary HP.",
 		"Leader Bonus: Spirit Ritual - Friendly spirits spawn every 30s. Touching one heals all allies for 5 HP.",
 		"Leader Bonus: Have a Drink! - While Stack leads, burning enemies deal 10% less damage and move 10% slower. Less effective on bosses.",
@@ -9494,7 +9652,7 @@ private void UpdateSpirits(float delta)
 		card["spd"] = m.AtkSpdMul();
 		card["move"] = m.EffMove();
 		card["rng"] = m.EffRange();
-		card["arm"] = m.stat[StatTags.ARMOUR] + (m.oakT > 0.0 ? 5.0 : 0.0) + LeaderArmourFlat();
+		card["arm"] = m.stat[StatTags.ARMOUR] + (m.oakT > 0.0 ? 5.0 : 0.0) + LeaderArmourFlat() + PartyMember.TEST_ARM;
 		card["area"] = m.stat[StatTags.AREA] * LeaderAreaMul();
 		card["crit"] = m.stat[StatTags.CRIT_CHANCE] + (m.elixPrecT > 0.0 ? 0.10 : 0.0) + (WashUp() ? 0.05 : 0.0) + (m.assT > 0.0 ? 0.15 : 0.0);
 		card["critd"] = m.stat[StatTags.CRIT_DAMAGE];
@@ -9575,7 +9733,7 @@ private void UpdateSpirits(float delta)
 		card["spd"] = m.AtkSpdMul();
 		card["move"] = m.EffMove();
 		card["rng"] = m.EffRange();
-		card["arm"] = m.stat[StatTags.ARMOUR] + (m.oakT > 0.0 ? 5.0 : 0.0) + LeaderArmourFlat();
+		card["arm"] = m.stat[StatTags.ARMOUR] + (m.oakT > 0.0 ? 5.0 : 0.0) + LeaderArmourFlat() + PartyMember.TEST_ARM;
 		// ROUND 16 rows: every one mirrors the RAIL that consumes it, copied not rederived, so the
 		// card cannot disagree with what the run actually does -
 		//   area  = PartyMember.cs:2118 EffRange (AREA tag x Bruno lead)

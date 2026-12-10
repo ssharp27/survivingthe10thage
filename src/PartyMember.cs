@@ -946,6 +946,10 @@ public partial class PartyMember : Godot.Node2D
 		// Game.cs reads this to clear heads of any height (ROUND 40: the swapped art
 		// buried the under-base anchor, so the rail now rides the art's own top)
 		public float artTop = 0.0f;
+		// ROUND 46 dash trail: Game.cs stamps a dashing body's OWN painted mini as afterimages,
+		// and _mini is private to this class, so the sprite gets a read accessor. Null while the
+		// body is still on its shell: StampDashTrail draws nothing, the lunge already happened.
+		public Godot.Sprite2D GetMini() { return _mini; }
 
 
 
@@ -1051,6 +1055,10 @@ public partial class PartyMember : Godot.Node2D
 
 			miniRim = 45.0f;
 
+			// ROUND 46 facing (user 2026-12-10 hand-play): the sheet in the repo is now the user's OWN
+			// hand-mirrored drop, byte-verified as the exact horizontal mirror of the shipped sheet. The
+			// sprite flip STAYS: art x flip lands on the look the user has actually been playing, and the
+			// bear/hammer still read against the walk direction once Game.cs mirrors Scale.X.
 			flipH = true;
 
 		}
@@ -1185,7 +1193,11 @@ public partial class PartyMember : Godot.Node2D
 
 			miniRim = 29.0f;
 
-			flipH = true;
+			// ROUND 46 facing (user 2026-12-10 hand-play: "he runs backwards"): the repo sheet is now the
+			// user's hand-mirrored drop too, but they play that mirrored sheet with the flip still on and
+			// THAT is what reads backwards, so the flip has to go with the mirrored bytes: art x no-flip
+			// lands the original look, which is the facing they asked for.
+			flipH = false;
 
 		}
 
@@ -2372,6 +2384,9 @@ public partial class PartyMember : Godot.Node2D
 	public double EffMaxHp() { return maxHp + stat[StatTags.HEALTH] + LeaderInspireHp() + TEST_HP; } // Inspiring Leader seat: +15 hp ceiling for ALL allies while Wash leads | TEMP-TRACK: M1_TEST_HP bump, 0 when unset. Removal: grep TEMP-TRACK
 	// TEMP-TRACK: TEST_HP mirror of the M1_TEST_HP env valve. Removal: grep TEMP-TRACK
 	public static double TEST_HP = 0.0;
+	// TEMP-TRACK: TEST_ARM mirror of the M1_TEST_ARM env valve (bench armour for the automated
+	// seats; consumed by Game.cs TakeHit + card rows). Removal: grep TEMP-TRACK
+	public static double TEST_ARM = 0.0;
 
 	/** Authored baseSpeed scaled by the MOVEMENT_SPEED tag. */
 
