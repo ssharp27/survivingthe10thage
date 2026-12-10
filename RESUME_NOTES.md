@@ -3363,4 +3363,29 @@ ROUND 46 CODE + ART LAP (2026-12-10) - user-driven fixes from the Lv 29-31 hand-
 - MSBUILD FLOOR: exit 0, 0 errors, only the 5 known warnings (GodotMcpPlugin.cs x3 CS0618, Game.cs SEL_RING_PAD, PartyMember.cs CRESCENT_FLOOR). //T// baselines re-verified pre-ship: Game.cs 41, PartyMember.cs 45, Enemy.cs 1, rest 0.
 - SEAT SMOKE PD628 (copyPD_qa3, M1_TEST_HP=200 M1_TEST_ARM=20): timedOut rc=1 EXPECTED, 413,925 B out / 0 B err; boot readout carries BOTH valve lines ("TEMP cap bump +200 hp for joined members live", "TEMP bench armour +20 for joined members live"); pilot march parked at run clock 1924 with 64-body hordes alive at the wall. SMOKE ONLY - not a playtest claim.
 - LEDGER: seat valve trail was PD627 (windowed repro) so this lap consumes PD628 -> NEXT FRESH SEAT VALVE **PD629**.
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.## ROUND 47 - MOSIAH ART LAP (2026-12-10)  |  WT HEAD == UT HEAD == origin/main after ship
+
+- USER: "Start the Mosiah art lap" -> drop C:\Users\Steve\Downloads\mosiah_new.png adopted over the
+  tracked art/characters/mosiah.png IN PLACE (Asper ROUND-45 lane: miniPath + tracked uid:// sidecar
+  stay byte-identical). ART-RAIL APPROVAL GATE satisfied by the user's explicit lap start.
+- PROBE CENSUS (drop): 25,516 B sha1 ed5344343d3b, 256x229 vs old 79x119. 19,179 hard-alpha px, 4
+  soft-edge, 53 colours, opaque margins t0 b0 l0 r63 (63 px right gutter); widest base band rows
+  183..212 (w=124 plinth slab) -> rim 30.5 px canvas-space (MEASURED, Baldrun-style); cx_delta -53.6
+  (art hugs the left gutter - facing heuristics NOT trusted, hand-play governs).
+- RIG (PartyMember.cs Mosiah branch, braced): miniScale 0.38 -> ~87 px stage read (class default
+  0.75 on the new sheet would paint ~172 px); miniRim 30.5; flipH stays FALSE - hand-play verdict
+  governs facing; assistant pick, retune by eye at hand-play. //T// count 45 intact.
+- BUILD FLOOR: first MSBuild attempt caught the braceless Mosiah branch (CS8641 x2 + chain) ->
+  braced, then exit=0, 0 errors, only the 5 known warnings.
+- IMPORT RAIL rc 0 x4: WT + copyPD + copyPD_qa3 + copyPD_qa4. Sidecar stable 937 B sha1
+  0cc42d75de5b (content unchanged: 4.7 ctex-path hash is lane-stable); ctex mosiah.png-098d2fc5ef7fe12b7f2707f77d0f2438.ctex
+  8,318 B 256x229 at all four seats. copyPD + copyPD_qa4 had ORPHAN .import only before the lap ->
+  new png staged there too, so every seat draws the new sheet.
+- DLL PAIR re-derived FULL lane: dll 1,286,144 B sha1 6373b1c5c918 / pdb 641,272 B sha1
+  00966a2c0004 staged 6/6 UT slots + WT mono lanes. Mirror refresh byte-equal x3; mosiah.png
+  byte-current at every mirror.
+- SEAT PD629 (copyPD_qa3, HP=200 ARM=20): SMOKE ONLY, timedOut rc=1 EXPECTED, out 200,854 B /
+  err 0 B; boot printed BOTH valve lines; camp parked run clock 1363.9, 252-body horde kept,
+  VICTORY stage 1 level 36; zero mosiah/resource/BadImage errors. -> NEXT FRESH SEAT VALVE **PD630**.
+- HAND-PLAY OWED (this lap): Mosiah stage read (0.38/30.5) + facing flipH=false verdicts.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.

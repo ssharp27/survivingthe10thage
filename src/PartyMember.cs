@@ -1064,10 +1064,27 @@ public partial class PartyMember : Godot.Node2D
 		}
 
 		else if (displayName == "Mosiah")
+		{
 
 			miniPath = "res://art/characters/mosiah.png";
 
+			// 2026-12-10 MOSIAH ART LAP: the user's NEW drop overwrites the tracked sheet IN PLACE (same
+			// lane as the Asper ROUND-45 route: miniPath and its tracked uid:// sidecar stay byte-identical).
+			// New sheet 256x229 vs the old 79x119 that rode the class default 0.75/7.0 - that default would
+			// paint the new sheet ~172 px, past every signed-off cast read.
+			// PROBE CENSUS of the drop: 19,179 hard-alpha px, 4 soft-edge, 53 colours, opaque margins
+			// t0 b0 l0 r63 (art bleeds to the canvas edge except a 63 px right gutter); widest base band
+			// rows 183..212 (w=124, a ~30-row plinth slab) -> rim 30.5 px from canvas bottom to band
+			// centre, MEASURED canvas-space like Baldrun's 45.
+			// 0.38 -> ~87 px stage read: Mosiah sat on the class ~88 px mark on the old sheet, so the
+			// stage read carries over; assistant pick, retune by eye at hand-play.
+			miniScale = 0.38f;
+			miniRim = 30.5f;
+			// flipH stays false (class default): no sprite flip unless hand-play reads the new sheet
+			// backwards; the facing heuristics are not trusted, the hand-play verdict governs.
 
+
+		}
 		else if (displayName == "Asper")
 
 		{
