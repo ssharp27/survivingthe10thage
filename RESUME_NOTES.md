@@ -3389,3 +3389,30 @@ ROUND 46 CODE + ART LAP (2026-12-10) - user-driven fixes from the Lv 29-31 hand-
   VICTORY stage 1 level 36; zero mosiah/resource/BadImage errors. -> NEXT FRESH SEAT VALVE **PD630**.
 - HAND-PLAY OWED (this lap): Mosiah stage read (0.38/30.5) + facing flipH=false verdicts.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
+## ROUND 48 (2026-12-11) - M1_TEST_VULN boss-kind damage tracker valve (Combatant.cs only)
+
+- USER REQUEST: testing Keeko's Rewrite Reality +25% - "I can't see how much damage she's doing" -> log the
+  damage arithmetic in the launcher DEBUG-LOG instead of painting floating numbers (shipped look untouched;
+  damage numbers stay the user's design call if they ever want them).
+- VALVE M1_TEST_VULN (Combatant.cs, TEMP-TRACK only, //T// stays 0): lazy ONE env read at the first rail hit
+  (static -1 unchecked / 1 live / 0 off); when live prints header "[10thAge] (test) TEMP vuln tracker live
+  (M1_TEST_VULN) - boss-kind damage lines, cap 80" then per boss-kind hit lines
+  "(vuln) kind raw R -> dealt D (xTOTAL total; guiding-light mark xM, Ts left) hp left H" (T1/T2 sign-safe
+  project rounding - SDK front-end has no Math namespace), LINE BUDGET 80 then silent. Horde density stays
+  silent (IsBossBody() gate). Launcher: prefix M1_TEST_VULN=1 next to M1_DBG_XP=1 on the DEBUG-LOG.bat line.
+- BUILD FLOOR: first attempt 6x CS0103 'Math' (no Math namespace in this SDK front-end) -> cleared the SAME
+  lap with (long)-cast rounding -> exit=0, 0 errors, only the 5 known warnings.
+- DLL PAIR re-derived FULL lane: dll 1,288,704 B sha1 f07091864e5f / pdb 642,184 B sha1 de0fa224b33b staged
+  6/6 UT slots + WT mono lanes; mirror refresh byte-equal x3 (Combatant.cs now 17,421 B).
+- SEAT PD630 (copyPD_qa3, HP=200 ARM=20 VULN=1): SMOKE ONLY. The run was TASKKILLED early (user shut-down,
+  rc=1) but the march had ALREADY COMPLETED: 316,600 B out / 0 B err, ALL THREE valve lines printed (incl.
+  the new vuln-tracker live line), 80 (vuln) mini1 lines hit the cap (raw == dealt, x1 total OUTSIDE any
+  window = honest arithmetic read), camp parked, VICTORY stage 1 level 48, zero error-ish lines.
+  -> NEXT FRESH SEAT VALVE **PD631**.
+- HAND-PLAY OWED (this lap): user Keeko run with M1_TEST_VULN=1 on DEBUG-LOG.bat - during Rewrite Reality the
+  (vuln) lines on boss kinds must read x1.25 total from the guiding-light mark (plus half-rate DoT crossfire
+  if any run) and the hp-left deltas must match dealt. The ROUND-31 trio itself (full horde freeze / bosses
+  NOT frozen +25% + card text) stays the same-session verdict.
+- STILL OWED (unchanged): ROUND-44 four routes (spiral smoothing one lever, one-kind ring bands 10 s apart,
+  250 ceiling sane at Lv 100+, rider arrowhead V), docs/fx-style-guide.md hand-play veto; fog_sigil stays DEAD.
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.

@@ -304,6 +304,50 @@ public partial class Combatant : Godot.Node2D
 		hurtFlash = 0.12f;
 	}
 
+	// TEMP-TRACK: M1_TEST_VULN boss-kind damage arithmetic for HAND-PLAY LOGS (user 2026-12-11
+	// "I can't see how much damage she's doing" during Keeko's Rewrite Reality): the shared
+	// rail prints raw -> dealt + the live mark for BOSS KINDS ONLY - horde density stays silent,
+	// capped line budget so a long ult can't flood the launcher DEBUG-LOG. The symptom is purely
+	// visual (numbers too small to read on a white-tinted boss); logging keeps the shipped look
+	// untouched. Removal: grep TEMP-TRACK.
+	private static int _vulnValve = -1; // -1 unchecked / 1 live / 0 off - env read once, lazily
+	private static int _vulnLogLeft = 0;
+
+	// TEMP-TRACK: SDK front-end has no Math namespace - sign-safe rounding in the project
+	// (int)(v * k + 0.5) style. Removal: grep TEMP-TRACK.
+	private static double T1(double v)
+	{
+		return (v >= 0.0 ? (double)(long)(v * 10.0 + 0.5) : -(double)(long)(-v * 10.0 + 0.5)) / 10.0;
+	}
+	private static double T2(double v)
+	{
+		return (v >= 0.0 ? (double)(long)(v * 100.0 + 0.5) : -(double)(long)(-v * 100.0 + 0.5)) / 100.0;
+	}
+
+	private void VulnTrackLog(double rawAmt, double dealt)
+	{
+		if (_vulnValve < 0)
+		{
+			string v = OS.GetEnvironment("M1_TEST_VULN") == null ? "" : OS.GetEnvironment("M1_TEST_VULN");
+			_vulnValve = (v != "" && v != "0") ? 1 : 0;
+			if (_vulnValve == 1)
+			{
+				_vulnLogLeft = 80;
+				GD.Print("[10thAge] (test) TEMP vuln tracker live (M1_TEST_VULN) - boss-kind damage lines, cap 80");
+			}
+		}
+		if (_vulnValve != 1 || _vulnLogLeft <= 0 || !IsBossBody())
+		{
+			return;
+		}
+		_vulnLogLeft--;
+		double xm = rawAmt > 0.0 ? dealt / rawAmt : 0.0; // total multiplier actually paid this hit
+		GD.Print("[10thAge] (vuln) " + kind + " raw " + T1(rawAmt) +
+			" -> dealt " + T1(dealt) + " (x" + T2(xm) +
+			" total; guiding-light mark x" + T2(1.0 + vulnMul) +
+			", " + T1(vulnT) + "s left) hp left " + T1((double)hp));
+	}
+
 	// ROUND 14 split: the public RAIL everyone rides keeps its exact signature; its body moved
 	// below to TakeDamageRail (protected, NON-virtual) so Enemy.cs' armour override can pay the
 	// plate and then reach this implementation without recursing through the dispatch. NOTE FOR
@@ -317,6 +361,7 @@ public partial class Combatant : Godot.Node2D
 	}
 	protected void TakeDamageRail(double amount) // the shared rail: vuln multiplier, DoT crossfire audit, hp loss, hurt flash
 	{
+		double _rvRaw = amount; // TEMP-TRACK: raw BEFORE the vuln/crossfire multipliers below
 		// guiding light: a marked body bites harder against whatever strikes it
 		if (vulnT > 0.0)
 			amount *= (1.0 + vulnMul);
@@ -343,6 +388,8 @@ public partial class Combatant : Godot.Node2D
 				GD.Print("[10thAge] (crossfire) " + kind + " DoT crossfire expired");
 		}
 		hp -= (float)amount;
+		// TEMP-TRACK: boss-kind print for the M1_TEST_VULN valve (removal: grep TEMP-TRACK)
+		VulnTrackLog(_rvRaw, amount);
 		Hurt();
 	}
 }
