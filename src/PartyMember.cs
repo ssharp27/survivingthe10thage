@@ -3795,7 +3795,8 @@ public partial class PartyMember : Godot.Node2D
 
 				// locked rule made visible: the player can see WHY a hit just bounced
 
-				_ds.Text = "immune " + ((int)(invuln * 10.0f)) / 10.0f + "s";
+				// ROUND 49 (user 2026-12-12): the "immune Xs" countdown label stayed stuck on bodies once the dash spent - the user asked for the TEXT GONE; the pale-green tint above stays the only immunity read
+				_ds.Text = ""; // ROUND 49 (user 2026-12-12): immune countdown text removed entirely
 
 				_ds.Modulate = new Color(0.60f, 0.84f, 0.60f, 1.0f); // sage = immunity
 

@@ -3416,3 +3416,47 @@ ROUND 46 CODE + ART LAP (2026-12-10) - user-driven fixes from the Lv 29-31 hand-
 - STILL OWED (unchanged): ROUND-44 four routes (spiral smoothing one lever, one-kind ring bands 10 s apart,
   250 ceiling sane at Lv 100+, rider arrowhead V), docs/fx-style-guide.md hand-play veto; fog_sigil stays DEAD.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
+## ROUND 49 (2026-12-12) - Asper bee-law fixes + dash immunity text removed (hand-play 2026-12-12)
+
+- USER HAND-PLAY VERDICTS PAID THIS LAP (runs logged handplay-20261212.084921/090110):
+  * Keeko Rewrite Reality CONFIRMED FROM THE USER'S OWN launcher logs: (vuln) lines raw 10.5 -> dealt 13.1
+    (x1.25 total; guiding-light mark x1.25, 9.6s left) refreshing to 8.2/7.8s - +25% lands EXACTLY, window
+    refreshes; run 2 shows x1 outside windows (honest arithmetic).
+  * Dash trail + afterimage: SIGNED OFF; but the "immune Xs" countdown label stayed STUCK on bodies after
+    the dash - text removed entirely (user: "Remove the text entirely, it's not necessary"). Pale-green
+    tint stays the only immunity read (PartyMember.cs: _ds.Text = "" in the invuln block).
+  * Bee law bug 1 FIXED (Game.cs waiting leg, ROUND 49 law 1): a HOLDER brushing past a field bee no
+    longer leaves it waiting - any standing ally touching it wakes it and the bee PASSES ON to the
+    nearest bee-LESS standing ally anywhere on the field; touched + nobody bee-less -> Asper extra
+    temp 10 s (same borrow law as the spawn-time branch).
+  * Bee law bug 2 FIXED (Game.cs bound leg, ROUND 49 law 2): an ally DOWN AND OUT kept their bonded
+    bee riding in the field - now DespawnInsect + print, GONE FOR GOOD (user pick: no re-ride at
+    campfire; a fresh kindle can walk-claim a new bee later).
+  * Bee law bug 3 DIAGNOSIS (no code change needed): the kindles DID keep spawning in the user's own
+    handplay log - five "every ally has a bee - Asper borrows this one for 10 s" lines - but the
+    borrowed bee attaches straight onto AS PER'S HEAD, indistinguishable from his own permanent bee,
+    so it READ as "nothing spawned". The new touched-field-bee path prints a distinct line for the
+    same event; visibility verdict owed to next hand-play.
+  * Mosiah art: fine at 0.38/30.5; "very jarring flip" noted - sheet not centred (bbox 0..192 of 256,
+    cx_delta -53.6, 63 px right gutter): the sprite flips about the CANVAS mid so the figure jumps.
+    DEFERRED per user ("may need a review down the line") - fix route if owed: rig-side centring
+    offset from the opaque centroid, not new art bytes.
+  * Bench buff: CONFIRMED hand-play untouched (no bonus hp/armour seen). Spiral: SIGNED OFF as-is.
+    Ring wave: one-kind confirmed; 10 s band closes still owed (didn't get deep enough).
+- PATCH: Game.cs waiting-leg block re-spliced (31 -> 56 lines) + 9-line downed-host block in the bound
+  leg; PartyMember.cs immune-label line -> comment + _ds.Text = "". //T// audit post-patch: Game 41 /
+  PartyMember 45 / Enemy 1 / Boss+Pickup+Combatant+Director 0 - baselines intact, no new markers.
+- BUILD FLOOR: exit=0, 0 errors, only the 5 known warnings (first attempt green).
+- PAIR: dll 1,289,216 B sha1 1d239d69d973 / pdb 642,396 B sha1 6101f27ce58f FULL lane -> 6/6 UT slots
+  + WT mono lanes; mirror refresh byte-equal x3 (Game.cs 567,326 B, PartyMember.cs 233,321 B).
+- SEAT PD631 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner SIGTERMed at 1500 s before printing its
+  summary, but the log shows the march COMPLETED: 424,564 B out / 0 B err, ALL THREE valve lines printed,
+  VICTORY stage 1 level 41, camp reached, ZERO error-ish lines; 0 insect lines = expected (seat leads
+  Baldrun, the bee lane only kindles under Asper - hand-play owns the bee law). -> NEXT FRESH SEAT VALVE **PD632**.
+- HAND-PLAY OWED next: bee transfer (holder wakes + passes field bee), downed-ally bee gone-for-good,
+  borrowed/extra temp bee VISIBILITY (distinct print now), ring-wave 10 s band closes, Mosiah centring
+  flip review (deferred).
+- STILL OWED (unchanged): ROUND-44 spiral one-lever retune (signed off "as it is" today), rider arrowhead V,
+  250 ceiling at Lv 100+ reading, ROUND-31 trio (VERIFIED via user log for the +25% - freeze/contact + card text
+  verdicts still owed), docs/fx-style-guide.md veto; fog_sigil stays DEAD.
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.

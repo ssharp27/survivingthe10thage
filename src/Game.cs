@@ -4981,6 +4981,15 @@ public void RegisterEnemy(Combatant e)
 					DespawnInsect(i); // host left the squad: the ride drops, the slot frees
 					continue;
 				}
+				if (host.downed || host.eliminated)
+				{
+					// ROUND 49 (user 2026-12-12 law 2): an ally DOWN AND OUT until camp left their bonded
+					// bee riding in the field - it must be REMOVED. User pick: gone FOR GOOD, no re-ride
+					// at the campfire (a fresh kindle can still walk-claim a new bee later).
+					DespawnInsect(i);
+					GD.Print("[10thAge] (bonus) " + host.displayName + " went down - their bee is gone for good");
+					continue;
+				}
 				// 2026-11-09 (user: passive bees need the SAME head-float as the ult swarm): the fixed
 				// 26 px ride becomes the bee anchor law - head lift + sway + bob, per-slot phase from
 				// the ride clock + slot index (world time only, no real-time leak)
@@ -5013,7 +5022,10 @@ public void RegisterEnemy(Combatant e)
 			}
 			else
 			{
-				// waiting leg: nearest standing ally within HELPER_PICK claims this vigil - ROUND 46: bee-LESS allies only
+				// waiting leg (ROUND 49 user 2026-12-12 law 1): ANY standing joined ally brushing past the
+				// field bee within HELPER_PICK wakes it - a HOLDER no longer leaves it waiting: the bee
+				// PASSES ON to the nearest bee-LESS standing ally wherever they are; if nobody is bee-less
+				// it becomes Asper's extra temp bee for 10 s (same borrow law as the spawn-time branch).
 				_insectLife[i] -= delta;
 				if (_insectLife[i] <= 0.0)
 				{
@@ -5021,15 +5033,28 @@ public void RegisterEnemy(Combatant e)
 					continue;
 				}
 				Vector2 ip = s.GlobalPosition;
-				PartyMember host = null;
-				float hd = (float)HELPER_PICK;
+				bool touched = false;
 				foreach (PartyMember mm in _party)
 				{
 					if (!mm.joined || mm.downed || mm.eliminated)
-					continue; // stranded / fallen bodies cannot claim a helper
+						continue; // stranded / fallen bodies never wake a field bee
+					if (WrapDelta(mm.GlobalPosition, ip).Length() < (float)HELPER_PICK)
+					{
+						touched = true;
+						break;
+					}
+				}
+				if (!touched)
+					continue; // still waiting for a body to brush past
+				PartyMember host = null;
+				float hd = 100000.0f; // bee-LESS target may be anywhere on the field: nearest one wins
+				foreach (PartyMember mm in _party)
+				{
+					if (!mm.joined || mm.downed || mm.eliminated)
+						continue; // fallen / out bodies cannot host a ride
 					if (HasInsectBee(mm.memberIndex))
-						continue; // ROUND 46: an ally standing with a bee never claims another - a holder brushing past a field bee leaves it waiting for a bee-less ally
-					float dd = WrapDelta(mm.GlobalPosition, ip).Length();
+						continue; // bee-LESS targets only
+					float dd = WrapDelta(mm.GlobalPosition, ip).Length(); // the bee flies off to them: pick range no longer bounds the leg
 					if (dd < hd)
 					{
 						hd = dd;
@@ -5037,7 +5062,16 @@ public void RegisterEnemy(Combatant e)
 					}
 				}
 				if (host == null)
-				continue;
+				{
+					// ROUND 49 law 1 tail: touched but nobody bee-less -> Asper's extra temp ride
+					_insectOwner[i] = _leader.memberIndex;
+					_insectTemp[i] = true;
+					_insectLife[i] = INSECT_TEMP_LASTS;
+					_insectCd[i] = 0.0;
+					_lbInsectBound++;
+					GD.Print("[10thAge] (bonus) every ally has a bee - a touched field bee becomes Asper's extra for 10 s");
+					continue;
+				}
 				_insectOwner[i] = host.memberIndex;
 				_insectTemp[i] = false; // ROUND 46: the walk-claim bond is the permanent one
 				_insectLife[i] = INSECT_LASTS; // ride clock seeds the bob phase only: ROUND 46 makes the bond PERMANENT (user 2026-12-10)
