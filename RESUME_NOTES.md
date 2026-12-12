@@ -3460,3 +3460,43 @@ ROUND 46 CODE + ART LAP (2026-12-10) - user-driven fixes from the Lv 29-31 hand-
   250 ceiling at Lv 100+ reading, ROUND-31 trio (VERIFIED via user log for the +25% - freeze/contact + card text
   verdicts still owed), docs/fx-style-guide.md veto; fog_sigil stays DEAD.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
+## ROUND 50 (2026-12-12) - melee roleTag lane + melee growth +1/lvl + melee missile SWAT (user "edits to add now")
+
+- USER REQUESTS (same-day follow-up to ROUND 49): (1) melee characters grow weapon damage +1 PER LEVEL
+  instead of +0.5 "to balance out them not being able to attack enemies as easily" - melee corps named BY
+  USER: Baldrun, Mosiah, Athios, Brook, Wash ("as he's basically melee"); (2) "introduce a tag kind of
+  system where we can tag characters as melee or ranged for future changes" -> ROLE TAG shipped;
+  (3) melee seats should ATTACK ranged projectiles when no enemy answers: overlap-destruction already
+  existed (MELEE MISSILE SMASH, ROUND 26-era lane) - the new law adds the COMMIT: no prey -> turn
+  toward the nearest shatterable missile and pay the SAME kit commit (fan/corridor shatters it).
+- ROLE TAG (PartyMember.cs): [Export] public string roleTag = "" next to weaponKit + public bool MeleeRole()
+  accessor before PickPrey - empty tag SELF-FILLS from displayName at first call (melee corps = the user's
+  five names), explicit tscn/PCK roleTag override still wins. No Main.tscn churn today. Future melee/ranged
+  retunes read roleTag, never ad-hoc name lists.
+- GROWTH (Game.cs level lane): m.weaponDamage += (m.roleTag == "melee") ? 1.0f : 0.5f - ranged keeps the
+  user-approved +0.5 (2026-10-19 lane untouched otherwise); the lane's GD.Print made HONEST the SAME lap
+  ("growth: melee seats +1 weapon dmg flat, ranged +0.5") - a knowingly-wrong log line never shipped.
+- MELEE SWAT (PartyMember.cs shared commit): BEFORE the empty-guard re-picks pg.NearestSmashBullet(p, reach)
+  ONLY when (best == null || bestD > reach) AND MeleeRole(); missile rides the commit as pseudo-prey for
+  AIM + REACH only (damage scans still walk _enemies so it can never be bitten as a body); facing set at
+  once so lane-gated swings (Mosiah rapier etc.) aim AT the missile on the SAME frame; boss volleys
+  never targetable (picker mirrors SmashBulletsArc slot law + BOSS SHOT LAW). Ranged seats skip entirely.
+- GAME SIDE (Game.cs): public Godot.Node2D NearestSmashBullet(from, reach) added beside SmashBulletsArc.
+- //T// audit post-patch: Game 41 / PartyMember 45 / Enemy 1 / Boss+Pickup+Combatant+Director 0 - intact.
+- BUILD FLOOR: exit=0, 0 errors, only the 5 known warnings (first attempt green).
+- PAIR: dll 1,290,752 B sha1 759b7067d1d1 / pdb 643,324 B sha1 35e90d707092 FULL lane -> 6/6 UT slots
+  + WT mono lanes; mirror refresh byte-equal x3 (Game.cs 568,411 B, PartyMember.cs 235,576 B).
+  NOTE: an EARLIER same-lap pair (a7af9e447398/11439683c62a) with seat PD632 was SUPERSEDED by the honest
+  growth print fix + rebuild - PD632's run was task-killed mid-lap and its evidence discarded.
+- SEAT PD633 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner reported its 1500 s WALL (timedOut) BEFORE
+  printing its summary, but the log shows the march COMPLETED: 303,006 B out / 0 B err, 4,806 lines, ALL
+  THREE valve lines printed, the NEW honest growth line fires every level (level 2..7 sampled: melee +1
+  flat / ranged +0.5), VICTORY stage 1 level 41 | camp reached, ZERO error-ish lines. -> NEXT FRESH SEAT
+  VALVE **PD634**.
+- HAND-PLAY OWED (this lap): melee +1/lvl growth read (does Baldrun/Brook feel right by Lv ~20?),
+  melee SWAT behaviour (turn + shatter when alone under a rider volley), roleTag future-retune plumbing
+  confirmed by eye, ROUND-49 bee verdicts STILL OWED (transfer / gone-for-good / temp-bee visibility),
+  ring-wave 10 s closes, rider arrowhead V, 250 ceiling Lv 100+ reading.
+- STILL OWED (unchanged): ROUND-31 freeze/contact + card text verdicts (+25% VERIFIED via user log 2026-12-12),
+  docs/fx-style-guide.md veto; fog_sigil stays DEAD.
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.

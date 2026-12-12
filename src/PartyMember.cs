@@ -91,6 +91,12 @@ public partial class PartyMember : Godot.Node2D
 	// mark - ring-caught bodies take +10%/rank damage from every source for a window.
 
 	[Export] public string weaponKit = "melee"; // "melee" | "shot" | "aura" | "summon" | "shield" | "axe" | "dagger"
+		// ROUND 50 ROLE TAG lane (user 2026-12-12: "maybe we should introduce a tag kind of system where
+		// we can tag characters as melee or ranged for future changes?"): ONE tag per seat - melee/ranged
+		// retunes read this INTENT, never ad-hoc name lists. Empty = self-fills from displayName at first
+		// MeleeRole() call (MeleeRole below), so Main.tscn needs no per-seat lines today AND a PCK override
+		// can still pin a seat's tag later.
+		[Export] public string roleTag = "";
 
 	[Export] public float projSpeed = 340.0f;  // px/s a bug projectile travels
 
@@ -4859,6 +4865,24 @@ public partial class PartyMember : Godot.Node2D
 			bestD = PickPreyD; // closest-inside-leash (or empty = 1e9, which the guard below walks on)
 		}
 
+			// ROUND 50 melee missile SWAT (user 2026-12-12): melee seats ALWAYS prioritise enemies - this
+			// re-pick only ever runs when no enemy answered the reach gate. With nobody to hit they turn
+			// toward the nearest shatterable missile and pay the SAME commit the kit already owns, so the
+			// ("Currently if their attacks overlap they destroy them, which is great ... if there are no
+			// enemies, then they can attack a projectile to destroy it" - user words),
+			// The missile node rides the commit ONLY for aim + reach: damage scans still walk _enemies,
+			// so the pseudo-prey can never be bitten as a body. Ranged seats skip the whole lane.
+			if ((best == null || bestD > reach) && MeleeRole())
+			{
+				Godot.Node2D missile = pg.NearestSmashBullet(p, reach);
+				if (missile != null)
+				{
+					best = missile;
+					bestD = pg.WrapDelta(p, missile.GlobalPosition).Length(); // edge convention like PickPreyD
+					facing = (float)System.Math.Atan2(missile.GlobalPosition.Y - p.Y, missile.GlobalPosition.X - p.X);
+					// lane-gated weapons read the fresh facing too: the swing aims AT the missile on frame
+				}
+			}
 		if (best == null || bestD > reach)
 
 			return;
@@ -5729,6 +5753,17 @@ public partial class PartyMember : Godot.Node2D
 	// found). Flags keep each kit's old rules: wrap = torus delta (the seam-safe pair the
 	// melee kits rode), hpGate = also reject dying bodies, laneOnly = the facing-arc gate
 	// for lane weapons (bodies under 40 always count, exactly as the loop had it).
+		// ROUND 50: the tag accessor behind the ROLE TAG field above. Melee corps per the user (2026-12-12:
+		// "currently this would improve Baldrun, Mosiah, Athios, Brook and Wash (as he's basically melee)").
+		// Self-fills the @export slot once so the tag stays INVISIBLE truth to tscn overrides: an explicit
+		// roleTag line in a scene still wins.
+		public bool MeleeRole()
+		{
+			if (roleTag == "")
+				roleTag = (displayName == "Baldrun" || displayName == "Mosiah" || displayName == "Athios" || displayName == "Brook" || displayName == "Wash") ? "melee" : "ranged";
+			return roleTag == "melee";
+		}
+
 	public Godot.Node2D PickPrey(Game pg, Godot.Collections.Array<Godot.Node2D> enemies,
 		Vector2 p, float reach, bool wrap, bool hpGate, bool laneOnly, float facing, float arcEff)
 	{

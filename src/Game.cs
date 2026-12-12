@@ -6969,6 +6969,30 @@ private void UpdateSpirits(float delta)
 	// the party, and party ranged weapons run in the mirror _shots pool below), so these scans
 	// can never eat a friendly bolt. Geometry mirrors each melee verb's OWN bite (cleaver/rapier
 	// fan, dagger thrust corridor), torus-safe via WrapDelta, dead slots sit at X < -8000.
+		// ROUND 50 (user 2026-12-12): melee seats aim a commit at the nearest SHATTERABLE enemy missile
+		// when no prey answers - the picker mirrors SmashBulletsArc's slot law exactly (parked slots
+		// skipped, BOSS SHOT LAW unbreakable) so an aim can never chase a boss volley.
+		public Godot.Node2D NearestSmashBullet(Vector2 from, float reach)
+		{
+			Godot.Node2D got = null;
+			float gd = reach;
+			for (int i = 0; i < _bullets.Count; i++)
+			{
+				Godot.Node2D b = _bullets[i];
+				if (b.GlobalPosition.X < -8000.0f)
+					continue; // pooled slot already expired
+				if (_bulletBoss[i])
+					continue; // BOSS SHOT LAW: a boss volley is never shatterable
+				float dd = WrapDelta(from, b.GlobalPosition).Length();
+				if (dd < gd)
+				{
+					gd = dd;
+					got = b;
+				}
+			}
+			return got;
+		}
+
 	public int SmashBulletsArc(Vector2 from, float facing, float arcHalf, float reach)
 	{
 		int smashed = 0;
@@ -7671,10 +7695,10 @@ private void UpdateSpirits(float delta)
 			//T// per level" (Hew) reads an honest level count, not a damage-derived guess.
 			foreach (PartyMember m in _party)
 			{
-				m.weaponDamage += 0.5f;
+				m.weaponDamage += (m.roleTag == "melee") ? 1.0f : 0.5f; // ROUND 50 (user 2026-12-12): melee seats (Baldrun/Mosiah/Athios/Brook/Wash per the roleTag lane) take +1 PER LEVEL instead of +0.5 - "to balance out them not being able to attack enemies as easily"; ranged unchanged"
 				m.weaponLevel++; // ROUND 24: one per level-up, read by Hew's fire leash
 			}
-			GD.Print("[10thAge] level " + _level + " growth: all members +0.5 weapon dmg flat");
+			GD.Print("[10thAge] level " + _level + " growth: melee seats +1 weapon dmg flat, ranged +0.5");
 			// human-test: fixed cards felt same-y every level - roll variety instead (see
 			// RollOptions): M2 grows the card with the squad, one still-open track per member
 			// in play, read with the number keys
