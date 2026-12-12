@@ -1129,9 +1129,20 @@ public partial class PartyMember : Godot.Node2D
 
 		else if (displayName == "Alvora")
 
-			// Alvora art audit-passed the same class 2026-10-23 - rim/scale carry over
+		{
 
+			// ROUND 53 (user 2026-12-12 drop alvora_new.png): probe 256x256 canvas, hard alpha (0 soft px),
+			// 47 opaque colours, art rows 13..250 (margins t13 b5 l40 r10), cx_delta +15: the FIGURE sits RIGHT
+			// of the canvas mid (same off-centre class as the 2026-12-11 mosiah sheet - flip-about-canvas-mid
+			// review stays deferred, owed hand-play with the ~6 px stage jump flagged). Robe hem reaches the
+			// canvas bottom, NO drawn plinth band -> class default rim 7.0 carries. 256 px x 0.39 = ~100 px
+			// stage read, matching the ~99 px class mark (Wash/Bruno/Brook law); assistant pick, retune by eye
+			// at hand-play
 			miniPath = "res://art/characters/alvora.png";
+
+			miniScale = 0.39f;
+
+		}
 
 		else if (displayName == "Yu")
 
@@ -1153,11 +1164,18 @@ public partial class PartyMember : Godot.Node2D
 
 		else if (displayName == "Stack")
 
-			// 2026-10-30: Stack art audit-passed (81x117 canvas, hard alpha 0 soft px, 51 opaque
+		{
 
-			// colours, 1-2 px margins, cx_delta 0.0) - margins match the class, so scale/rim carry
-
+			// ROUND 53 (user 2026-12-12 drop stack_new.png): probe 256x256 canvas, hard alpha (0 soft px),
+			// 44 opaque colours, art rows 22..252 (margins t22 b3 l31 r41), cx_delta -5: centred enough. Robe
+			// flares to the canvas bottom with NO drawn plinth -> class default rim 7.0 carries (like the old
+			// sheet). 256 px x 0.39 = ~100 px stage read, matching the ~99 px class mark; assistant pick,
+			// retune by eye at hand-play
 			miniPath = "res://art/characters/stack.png";
+
+			miniScale = 0.39f;
+
+		}
 
 		else if (displayName == "Wash")
 

@@ -3585,3 +3585,35 @@ ROUND 46 CODE + ART LAP (2026-12-10) - user-driven fixes from the Lv 29-31 hand-
   contact NOW VERIFIED this lap by user - card-text wording STILL owed), docs/fx-style-guide.md veto; Mosiah flip
   review deferred; fog_sigil stays DEAD.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
+## ROUND 53 (2026-12-12) - Alvora + Stack new-sheet rig (user art drop 2026-12-12)
+
+- USER DROP: alvora_new.png + stack_new.png in Downloads "so I can have them rigged to play like the others"; Yu's
+  new sprite explicitly OFF-LIMITS this round ("I need to edit it") - yu.png untouched, yu.png.import churn NOT
+  committed.
+- PROBE CENSUS: alvora_new 256x256 canvas, hard alpha (0 soft px), 47 opaque colours, art rows 13..250 (margins t13
+  b5 l40 r10), cx_delta +15 -> FIGURE sits RIGHT of canvas mid, same off-centre class as the 2026-12-11 mosiah sheet
+  (~6 px stage jump on flip-about-canvas-mid, review stays DEFERRED, owed hand-play). Robe hem reaches canvas bottom,
+  NO drawn plinth band. stack_new 256x256, hard alpha, 44 colours, rows 22..252 (margins t22 b3 l31 r41), cx_delta
+  -5 centred enough; robe flares to bottom, NO plinth.
+- RIG (PartyMember.cs MiniFrame braced branches): both branches rewritten - miniPath unchanged, miniScale = 0.39f
+  (256 px x 0.39 = ~100 px stage read, matching the ~99 px class mark of Wash/Bruno/Brook), class DEFAULT rim 7.0
+  carries (no plinth to pin - unlike Mosiah 30.5 / Asper 27.5 measured pins). Assistant pick, retune by eye at hand-play.
+- ART RAIL: WT + UT + 3 seat mirrors (staged fresh where alvora/stack PNGs were absent beside orphan sidecars),
+  --headless --import rc 0 ALL FIVE lanes; sidecars byte-identical everywhere: alvora.png.import 936 B sha 4506991fcf7f,
+  stack.png.import 933 B sha 40d178cccac4. Drops: alvora 25,609 B / stack 22,273 B.
+- //T// audit post-patch: Game 41 / PartyMember 45 / Enemy 1 / Boss+Pickup+Combatant+Director 0 - intact.
+- BUILD FLOOR: exit=0, 0 errors, only the 5 known warnings (CS0618 x3 godot_mcp + SEL_RING_PAD + CRESCENT_FLOOR).
+- PAIR: dll 1,292,800 B sha1 f36967f728b3 / pdb 644,760 B sha1 5ea16b335d60 FULL lane -> 6/6 UT slots + WT mono lanes;
+  mirror refresh byte-equal x3 (Game.cs 571,883 B, PartyMember.cs 239,741 B - grew +885 B from the two rewritten rig
+  branches, Enemy.cs 77,239 B, Director.cs 56,122 B).
+SEAT PD636 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL before summarizing, but the log
+  shows the march COMPLETED: 358,596 B out / 0 B err, 5,535 lines, ALL THREE valve lines, VICTORY stage 1 level 45,
+  camp + run-summary up; NEW-law evidence IN LOG: melee +1 / ranged +0.5 growth lines every level, 2x "(RANGED FOLD)",
+  horde camp line 250 bodies on the field. ZERO error-ish lines. -> NEXT FRESH SEAT VALVE **PD637**.
+- HAND-PLAY OWED (this lap): Alvora/Stack new sheets ON STAGE - scale + pose read vs the ~99 px class mark, Alvora off-centre
+  jump review; melee swat lunge ART (Mosiah/Brook), bee homing crawl feel + brush-claim, bee volley fan, ult swarm dps read,
+  jumper frozen mid-coil/hop, late-run missile damage read, fold pressure read (ROUND-52 list still open).
+- STILL OWED (unchanged): ROUND-31 card-text wording, docs/fx-style-guide.md veto, Mosiah flip/centring review (deferred),
+  rider arrowhead V + 250 ceiling Lv 100+ reading, Athios growth rerun; fog_sigil stays DEAD.
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit
+  UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
