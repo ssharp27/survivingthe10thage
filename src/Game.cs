@@ -876,9 +876,11 @@ public partial class Game : Godot.Node2D
 		Godot.Collections.Array<double> _beeBite = new(); // seconds to the next chomp
 		Godot.Collections.Array<double> _beeRay = new(); // spawn bearing: the search direction
 		Godot.Collections.Array<long> _beeTarget = new();
+		Godot.Collections.Array<double> _beeBiteDmg = new(); // ROUND 52: hunter dmg/s captured at CAST time - 50% of Asper's stat-scaled rate (see the cast site)
 		int _beesUp = 0;      // live bees this cast: the drop to 0 fires the dispersal print
 		int _beeDrained = 0;  // tally: latched prey that stopped resolving while bitten
 		bool _beeSwarmUp = false; // one dispersal print per cast
+		double _beeCastDps = 5.0; // ROUND 52: the cast's hunter dps for the dispersal print (set in SpawnBees)
 		const int BEE_COUNT = 6;      // user: exactly six bees
 		const double BEE_LASTS = 10.0; // user: the swarm lives 10 s
 		const double BEE_BITE = 5.0;   // user 2026-11-06: 5 damage per second to the latched body (was 10)
@@ -3497,6 +3499,7 @@ public void RegisterEnemy(Combatant e)
 			_beeBite.Add(0.0);
 			_beeRay.Add(0.0);
 			_beeTarget.Add(-1L);
+			_beeBiteDmg.Add(0.0);
 		}
 		// Hapi risen pool + pillar FX pool (2026-11-17): shells get a fallback sickly-green rect (child
 		// 0, parked invisible) + an art slot (child1) that SpawnUndead fills with the corpse's OWN
@@ -4820,16 +4823,11 @@ public void RegisterEnemy(Combatant e)
 			// ROUND 46 bee law (user 2026-12-10): one bee PERMANENTLY attached to each ally, five total. The
 			// kindle still drops a field bee on the 30 s clock; if every joined ally ALREADY stands with a
 			// bee, the new one cannot wait forever for nobody - it becomes Asper's EXTRA temporary bee for 10 s
-			if (AllAlliesHaveBees())
-			{
-				_insectOwner[i] = _leader.memberIndex;
-				_insectTemp[i] = true;
-				_insectLife[i] = INSECT_TEMP_LASTS;
-				_insectCd[i] = 0.0; // the borrowed volley looses right away, same open-window idiom
-				_lbInsectBound++;
-				GD.Print("[10thAge] (bonus) every ally has a bee - Asper borrows this one for 10 s");
-				return;
-			}
+			// ROUND 52 (user 2026-12-12): the spawn-time INSTANT borrow is GONE - "the player should
+			// always have to run to pick up the bees". A vigil ALWAYS waits in the clearing now; the
+			// waiting leg below still hands it to Asper as a temp extra, but only once a body TOUCHES
+			// it. The waiting bee also drifts slowly toward the leader (see below) so the player can
+			// intercept it instead of chasing a stationary dot across the clearing.
 			_insectLife[i] = INSECT_WAIT; // waiting phase: a bee-LESS ally claims it on walk contact
 			_insectCd[i] = 0.0;
 			_insectOwner[i] = -1;
@@ -5040,8 +5038,17 @@ public void RegisterEnemy(Combatant e)
 				if (prey == null)
 				continue; // cooldown stays open (see comment above)
 				Vector2 dir = WrapDelta(s.GlobalPosition, prey.GlobalPosition).Normalized();
-				double dmg = seat.RollDamage(this, seat.weaponDamage) * 0.5; // half damage (user)
-				SpawnShot(s.GlobalPosition + dir * 18.0f, dir * seat.projSpeed, dmg, seat.projLife, 0.0, 0.0, 0.0, 0.0, true); // 2026-11-09 (user): friendly helper bees shoot stingers; defaults stamped because stingerArt follows them
+				double dmg = seat.RollDamage(this, seat.weaponDamage) * 0.5; // half damage (user): the 50% of Asper's stats law - the roll carries his card scaling
+				int beeBolts = 1 + (int)((seat.Strikes() - 1) * 0.5f); // ROUND 52 (user 2026-12-12): bees carry HALF his extra-shot ranks (floor)
+				int beePierce = (int)(seat.pierce * 0.5f); // and HALF his pierce upgrades (0 today: his Deeper Thrusts row is range-only)
+				float a0b = (float)System.Math.Atan2(dir.Y, dir.X); // his longbow fan discipline: tight 0.16 rad wedges per extra bolt
+				for (int s2 = 0; s2 < beeBolts; s2++)
+				{
+					float offb = (s2 - (beeBolts - 1) * 0.5f) * 0.16f;
+					float ab = a0b + offb;
+					Vector2 d2 = new Vector2((float)System.Math.Cos(ab), (float)System.Math.Sin(ab));
+					SpawnShot(s.GlobalPosition + d2 * 18.0f, d2 * seat.projSpeed, dmg, seat.projLife, (double)beePierce, 0.0, 0.0, 0.0, true); // friendly stingers: defaults stamped because stingerArt follows them
+				}
 				_insectCd[i] = seat.EffCooldown(); // same attack speed as Asper (user)
 			}
 			else
@@ -5057,6 +5064,17 @@ public void RegisterEnemy(Combatant e)
 					continue;
 				}
 				Vector2 ip = s.GlobalPosition;
+				// ROUND 52 (user 2026-12-12): "have the bees slowly fly towards the player" - a waiting
+				// vigil DRIFTS toward the leader at a gentle crawl. The stop ring (60 px) sits OUTSIDE
+				// HELPER_PICK (24 px), so the drift can never self-claim: the player still has to brush
+				// past it. Assistant knobs: 40 px/s, 60 px stop ring - retunable by hand-play.
+				Vector2 hv = WrapDelta(s.GlobalPosition, _leader.GlobalPosition);
+				float hd2 = hv.Length();
+				if (hd2 > 60.0f)
+				{
+					float step = (hd2 - 60.0f < 40.0f * delta) ? (hd2 - 60.0f) : 40.0f * delta;
+					s.GlobalPosition = s.GlobalPosition + hv.Normalized() * step;
+				}
 				bool touched = false;
 				foreach (PartyMember mm in _party)
 				{
@@ -5110,15 +5128,17 @@ public void RegisterEnemy(Combatant e)
 	// around the seat (user: circle + spread out to hunt): slot i keeps bearing i*60
 	// deg while searching, and the nearest body inside BEE_FIND latches it. No Rng
 	// draws - a fixed fan so the run stream stays put.
-	public void SpawnBees(Vector2 center)
+	public void SpawnBees(Vector2 center, double hunterDps)
 	{
 		_beeDrained = 0;
 		_beesUp = 0;
 		_beeSwarmUp = true;
+			_beeCastDps = hunterDps;
 		for (int i = 0; i < _bees.Count; i++)
 		{
 			double a = System.Math.PI * 2.0 * i / BEE_COUNT;
 			_beeLife[i] = BEE_LASTS;
+				_beeBiteDmg[i] = hunterDps;
 			_beeBite[i] = 0.0;
 			_beeRay[i] = a;
 			_beeTarget[i] = -1L;
@@ -5240,7 +5260,7 @@ public void RegisterEnemy(Combatant e)
 					if (_beeBite[i] <= 0.0)
 					{
 						_beeBite[i] = 1.0; // 10 dmg per SECOND (user): whole-second chomps
-						((Combatant)prey).TakeDamage(BEE_BITE); // flat bite: no crit, no tag lane
+								((Combatant)prey).TakeDamage(_beeBiteDmg[i]); // ROUND 52: the hunter rides the CAST'S scaling (50% of Asper's stats, floored at the 5 dmg/s kit baseline), never a flat constant
 					}
 				}
 			}
@@ -5257,7 +5277,7 @@ public void RegisterEnemy(Combatant e)
 				if (_beeSwarmUp && _beesUp <= 0)
 				{
 					_beeSwarmUp = false;
-					GD.Print("[10thAge] (ult) Swarm of Bees disperses: " + _beeDrained + " prey drained by 6 bites of 5 dmg/s over 10 s");
+					GD.Print("[10thAge] (ult) Swarm of Bees disperses: " + _beeDrained + " prey drained by 6 bites of " + _beeCastDps + " dmg/s over 10 s");
 				}
 			}
 		}

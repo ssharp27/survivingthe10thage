@@ -3537,3 +3537,51 @@ ROUND 46 CODE + ART LAP (2026-12-10) - user-driven fixes from the Lv 29-31 hand-
 - STILL OWED (unchanged): ROUND-31 freeze/contact + card-text verdicts (+25% VERIFIED via user log 2026-12-12),
   docs/fx-style-guide.md veto; fog_sigil stays DEAD.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
+## ROUND 52 (2026-12-12) - melee SWAT fix + bee scaling law + waiting-bee homing + jump freeze + ranged-spawn fold (hand-play 2026-12-12)
+
+- USER HAND-PLAY VERDICTS PAID THIS LAP: swat DESTROYS missiles but "doesn't play the attack animation" (Mosiah);
+  bee transfer/downed-for-good/temp-bee all WORK; complaint: "when all party members have a bee already, the bee
+  is automatically being grabbed by Asper" -> "the player should always have to run to pick up the bees" + "have
+  the bees slowly fly towards the player"; Keeko freeze: contact+projectiles VERIFIED correct, but "enemies that
+  jump still try to jump, so that needs to be frozen too"; enemy scaling: missiles scale too hot -> halve projectile
+  SCALING + cut ranged spawn share 25% folded into melee (same total spawns).
+- SWAT ROOT CAUSE (Mosiah no-anim): the rapier lane does lane[0] = best and ((Combatant)hit).TakeDamage - with the
+  missile pseudo-prey the cast is NULL -> exception aborted the commit mid-lane AFTER the smashes had fired (hence
+  destroy-with-no-FX and a hidden unobserved error every swat). FIX: lane foreach casts once, null casts continue.
+- DAGGER RAIL: Brook's first jab (like the claw, ROUND 51) returns before the shared swat - added the same pick INSIDE
+  the rail: no prey -> twinAim AT the nearest shatterable missile, corridor smashes, stab art poses, beat burns
+  honestly. Baldrun cleaver + Mosiah rapier already swat via the shared guard (ROUND 50).
+- BEE LAW (Game.cs + PartyMember.cs): (1) SpawnInsect's SPAWN-TIME instant borrow REMOVED - a vigil ALWAYS waits
+  now; the touch-gated waiting leg (ROUND 49) still passes/loans on contact. (2) waiting bees DRIFT toward the leader
+  at 40 px/s with a 60 px stop ring - OUTSIDE HELPER_PICK (24 px), so drifting never self-claims: the player still
+  runs to brush it (assistant knobs, retunable). (3) passive bee volley now fans 1+HALF his extra-shot ranks
+  (Strikes()-1 halved, floor) with HALF his pierce ranks per bolt - same 0.16 rad longbow wedge; dmg stays the half-roll
+  (already the 50%-of-stats law). (4) ULT swarm scales: hunter dmg/s = max(5, HALF of EffDamage/EffCooldown) captured
+  at CAST time into per-bee _beeBiteDmg (+ _beeCastDps for honest cast/dispersal prints) - baseline ~10/s rate keeps the
+  kit's 5 dmg/s at Lv-fresh Asper, grows after. Hunter COUNT stays 6 (kit number + pool size) - owed hand-play verdict.
+- JUMP FREEZE (Enemy.cs): the fastgoblin/wolf2 COIL-AND-SPRING machine now holds its whole beat while frozen
+  (no clock drain, no state change, no rig hop arc) - "enemies that jump still try to jump" was the animation/state
+  gap (the body already never advanced mid-lunge).
+- ENEMY SCALING LEVERS: (1) Enemy._spawnStamp: rangedDamage += dmgAdd * 0.5f - the clock's damage step runs at HALF on
+  the ranged leg only (contact keeps the full step; user numbers stay the BASE). (2) RANGED FOLD LAW (Director.cs,
+  RANGED_FOLD_CH = 0.25): a ranged pick answers its MELEE TWIN 25% of the time - riderbow->rider, mage/mage2->hobgoblin -
+  at four sites: rider packs now QUARTER bow (6 sword + 2 bow on late packs), stage mage cadence folds, horde swarm pool
+  folds, ring volley family folds. Same spawn COUNT/budget, fewer missiles. Test-room lane untouched (bench).
+- //T// audit post-patch: Game 41 / PartyMember 45 / Enemy 1 / Boss+Pickup+Combatant+Director 0 - intact.
+- BUILD FLOOR: exit=0, 0 errors, only the 5 known warnings (first attempt green).
+- PAIR: dll 1,292,800 B sha1 20bc7c36eaae / pdb 644,716 B sha1 9973dfb9a1f4 FULL lane -> 6/6 UT slots
+  + WT mono lanes; mirror refresh byte-equal x3 (Game.cs 571,883 B, PartyMember.cs 238,856 B, Enemy.cs 77,239 B,
+  Director.cs 56,122 B).
+- SEAT PD635 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL before summarizing, but the log
+  shows the march COMPLETED: 324,053 B out / 0 B err, 4,978 lines, ALL THREE valve lines, VICTORY stage 1 level 48,
+  camp reached; NEW-law evidence IN LOG: 5x "(mage) RANGED FOLD: a hobgoblin takes the mage's slot" + late rider
+  packs "6 sword + 2 bow wolf riders" (quarter bow live). ZERO error-ish lines. -> NEXT FRESH SEAT VALVE **PD636**.
+- HAND-PLAY OWED (this lap): swat lunge ART now plays (Mosiah/Brook), bee homing crawl feel + brush-claim (no auto-
+  grab when all hold bees), bee volley fan (needs his multistrike ranks - rare cards, verdict may need a focused run),
+  ult swarm dps read, jumper frozen mid-coil/hop under Rewrite Reality, missile damage read late-run (Lv 40+), fold
+  visible on screen (fewer mages/bow riders, same pressure), plus ROUND-51 owed: melee growth read (Athios not in the
+  tested run - redo), ring-wave 10 s closes, rider arrowhead V, 250 ceiling Lv 100+ reading.
+- STILL OWED (unchanged): ROUND-31 freeze/contact + card-text verdicts (+25% VERIFIED via user log 2026-12-12; freeze
+  contact NOW VERIFIED this lap by user - card-text wording STILL owed), docs/fx-style-guide.md veto; Mosiah flip
+  review deferred; fog_sigil stays DEAD.
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.

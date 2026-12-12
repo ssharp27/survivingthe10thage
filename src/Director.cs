@@ -38,6 +38,7 @@ public partial class Director : Godot.Node2D
         const float RIDER_PACK_CH = 0.05f; // per-spawn-roll chance a sword/bow pack enters on a tier-3+ leg (assistant pick: 0.16 TPKed Bruno, 0.08 still bled; retunable post-playtest)
         int _hobsSinceMage = 0; // USER RULE: one mage per two hobgoblin spawns
         const float MAGE2_CH = 0.5f; // 2026-11-13: chance each mage entry becomes the mage2 ICE-SPIKE twin (the user asked to DUPLICATE the mage - 50/50 is the assistant pick, retunable)
+        const float RANGED_FOLD_CH = 0.25f; // ROUND 52 (user 2026-12-12): "reduce the amount of ranged enemies by 25% but fold that into spawning melee enemies instead" - a RANGED pick answers its MELEE TWIN this often: same spawn count, fewer missiles
         // TIER-4 OGRE (user 2026-11-05: this map's only tier-4 creature): per-spawn-roll
         // chance an ogre lumbers in on a tier-4+ leg. Budgeted ORDINARY spawn like the
         // rider rolls, so the cap binds it. Assistant-picked cadence knob.
@@ -329,7 +330,7 @@ public partial class Director : Godot.Node2D
             pk += 1; // keep the sword/bow split even
         for (int i2 = 0; i2 < pk; i2++)
         {
-            bool sword = i2 < pk / 2;
+            bool sword = i2 < pk - pk / 4; // ROUND 52 RANGED FOLD: only a QUARTER of the pack nocks (was half) - same pack count, fewer bow riders
             Vector2 p2 = at + new Vector2((i2 % 2) * 56.0f - 28.0f, (i2 / 2) * 56.0f - 28.0f);
             if (g.GetLeader() != null && p2.DistanceTo(g.GetLeader().GlobalPosition) < 260.0f)
                 continue; // near-party guard per body, same discipline as Spawn()
@@ -346,7 +347,7 @@ public partial class Director : Godot.Node2D
             g.RegisterEnemy(e2);
             g.AddChild(e2);
         }
-        GD.Print("[10thAge] (rider) tier-3 pack enters: " + (pk / 2) + " sword + " + (pk / 2) + " bow wolf riders on one bearing");
+        GD.Print("[10thAge] (rider) tier-3 pack enters: " + (pk - pk / 4) + " sword + " + (pk / 4) + " bow wolf riders on one bearing");
     }
 
     private void SpawnMage(Game g, Vector2 at, float hordeScale, int tier)
@@ -354,6 +355,25 @@ public partial class Director : Godot.Node2D
         Vector2 p2 = at + new Vector2(0.0f, 90.0f); // ride just south of the hob that funded it (assistant pick)
         if (g.GetLeader() != null && p2.DistanceTo(g.GetLeader().GlobalPosition) < 260.0f)
             return; // near-party guard
+            // ROUND 52 RANGED FOLD LAW: a quarter of the mage cadence entries answer the MELEE TWIN
+            // (hobgoblin) instead - the "one mage per two hobs" cadence stays, but the screen keeps
+            // its spawn count with fewer missiles. One Rng draw per entry, like every other proc.
+            if (GD.Randf() < RANGED_FOLD_CH)
+            {
+            	Enemy fb = new Enemy();
+            	fb.kind = "hobgoblin";
+            	fb.maxHp = 60.0f * hordeScale;
+            	fb.hp = fb.maxHp;
+            	fb.speed = 100.0f;
+            	fb.contactDamage = 3.0f;
+            	fb.xpValue = 3.0f;
+            	fb.GlobalPosition = p2;
+            	fb._spawnStamp(g, true);
+            	g.RegisterEnemy(fb);
+            	g.AddChild(fb);
+            	GD.Print("[10thAge] (mage) RANGED FOLD: a hobgoblin takes the mage's slot");
+            	return;
+            }
         Enemy e2 = new Enemy();
         e2.kind = (float)GD.Randf() < MAGE2_CH ? "mage2" : "mage"; // 2026-11-13: each mage entry FLIPS the twin; one Rng draw per ENTRY shifts the run stream downstream, like every other proc
         float bump = 1.0f; // tier-4 placeholder bump retired (real tier-4 bodies entered)
@@ -507,6 +527,11 @@ public partial class Director : Godot.Node2D
                 if (hordeTier >= 4)
                     pn += 2; // tier-4 unlocks stack on top
                 k = pool[(int)GD.RandRange(pn - 1, 0)];
+			// ROUND 52 RANGED FOLD LAW (user 2026-12-12): 25% of ranged pool picks answer their MELEE
+			// TWIN instead (riderbow -> the same mount without the bow; mage/mage2 -> hobgoblin). Same
+			// count, same budget, one extra Rng draw per fold (documented run-stream shift).
+			if ((k == "riderbow" || k == "mage" || k == "mage2") && GD.Randf() < RANGED_FOLD_CH)
+				k = (k == "riderbow") ? "rider" : "hobgoblin";
             }
             float hp = 30.0f, spd = 90.0f, contact = 2.0f, ranged = 0.0f, xp = 1.0f; // tier-1 goblin card (USER numbers)
             if (k == "goblin2") { hp = 25.0f; spd = 100.0f; contact = 2.0f; }
@@ -626,6 +651,9 @@ public partial class Director : Godot.Node2D
             if (vn > vroom)
                 vn = vroom;
             string vk = pool[(int)GD.RandRange(pn - 1, 0)]; // ROUND-44 HANDPLAY (2026-12-09 user: "make sure they're the same kind of enemy"): rolled ONCE per volley, so a band reads as one family
+            // ROUND 52 RANGED FOLD LAW: the volley family folds to its melee twin a quarter of the time
+            if ((vk == "riderbow" || vk == "mage" || vk == "mage2") && GD.Randf() < RANGED_FOLD_CH)
+            	vk = (vk == "riderbow") ? "rider" : "hobgoblin";
             for (int i = 0; i < vn; i++)
             {
                 float a = (float)i / vn * (float)(System.Math.PI * 2.0) + _ringVolleys * 0.26f; // even spokes, offset so the bands interleave

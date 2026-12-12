@@ -2087,15 +2087,19 @@ public partial class PartyMember : Godot.Node2D
 
 				// the member just stamps the fan center (user: circle around Asper)
 
+				// ROUND 52 (user 2026-12-12): "all bees (this includes his ultimate) 50% of Asper's stats as
+				// their scaling" - hunter dmg/s is HALF his stat-scaled damage rate (EffDamage / EffCooldown),
+				// floored at the kit's 5 dmg/s baseline (his baseline rate is ~10/s, so Lv-fresh bees stay honest).
+				double hunterDps = System.Math.Max(5.0, 0.5 * EffDamage() / (double)System.Math.Max(0.25, (double)EffCooldown()));
 			Game g3 = GetParent() as Game;
 
 			if (g3 != null)
 
-				g3.SpawnBees(GlobalPosition);
+				g3.SpawnBees(GlobalPosition, hunterDps);
 
 			GD.Print("[10thAge] (ult) Swarm of Bees: " + displayName +
 
-				" looses 6 hunters in a circle (5 dmg/s each, 10 s) spread out to hunt, gate " +
+				" looses 6 hunters in a circle (" + hunterDps + " dmg/s each, 10 s) spread out to hunt, gate " +
 
 				(int)(ULT_CD_BASE / stat[StatTags.ULT]) + " s");
 
@@ -4268,6 +4272,29 @@ public partial class PartyMember : Godot.Node2D
 
 			double preyD = PickPreyD;
 
+			// ROUND 52 (user 2026-12-12): daggers get the melee missile SWAT too - an empty beat no
+			// longer just drops the seat: with NO prey at all the jab turns toward the nearest shatterable
+			// missile and the corridor SMASH (same corridor law as the body bite) shatters it. Enemies
+			// still always win: this only runs when the pick found nobody.
+			if (prey == null && MeleeRole())
+			{
+				Godot.Node2D dm = pg.NearestSmashBullet(p, reach);
+				if (dm != null)
+				{
+					Vector2 mv = pg.WrapDelta(p, dm.GlobalPosition);
+					twinAim = (mv.Length() < 0.01f) ? new Vector2(1.0f, 0.0f) : mv / mv.Length();
+					twinDmg = RollDamage(pg, weaponDamage); // ONE honest roll for the swat jab
+					twinArm = true; // the stagger twin still arms: it answers whatever comes next beat
+					cdTimer = (float)TWIN_STAGGER;
+					float bandS = (float)(14.0 * stat[StatTags.AREA] * LeaderAreaMul());
+					int smashS = pg.SmashBulletsCorridor(p, twinAim, reach, bandS);
+					if (smashS > 0)
+						GD.Print("[10thAge] (smash) " + displayName + " first dagger swat shatters " + smashS + " missiles"); // bench audit
+					if (_twinLen > 0.0f)
+						PoseStabFx(p, twinAim, _twinLen); // the stab art plays for the swat too
+					return; // the beat is spent on the swat: burn it honestly, like a real first jab
+				}
+			}
 			if (prey == null || preyD > (double)reach)
 
 				return; // an empty clearing never burns the beat
@@ -5547,7 +5574,10 @@ public partial class PartyMember : Godot.Node2D
 
 				{
 
-					((Combatant)hit).TakeDamage(dmg * Strikes()); // MULTISTRIKE: the rapier re-thrusts
+					Combatant hc = (Combatant)hit; // ROUND 52 (user 2026-12-12): the melee SWAT rides the missile through lane[0] for AIM only - the cast answers null
+					if (hc == null)
+						continue; // never bite a bullet: this null TakeDamage was ABORTING the swat commit mid-lane, which is why the lunge played no FX (the smashes had already fired)
+					hc.TakeDamage(dmg * Strikes()); // MULTISTRIKE: the rapier re-thrusts
 
 					pg.TryChainLightning(hit); // Baldrun seat: each skewered body may loose a chain
 

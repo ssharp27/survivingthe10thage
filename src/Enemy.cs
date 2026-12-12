@@ -240,7 +240,7 @@ public partial class Enemy : Combatant
         hp = maxHp;
         contactDamage += (float)dmgAdd;
         if (rangedDamage > 0.0f)
-            rangedDamage += (float)dmgAdd; // the bow rider + mage spike ride the same step
+            rangedDamage += (float)dmgAdd * 0.5f; // ROUND 52 (user 2026-12-12): enemy MISSILE scaling HALVED - "enemy projectiles are scaling to do too much damage"; the clock still fattens bodies and contact keeps its FULL step, only the ranged leg runs at half the step
         if (tier >= 4)
             armour = ARMOUR_T4;
         // the elite lane: 2.5% per SPAWNED BODY, one Rng draw per body like every other proc.
@@ -733,7 +733,15 @@ public partial class Enemy : Combatant
                     // (assistant picks), with a JUMP arc on the visual rig only ("maybe you can
                     // work out a jump animation"), hitbox stays on the floor. Landing re-arms
                     // the rush with a FG_LUNGE_CD breath before the next coil.
-                    if (_fgState == 0)
+                    // ROUND 52 (user 2026-12-12): the SPRING MACHINE is frozen too - "enemies that jump still
+                    // try to jump, so that needs to be frozen too". A pinned jumper holds its coil: no clock
+                    // drain, no state change, no hop arc on the rig - the whole beat replays once the freeze
+                    // spends. (The body never advanced mid-lunge already; the ANIMATION was the gap.)
+                    if (froz)
+                    {
+                    	dir = new Vector2(); // feet planted for the whole frozen beat
+                    }
+                    else if (_fgState == 0)
                     {
                         float fwob = (float)System.Math.Sin(p.X * 0.04 + p.Y * 0.06) * 18.0f; // prowl wobble (assistant pick)
                         dir = (to + new Vector2(fwob * 0.5f, fwob)).Normalized();
