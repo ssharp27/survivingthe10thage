@@ -4642,7 +4642,17 @@ public partial class PartyMember : Godot.Node2D
 
 				prey = altPrey; // re-aim the beat at the NEXT nearest body in reach
 
-				if (prey == null && clawBeat == 0)
+				// ROUND 51 (user 2026-12-12): the CLAW rail gets the melee missile SWAT too - the shared
+				// re-pick below can NEVER reach this kit (the rail returns on its own prey gate first,
+				// which is why "Athios' attack doesn't destroy projectiles" while maul/ring seats did).
+				// Enemies still ALWAYS win: this pick only runs when no body answered the reach gate;
+				// with a shatterable missile in reach the combo OPENS and rakes the lane at it, and the
+				// corridor SMASH already in this rail shatters it.
+				Godot.Node2D clawMissile = null;
+				if (prey == null && MeleeRole())
+					clawMissile = pg.NearestSmashBullet(p, reach);
+
+				if (prey == null && clawMissile == null && clawBeat == 0)
 
 				{
 
@@ -4667,6 +4677,25 @@ public partial class PartyMember : Godot.Node2D
 				clawAim = aimv / aimv.Length(); // unit by division: no normalize drift
 
 				clawLastId = (long)prey.GetInstanceId(); // ledger: GetInstanceId is ulong, this stays long (bee-ledger discipline)
+
+				}
+
+				else if (clawMissile != null)
+
+				{
+
+				// rake AT the missile like a body (unit-division aim, same discipline as the body lane); the
+				// raked-body LEDGER stays UNTOUCHED - a shattered missile is never the "previous victim"
+
+				Vector2 mv = pg.WrapDelta(p, clawMissile.GlobalPosition);
+
+				if (mv.Length() < 0.01f)
+
+				clawAim = new Vector2(1.0f, 0.0f); // missile riding the body: rake the facing line
+
+				else
+
+				clawAim = mv / mv.Length();
 
 				}
 

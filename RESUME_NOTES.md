@@ -3500,3 +3500,40 @@ ROUND 46 CODE + ART LAP (2026-12-10) - user-driven fixes from the Lv 29-31 hand-
 - STILL OWED (unchanged): ROUND-31 freeze/contact + card text verdicts (+25% VERIFIED via user log 2026-12-12),
   docs/fx-style-guide.md veto; fog_sigil stays DEAD.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
+## ROUND 51 (2026-12-12) - roleTag BOOT-FILL fix (Athios Lv32 read 30) + claw-rail missile SWAT + stacked bee-ride spread (hand-play 2026-12-12)
+
+- USER HAND-PLAY REPORT (runs 20261212.110839+ / screenshot 12:02:28): (1) "Athios with 30 attack damage at
+  level 32 ... should be ~40 ... does it only grow after the character is recruited?" (2) "Athios' attack
+  doesn't destroy projectiles." (3) "Asper bees were still overlapping each other on Asper."
+- GROWTH DIAGNOSIS (NO recruit gate exists - answer to the user's question): _party.Add(pm) runs for EVERY
+  roster seat in _EnterTree, so the per-level lane always grew unrecruited seats too. The real bug: the ROUND
+  50 growth lane read m.roleTag RAW, but roleTag only self-fills inside MeleeRole() - and the swat guard's
+  short-circuit ((no prey) && MeleeRole()) almost never ran for melee seats; Athios's CLAW rail returns on its
+  OWN prey gate BEFORE the shared picker, so his tag stayed "" and he grew at ranged +0.5 nearly the whole run:
+  8 base + 31x0.5 + late catch-up = 30 at Lv 32, EXACTLY the screenshot. FIX: pm.MeleeRole() boot-called in
+  the _EnterTree roster loop - every seat's tag fills at boot, +1/lvl lands from Lv 2. Screenshot arithmetic
+  CONFIRMED from the user's own run (base 8 authored, display (int)weaponDamage).
+- CLAW SWAT (PartyMember.cs claw rail): the ROUND 50 shared-commit re-pick can NEVER reach this kit (rail
+  returns on its prey gate first) -> added the pick INSIDE the rail: prey==null && MeleeRole() answers
+  pg.NearestSmashBullet(p, reach); empty-open gate now only returns when BOTH prey and missile are null; new
+  else-if aims clawAim AT the missile (unit division, clawLastId ledger untouched - a missile is never the
+  "previous victim"); the corridor SMASH already in the rail shatters it. Enemies still always win (pick
+  runs only when no body answered reach).
+- BEE OVERLAP (Game.cs ride anchor): borrow/extra path can stack TWO riding bees on Asper at the SAME head
+  anchor. Per-frame ride-rank census over _insects: stacked hosts spread sideways 22 px apart via spreadPx;
+  a lone rider keeps spreadPx 0 so every single-ride position is byte-identical law-wise.
+- //T// audit post-patch: Game 41 / PartyMember 45 / Enemy 1 / Boss+Pickup+Combatant+Director 0 - intact.
+- BUILD FLOOR: exit=0, 0 errors, only the 5 known warnings (first attempt green).
+- PAIR: dll 1,290,752 B sha1 ce6c20d8884d / pdb 643,636 B sha1 4567ed4d6d0f FULL lane -> 6/6 UT slots
+  + WT mono lanes; mirror refresh byte-equal x3 (Game.cs 569,991 B, PartyMember.cs 236,741 B).
+- SEAT PD634 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL before summarizing, but
+  the log shows the march COMPLETED: 337,303 B out / 0 B err, 5,337 lines, ALL THREE valve lines, honest
+  growth line every level, VICTORY stage 1 level 43 | camp reached, ZERO error-ish lines. -> NEXT FRESH SEAT
+  VALVE **PD635**.
+- HAND-PLAY OWED (this lap): melee growth read NOW honest (Athios ~8+31 at Lv 32 - recheck the screenshot
+  mark), claw smashes missiles when alone under a volley, Asper stacked bees side-by-side (22 px apart),
+  ROUND-49 verdicts still owed: bee TRANSFER (holder wakes + passes field bee), downed-ally bee gone-for-good,
+  ring-wave 10 s band closes, rider arrowhead V, 250 ceiling Lv 100+ reading, Mosiah centring flip review (deferred).
+- STILL OWED (unchanged): ROUND-31 freeze/contact + card-text verdicts (+25% VERIFIED via user log 2026-12-12),
+  docs/fx-style-guide.md veto; fog_sigil stays DEAD.
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.

@@ -2894,6 +2894,14 @@ public void RegisterEnemy(Combatant e)
 			if (n is PartyMember pm)
 			{
 				_party.Add(pm);
+				// ROUND 51 (user 2026-12-12): BOOT-FILL the roleTag for every roster seat - MeleeRole()
+				// self-fills from displayName on first call, and the growth lane below reads roleTag at
+				// EVERY level-up. Without this boot call a melee seat whose commit never reaches the
+				// shared swat gate (Athios's claw rail returns on its own prey gate first) kept an EMPTY
+				// tag and grew at the ranged +0.5 rate - his Lv 32 read 30 instead of ~39 (user screenshot
+				// 2026-12-12). Seats all ride _party from _EnterTree, so growth was NEVER recruit-gated:
+				// the tag fill is the whole miss. Explicit tscn roleTag lines still win over the self-fill.
+				pm.MeleeRole(); // fill-once accessor call: no side effect beyond seeding roleTag
 				if (pm.isLeader)
 					_leader = pm;
 				// field-recruit rule (user 2026-10-20): only the Leader starts in the
@@ -4993,8 +5001,24 @@ public void RegisterEnemy(Combatant e)
 				// 2026-11-09 (user: passive bees need the SAME head-float as the ult swarm): the fixed
 				// 26 px ride becomes the bee anchor law - head lift + sway + bob, per-slot phase from
 				// the ride clock + slot index (world time only, no real-time leak)
-				float iph = (float)(INSECT_LASTS - _insectLife[i]); // seconds riding: bob phase
-				s.GlobalPosition = host.GlobalPosition + new Vector2((float)System.Math.Sin(iph * 2.1 + (float)i * 1.7f) * 0.8f, -(float)INSECT_HEAD_LIFT + (float)System.Math.Sin(iph * 6.0 + (float)i * 1.7f) * (float)BEE_BOB_PX);
+				// ROUND 51 (user 2026-12-12): "Asper bees were still overlapping each other on Asper" -
+				// the borrow/extra path can stack a SECOND riding bee on one host, and every ride sat at
+				// the SAME head anchor. Stacked hosts now spread SIDEWAYS per ride rank (a lone rider keeps
+				// its exact anchor, so every single-ride position is byte-unchanged law-wise).
+				int rideRank = 0;
+				int rideTotal = 0;
+				for (int j = 0; j < _insects.Count; j++)
+				{
+					if (_insects[j].GlobalPosition.X >= -8000.0f && _insectOwner[j] == _insectOwner[i])
+					{
+						if (j < i)
+							rideRank++;
+						rideTotal++;
+					}
+				}
+				float spreadPx = (rideTotal > 1) ? (float)(rideRank - (rideTotal - 1) * 0.5) * 22.0f : 0.0f;
+				float iph = (float)(INSECT_LASTS - _insectLife[i]); // seconds riding: bob phase // ROUND 51: stacked rides spread sideways via spreadPx (lone riders keep 0)
+				s.GlobalPosition = host.GlobalPosition + new Vector2(spreadPx + (float)System.Math.Sin(iph * 2.1 + (float)i * 1.7f) * 0.8f, -(float)INSECT_HEAD_LIFT + (float)System.Math.Sin(iph * 6.0 + (float)i * 1.7f) * (float)BEE_BOB_PX);
 				_insectCd[i] -= delta;
 				if (_insectCd[i] > 0.0)
 				continue; // shot window still open
