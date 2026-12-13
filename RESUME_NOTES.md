@@ -3701,3 +3701,35 @@ SEAT PD638 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL 
   (subagent whole-game reviews -> docs/agent-review-round46.md, do NOT commit or act on it), fog_sigil stays DEAD.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit
   UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
+## ROUND 56 (2026-12-13) - scoped perf/code-review pass while the user was away (explicit request 2026-12-13)
+
+- USER REQUEST: "run a pass over the current code and performance to see if there's any improvements that can be made"
+  while away 30-60 min. Scoped review pass: TWO provably-safe allocation gates shipped; everything else deliberately
+  NOT touched. NO timing claims: headless seats are SMOKE only, nothing here is a measured perf win (the ROUND-44
+  perf-pass DEFERRAL law stays in force - these are structural no-semantics-change edits, not balance or gameplay).
+- GATE 1 (Enemy.cs): the hurt-flash / frost / white chain wrote a FRESH Color into the same modulate EVERY frame for
+  EVERY live body - at the ~250-body ceiling that is ~250 wrapper allocations + setter calls per frame while the paint
+  never changes. State (0 flash | 1 frost | 2 white) is computed per frame (hurtFlash decrement stays unconditional);
+  the assignment only runs when the STATE CHANGES. Visual output identical, no paint law touched, elite pulse still
+  after it. Field _paintSeen starts at 2 (white) - fresh bodies already carry white.
+- GATE 2 (Boss.cs): same white-write churn on the four boss bodies: _bossPaintWhite flag skips the per-frame white
+  Modulate while the body is already white; telegraph 3x windup and the R54 hurt-flash red both clear the flag so the
+  white repaint happens exactly once when they spend. Dance kinds keep their beats (gate is paint-only).
+- CONSIDERED AND SKIPPED (honest): GetParent() cast per body/frame (O(1)), kind == string lanes (~2.5k compares/frame
+  at the ceiling, noise vs draw cost), linked-list separation (already O(n) neighbours), fixed pools (dash/bee/shot)
+  (no per-frame allocs), GD.Load art paths (engine-cached). Nothing else worth risking a semantics bug.
+- //T// audit post-patch: Game 41 / PartyMember 45 / Enemy 1 / Boss+Pickup+Combatant+Director 0 - intact.
+- BUILD FLOOR: exit=0, 0 errors, only the 5 known warnings (first attempt green this lap).
+- PAIR: dll 1,294,336 B sha1 60a3de96920f / pdb 645,576 B sha1 0d49ad8a1f14 FULL lane -> 6/6 UT slots + WT mono
+  lanes; mirror refresh byte-equal x3 (Enemy.cs 78,940 B, Boss.cs 33,022 B, rest unchanged since ROUND 55).
+- SEAT PD639 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL before summarizing, but the log
+  shows the march COMPLETED: 351,446 B out / 0 B err, 5,434 lines, ALL valve lines, VICTORY stage 1 level 45, camp +
+  run-summary up; ZERO error-ish lines. -> NEXT FRESH SEAT VALVE **PD640**.
+- HAND-PLAY OWED: the gates are visual-state refactors - flash/frost/white must READ identical (spot-check hit flash
+  on horde + boss, frost tint under Rewrite Reality still paints on charging bodies); plus everything owed since
+  ROUND 55 (ring family mix, 0.6 crawl, wider V, Mosiah centred flip, Stack ~105 px, GREEN dash trail, jumper freeze
+  STILL untested, fx-style-guide keep/kill verdict).
+- STILL OWED (unchanged): docs/fx-style-guide.md veto, AGENT FEEDBACK LAP (subagent whole-game reviews -> docs/agent-review-round46.md,
+  do NOT commit or act on it), fog_sigil stays DEAD.
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit
+  UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.

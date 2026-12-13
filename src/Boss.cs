@@ -30,6 +30,7 @@ public partial class Boss : Combatant
 
     float _eventTimer = 3.0f;
     bool _telegraph = false;
+    bool _bossPaintWhite = false; // ROUND 56: modulate already white? skip the per-frame white-write churn
     float _ringOffset = 0.0f;
     int _phase = 0;
     float _contactCd = 0.0f;
@@ -311,11 +312,15 @@ public partial class Boss : Combatant
             {
                 hurtFlash -= delta;
                 _body.Modulate = new Color(2.2f, 1.4f, 1.4f); // hurt flash rides the boss plate (assistant pick: horde's colour)
+                _bossPaintWhite = false; // red owns the modulate now: the white gate must repaint once it spends
             }
             else
                 hurtFlash -= delta; // spend the clock under the wind-up so a hit mid-telegraph cannot stack a second beat
         }
-        else if (!_telegraph)
+        else if (!_telegraph && !_bossPaintWhite)
+        {
+        }
+            _bossPaintWhite = true;
             _body.Modulate = new Color(1.0f, 1.0f, 1.0f); // Rewrite Reality (2026-12-06 law): boss-type bodies are never frozen, so they never wear the frost paint
 
         // body-check the NEAREST live member, not the Leader specifically: the boss
@@ -365,6 +370,7 @@ public partial class Boss : Combatant
         {
             _telegraph = true;
             _body.Modulate = new Color(3.0f, 3.0f, 3.0f);
+            _bossPaintWhite = false; // the 3x wind-up owns the modulate
             _eventTimer = 0.7f; // telegraph window, then the attack fires
             return;
         }
@@ -372,6 +378,7 @@ public partial class Boss : Combatant
         // the telegraph flash ends with the volley: without this reset the boss stays
         // blown-out white forever after its first wind-up
         _body.Modulate = new Color(1.0f, 1.0f, 1.0f);
+        _bossPaintWhite = true;
         _eventTimer = 2.2f - 0.3f * (float)_phase;
         _ringOffset += 0.35f;
 

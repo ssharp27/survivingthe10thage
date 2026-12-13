@@ -49,6 +49,7 @@ public partial class Enemy : Combatant
     public double anchorT = 0.0; // seconds into the run at which that tier JOINS the stage
     public int armour = 0;       // flat incoming soak, paid in the TakeDamage override below
     public bool elite = false;   // ROUND 14 ELITE lane (user: 2.5% of spawned bodies)
+    private int _paintSeen = 2; // ROUND 56: last paint state (0 flash | 1 frost | 2 white); fresh bodies start at the white the engine already carries
     // Tier gates mirror the beat table (Game.BEAT_T / BEAT_TIER): the tier-3 gate moved 540 ->
     // 420 s, so tier 2 and tier 3 share the 420 s anchor; the ogres (tier 4) anchor 840 s.
     private static double T23_ANCHOR = 420.0; // tier-2/3 entry mark (USER gate move)
@@ -470,29 +471,43 @@ public partial class Enemy : Combatant
         // returns, so a charging-pack body (and any lane that owns an early return) NEVER painted a hit
         // - or the frost tint. The chain now runs right after the pause guards, above every lane fork;
         // the elite pulse below still owns the last word on its rim (order vs the chain unchanged).
+        // ROUND 56 PERF GATE (scoped review pass 2026-12-13): the three-way paint chain wrote a FRESH
+        // Color into the same modulate every frame for EVERY live body - at the ~250-body ceiling that is
+        // ~250 wrapper allocations + setter calls per frame while the paint never changes. The STATE is
+        // computed every frame (decrement stays unconditional); the assignment only runs when the state
+        // CHANGES. Visual output identical, no paint law touched, elite pulse below still owns its rim.
+        int _wantPaint = hurtFlash > 0.0f ? 0 : (froz ? 1 : 2); // 0 flash | 1 frost | 2 white
         if (hurtFlash > 0.0f)
-        {
             hurtFlash -= delta;
-            if (_spr != null)
-                _spr.Modulate = new Color(2.2f, 1.4f, 1.4f); // painted art flashes too
-            else
-                _body.Modulate = new Color(2.2f, 1.4f, 1.4f);
-        }
-        else if (froz)
+        if (_wantPaint != _paintSeen)
         {
+            _paintSeen = _wantPaint;
+            if (_wantPaint == 0)
+            {
+                if (_spr != null)
+                    _spr.Modulate = new Color(2.2f, 1.4f, 1.4f); // painted art flashes too
+                else
+                    _body.Modulate = new Color(2.2f, 1.4f, 1.4f);
+            }
+            else if (_wantPaint == 1)
+            {
             // Rewrite Reality frost (user 2026-11-14: "give all enemies a dark blue tint when frozen in time"):
             // pinned bodies wear a dark-blue paint (assistant tint pick, retune by eye); the hurt-flash
             // branch above still wins while a hit is blowing, and the white reset below restores as the
             // freeze clock drains. Paint only - the FULL-freeze gate law (movement + attacks, 2026-12-06) is untouched.
-            if (_spr != null)
-                _spr.Modulate = new Color(0.45f, 0.55f, 1.3f, 1.0f);
+                if (_spr != null)
+                    _spr.Modulate = new Color(0.45f, 0.55f, 1.3f, 1.0f);
+                else
+                    _body.Modulate = new Color(0.45f, 0.55f, 1.3f, 1.0f);
+            }
             else
-                _body.Modulate = new Color(0.45f, 0.55f, 1.3f, 1.0f);
+            {
+                if (_spr != null)
+                    _spr.Modulate = new Color(1.0f, 1.0f, 1.0f);
+                else
+                    _body.Modulate = new Color(1.0f, 1.0f, 1.0f);
+            }
         }
-        else if (_spr != null)
-            _spr.Modulate = new Color(1.0f, 1.0f, 1.0f);
-        else
-            _body.Modulate = new Color(1.0f, 1.0f, 1.0f);
             // ALWAYS-FACE law (user 2026-11-12 hand-play: "all enemies' art should flip/rotate to
             // face the character at all times. I've noticed the newer wolves, riders and ogres all
             // face one static direction"): EVERY stage-1 canvas is authored facing LEFT (checked by
