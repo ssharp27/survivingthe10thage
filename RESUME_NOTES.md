@@ -3617,3 +3617,45 @@ SEAT PD636 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL 
   rider arrowhead V + 250 ceiling Lv 100+ reading, Athios growth rerun; fog_sigil stays DEAD.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit
   UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
+## ROUND 54 (2026-12-13) - ring wave follow + crawl + horde/boss hit flash + Baldrun facing (hand-play 2026-12-13)
+
+- USER HAND-PLAY VERDICTS SIGNED OFF THIS LAP: Alvora/Stack new sheets OK ("may need some size adjustments but they
+  are fine for now"); Alvora centring fine for now; melee SWAT working; bee homing crawl good; bee volley fan fine;
+  ULT swarm good; melee growth good; missile damage + fold pressure "much better, a lot less ranged spam".
+- RING WAVE (Director.cs), user: "First wave spawns but second one doesn't... second wave might be spawning on where
+  the first one spawns instead of following the player. They also need to move much slower": (1) volley bands re-SNAP
+  _ringCen to the LIVE camera centre at each volley - the old open-time snapshot left bands 2 + 3 ringing a dead
+  anchor off-screen once the squad walked away (ShiftWorld re-anchor hook stays honest under the law). (2) vreach
+  FLOORED at 300 px: on smaller windows the walking-in reach put whole volleys inside the 260 px near-party guard
+  and the ENTIRE volley skipped - the direct "second wave never spawns" read. (3) RING_WALK_MUL = 0.4: SpawnHordeCardBody
+  grew a speedMul leg (default 1.0 keeps swarm + charging-pack at card speed); both ring bands walk at 40 % of card
+  speed. Assistant pick, retunable by eye.
+- HIT FLASH (Enemy.cs + Boss.cs), user: "enemies that spawn in the waves don't flash when hit like normal enemies do.
+  Bosses/mini-bosses also don't flash when hit and they should": (1) Enemy.cs - the hurt-flash / frost / white chain
+  sat at the TAIL of _Process BELOW the chargeRun/reaper/escort returns, so bodies on early-return lanes NEVER painted
+  a hit (or the frost tint). Chain hoisted right after the pause guards, above every lane fork; the elite pulse keeps
+  the last word on its rim. (2) Boss.cs - the shared rail already armed hurtFlash but the Boss modulate chain never
+  painted it: added the same overbright red read, gated on !_telegraph so the 3x wind-up flash keeps its whole beat
+  (hit clock merely spent under a wind-up). Game.cs decay scan covers registry members including bosses - unchanged.
+- BALDRUN FACING (PartyMember.cs), user: "his art is flipped incorrectly in game": the repo sheet is the user's own
+  hand-mirrored drop (ROUND 46 byte-verified it as the exact horizontal mirror of the shipped sheet, and the SHIPPED
+  sheet needed the old flipH = true to read right-facing). The mirrored sheet already faces right like every other
+  seat, so flipH = true was a SECOND mirror - the draw lane walked him backwards. flipH = false; PNG + sidecar stay
+  byte-true. Triple-pasted comment block in the branch deduped on the same lap.
+- //T// audit post-patch: Game 41 / PartyMember 45 / Enemy 1 / Boss+Pickup+Combatant+Director 0 - intact.
+- BUILD FLOOR: exit=0, 0 errors, only the 5 known warnings.
+- PAIR: dll 1,293,824 B sha1 5e3b71d79dbf / pdb 645,012 B sha1 df8f604ddace FULL lane -> 6/6 UT slots + WT mono lanes;
+  mirror refresh byte-equal x3 (Director.cs 57,773 B, Enemy.cs 77,890 B, Boss.cs 32,612 B, PartyMember.cs 239,534 B).
+- SEAT PD637 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL before summarizing, but the log
+  shows the march COMPLETED: 306,531 B out / 0 B err, 4,744 lines, ALL valve lines, VICTORY stage 1 level 38, camp +
+  run-summary up; NEW-law evidence IN LOG: ring wave lines form COMPLETE open->close pairs (no wave left dangling);
+  ZERO error-ish lines. -> NEXT FRESH SEAT VALVE **PD638**.
+- HAND-PLAY OWED (this lap): ring wave re-read (bands FOLLOW the player + crawl at 0.4 - retune if too slow/too slow),
+  boss + mini-boss flash read, wave/charging-pack body flash read, Baldrun faces RIGHT at rest now, ring-wave 10 s
+  band closes visibly, jumper freeze STILL UNTESTED (user skipped it this pass), plus older owed: rider arrowhead V,
+  250 ceiling Lv 100+ reading.
+- STILL OWED (unchanged): ROUND-31 card-text wording, docs/fx-style-guide.md veto, Mosiah flip/centring review (deferred),
+  AGENT FEEDBACK LAP owed (subagent whole-game reviews -> docs/agent-review-round46.md, do NOT commit or act on it),
+  fog_sigil stays DEAD.
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit
+  UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.

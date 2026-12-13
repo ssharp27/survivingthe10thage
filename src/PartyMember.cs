@@ -1047,25 +1047,16 @@ public partial class PartyMember : Godot.Node2D
 
 			// (the PNG and its .import sidecar stay byte-true)
 
-			// rim stays MEASURED at 45 px: the rim pin is canvas-space, scale-invariant
-
-			// bear + hammer face the other way in the user's drop: sprite flip only
-
-			// (the PNG and its .import sidecar stay byte-true)
-
-			// rim stays MEASURED at 45 px: the rim pin is canvas-space, scale-invariant
-
-			// bear + hammer face the other way in the user's drop: sprite flip only
-
-			// (the PNG and its .import sidecar stay byte-true)
-
 			miniRim = 45.0f;
 
-			// ROUND 46 facing (user 2026-12-10 hand-play): the sheet in the repo is now the user's OWN
-			// hand-mirrored drop, byte-verified as the exact horizontal mirror of the shipped sheet. The
-			// sprite flip STAYS: art x flip lands on the look the user has actually been playing, and the
-			// bear/hammer still read against the walk direction once Game.cs mirrors Scale.X.
-			flipH = true;
+			// ROUND 54 facing (hand-play 2026-12-13: "his art is flipped incorrectly in game"): the sheet
+			// IN THE REPO is the user's own hand-mirrored drop (ROUND 46 byte-verified it as the exact
+			// horizontal mirror of the shipped sheet, and the shipped sheet needed the old flipH = true to
+			// read RIGHT-facing). The mirrored sheet ALREADY faces right like every other seat, so the
+			// sprite flip was a SECOND mirror - the draw lane walked him backwards. flipH drops; the PNG
+			// and its .import sidecar stay byte-true. (The triple-pasted comment block above was deduped
+			// on the same lap.)
+			flipH = false;
 
 		}
 

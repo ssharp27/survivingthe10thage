@@ -300,7 +300,22 @@ public partial class Boss : Combatant
         // the frost paint lane is now DEAD - every boss kind restores white per frame instead. The skip
         // during a non-dance telegraph window so the 3x wind-up flash keeps its whole beat is kept, and
         // the dance kinds never set _telegraph so their per-frame white restore is safe there. Paint only.
-        if (!_telegraph)
+        // ROUND 54 HURT FLASH (hand-play 2026-12-13: "bosses/mini-bosses also don't flash when hit and
+        // they should"): the shared Combatant rail ALREADY arms hurtFlash on every damage line - the
+        // Boss class just never painted it. Same overbright red read as the horde chain; the 3x telegraph
+        // wind-up flash keeps its whole beat: while _telegraph owns the modulate the hit clock is merely
+        // spent, never painted over. Game.cs decays this field per frame too - same double-decay as Enemy.
+        if (hurtFlash > 0.0f)
+        {
+            if (!_telegraph)
+            {
+                hurtFlash -= delta;
+                _body.Modulate = new Color(2.2f, 1.4f, 1.4f); // hurt flash rides the boss plate (assistant pick: horde's colour)
+            }
+            else
+                hurtFlash -= delta; // spend the clock under the wind-up so a hit mid-telegraph cannot stack a second beat
+        }
+        else if (!_telegraph)
             _body.Modulate = new Color(1.0f, 1.0f, 1.0f); // Rewrite Reality (2026-12-06 law): boss-type bodies are never frozen, so they never wear the frost paint
 
         // body-check the NEAREST live member, not the Leader specifically: the boss

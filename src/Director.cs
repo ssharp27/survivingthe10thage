@@ -39,6 +39,7 @@ public partial class Director : Godot.Node2D
         int _hobsSinceMage = 0; // USER RULE: one mage per two hobgoblin spawns
         const float MAGE2_CH = 0.5f; // 2026-11-13: chance each mage entry becomes the mage2 ICE-SPIKE twin (the user asked to DUPLICATE the mage - 50/50 is the assistant pick, retunable)
         const float RANGED_FOLD_CH = 0.25f; // ROUND 52 (user 2026-12-12): "reduce the amount of ranged enemies by 25% but fold that into spawning melee enemies instead" - a RANGED pick answers its MELEE TWIN this often: same spawn count, fewer missiles
+        const float RING_WALK_MUL = 0.4f; // ROUND 54 (hand-play 2026-12-13, ring wave): "they also need to move much slower" - a ring band walks at this fraction of its card speed (assistant pick, retune by eye)
         // TIER-4 OGRE (user 2026-11-05: this map's only tier-4 creature): per-spawn-roll
         // chance an ogre lumbers in on a tier-4+ leg. Budgeted ORDINARY spawn like the
         // rider rolls, so the cap binds it. Assistant-picked cadence knob.
@@ -567,6 +568,11 @@ public partial class Director : Godot.Node2D
     // RegisterHordeBody lane like swarm bodies - never counted, exactly like the boss nodes.
     private Enemy SpawnHordeCardBody(Game g, string kind, float hordeScale, Vector2 at)
     {
+        return SpawnHordeCardBody(g, kind, hordeScale, at, 1.0f); // card speed: charging pack + swarm lanes
+    }
+
+    private Enemy SpawnHordeCardBody(Game g, string kind, float hordeScale, Vector2 at, float speedMul)
+    {
         Enemy e = new Enemy();
         e.kind = kind;
         float hp = 30.0f, spd = 90.0f, contact = 2.0f, ranged = 0.0f, xp = 1.0f;
@@ -583,7 +589,7 @@ public partial class Director : Godot.Node2D
         else if (kind == "ogre2") { hp = 440.0f; spd = 55.0f; contact = 8.0f; xp = 10.0f; }
         e.maxHp = hp * hordeScale;
         e.hp = e.maxHp;
-        e.speed = spd;
+        e.speed = spd * speedMul; // ROUND 54: ring wave bands crawl (hand-play: "they need to move much slower"); default 1.0 keeps every other lane at card speed
         e.contactDamage = contact;
         e.rangedDamage = ranged;
         e.xpValue = xp;
@@ -601,8 +607,10 @@ public partial class Director : Godot.Node2D
     // edge) and arms _ringVolleys; mid-wave the Director hook calls it at each _ringDue, firing
     // one fresh tiered band walking inward (user 2026-12-06: volleys at 0/+10/+20 s). The volley
     // pool clamps to LIVE g.GetHordeTier() at volley time - if the stage just unlocked tier 3,
-    // the closing bands can carry riders/mages. Bands centre on _ringCen, the squad snapshot at
-    // the open, so the read is "closing on the player", not on a drifting camera. No deadline:
+    // the closing bands can carry riders/mages. Bands RE-SNAP _ringCen to the live camera centre at
+    // EVERY volley (ROUND 54 hand-play fix: the frozen snapshot left later bands ringing a dead anchor
+    // off-screen once the squad moved on - "spawning where the first one spawns, not following the player").
+    // The read is closing on the player literally now. No deadline:
     // the wave owns _ringDue and closes when _ringVolleys hits 0; HORDE_EVENT_EVERY (60 s)
     // outruns the wave's 20 s span, so the schedule never opens a second style mid-wave.
     // Bodies stay budget-free (RegisterHordeBody law). Ring GEOMETRY is even-spaced and Rng-free
@@ -634,6 +642,11 @@ public partial class Director : Godot.Node2D
         Vector2 half = g.GetVisibleHalfExtents();
         if (_ringVolleys > 0)
         {
+            // ROUND 54 (hand-play 2026-12-13): "the second wave might be spawning on where the first one
+            // spawns instead of following the player" - a frozen open-time snapshot left the later bands
+            // ringing a dead anchor OFF-SCREEN once the squad walked away. Each volley RE-SNAPS the anchor
+            // to the live camera centre: the wave follows the player.
+            _ringCen = cen;
             // volley mode: one tiered band walking inward, pool clamped to the LIVE tier at volley time
             _ringVolleys--;
             int tier = (int)g.GetHordeTier();
@@ -646,6 +659,11 @@ public partial class Director : Godot.Node2D
                 pn += 2; // tier-4 unlocks stack on top
             int vn = 8 + _ringVolleys * 2; // each volley thickens slightly as the wave closes (assistant pick)
             float vreach = (half.X + half.Y) * 0.5f + 30.0f - _ringVolleys * 55.0f; // the band walks inward toward the squad
+            // ROUND 54: keep every band OUTSIDE the 260 px near-party guard - on smaller windows the
+            // walking-in vreach put volleys 2 + 3 fully inside it and the ENTIRE volley skipped, which read
+            // as "the second wave never spawns". One floor, both volleys.
+            if (vreach < 300.0f)
+                vreach = 300.0f;
 
             int vroom = HordeRoom(g); // ROUND-44: the band only fills up to the ceiling
             if (vn > vroom)
@@ -661,7 +679,7 @@ public partial class Director : Godot.Node2D
                 Vector2 pos = _ringCen + unit * vreach;
                 if (g.GetLeader() != null && pos.DistanceTo(g.GetLeader().GlobalPosition) < 260.0f)
                     continue; // near-party guard, same discipline as Spawn()
-                SpawnHordeCardBody(g, vk, hordeScale, pos);
+                SpawnHordeCardBody(g, vk, hordeScale, pos, RING_WALK_MUL);
             }
             if (_ringVolleys == 0)
             {
@@ -691,11 +709,11 @@ public partial class Director : Godot.Node2D
             Vector2 pos = cen + unit * (float)reach;
             if (g.GetLeader() != null && pos.DistanceTo(g.GetLeader().GlobalPosition) < 260.0f)
                 continue; // near-party guard, same discipline as Spawn()
-            SpawnHordeCardBody(g, "wolf", hordeScale, pos); // the open band is wolves: fast homers the whole ring reads as
+            SpawnHordeCardBody(g, "wolf", hordeScale, pos, RING_WALK_MUL); // the open band is wolves: the mul makes the ring CRAWL in (ROUND 54 hand-play: "they need to move much slower")
         }
         _ringVolleys = 2; // the +10 s and +20 s tiered volleys close the wave (user 2026-12-06: 0/+10/+20)
         _ringDue = g.GetRunTime() + RING_VOLLEY_GAP;
-        _ringCen = cen; // the wave owns its centre snapshot: the bands ring the squad as it stood at the open
+        _ringCen = cen; // the wave owns its centre snapshot; ROUND 54: each volley RE-SNAPS it to the live camera centre
         g.AdvanceHordeSchedule(); // the wave IS the bonus event: the schedule walks on like every style does
         GD.Print("[10thAge] (horde) ring wave opens: bodies stand a full ring past the frame edge, then close in on the squad (volleys at +10/+20 s, budget-free)");
     }

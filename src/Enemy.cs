@@ -465,6 +465,34 @@ public partial class Enemy : Combatant
                     // without this guard a dead reaper would walk back into the arena
         if (g.GetWorldPause())
             return; // picker / join-banner soft pause: the horde holds still while the card is read
+        // ROUND 54 HOIST (hand-play 2026-12-13: "enemies that spawn in the waves don't flash when hit like
+        // normal enemies do"): the chain sat at the TAIL of _Process, BELOW the chargeRun/reaper/escort
+        // returns, so a charging-pack body (and any lane that owns an early return) NEVER painted a hit
+        // - or the frost tint. The chain now runs right after the pause guards, above every lane fork;
+        // the elite pulse below still owns the last word on its rim (order vs the chain unchanged).
+        if (hurtFlash > 0.0f)
+        {
+            hurtFlash -= delta;
+            if (_spr != null)
+                _spr.Modulate = new Color(2.2f, 1.4f, 1.4f); // painted art flashes too
+            else
+                _body.Modulate = new Color(2.2f, 1.4f, 1.4f);
+        }
+        else if (froz)
+        {
+            // Rewrite Reality frost (user 2026-11-14: "give all enemies a dark blue tint when frozen in time"):
+            // pinned bodies wear a dark-blue paint (assistant tint pick, retune by eye); the hurt-flash
+            // branch above still wins while a hit is blowing, and the white reset below restores as the
+            // freeze clock drains. Paint only - the FULL-freeze gate law (movement + attacks, 2026-12-06) is untouched.
+            if (_spr != null)
+                _spr.Modulate = new Color(0.45f, 0.55f, 1.3f, 1.0f);
+            else
+                _body.Modulate = new Color(0.45f, 0.55f, 1.3f, 1.0f);
+        }
+        else if (_spr != null)
+            _spr.Modulate = new Color(1.0f, 1.0f, 1.0f);
+        else
+            _body.Modulate = new Color(1.0f, 1.0f, 1.0f);
             // ALWAYS-FACE law (user 2026-11-12 hand-play: "all enemies' art should flip/rotate to
             // face the character at all times. I've noticed the newer wolves, riders and ogres all
             // face one static direction"): EVERY stage-1 canvas is authored facing LEFT (checked by
@@ -996,29 +1024,7 @@ public partial class Enemy : Combatant
                 }
             }
         }
-        if (hurtFlash > 0.0f)
-        {
-            hurtFlash -= delta;
-            if (_spr != null)
-                _spr.Modulate = new Color(2.2f, 1.4f, 1.4f); // painted art flashes too
-            else
-                _body.Modulate = new Color(2.2f, 1.4f, 1.4f);
-        }
-        else if (froz)
-        {
-            // Rewrite Reality frost (user 2026-11-14: "give all enemies a dark blue tint when frozen in time"):
-            // pinned bodies wear a dark-blue paint (assistant tint pick, retune by eye); the hurt-flash
-            // branch above still wins while a hit is blowing, and the white reset below restores as the
-            // freeze clock drains. Paint only - the FULL-freeze gate law (movement + attacks, 2026-12-06) is untouched.
-            if (_spr != null)
-                _spr.Modulate = new Color(0.45f, 0.55f, 1.3f, 1.0f);
-            else
-                _body.Modulate = new Color(0.45f, 0.55f, 1.3f, 1.0f);
-        }
-        else if (_spr != null)
-            _spr.Modulate = new Color(1.0f, 1.0f, 1.0f);
-        else
-            _body.Modulate = new Color(1.0f, 1.0f, 1.0f);
+        // (the hurt-flash / frost / white chain now runs UPNEAR the top of _Process - see the ROUND 54 hoist note there)
         // ROUND 14 ELITE MARK pulse: the blue rim breathes so the mark reads as GLOW, not paint.
         // Runs AFTER the hurt-flash / frost / white-reset branch, so a body that is frozen or being
         // hit still shows its elite rim - the user must always be able to see what is elite. The
