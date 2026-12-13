@@ -319,9 +319,9 @@ public partial class Boss : Combatant
         }
         else if (!_telegraph && !_bossPaintWhite)
         {
-        }
             _bossPaintWhite = true;
             _body.Modulate = new Color(1.0f, 1.0f, 1.0f); // Rewrite Reality (2026-12-06 law): boss-type bodies are never frozen, so they never wear the frost paint
+        }
 
         // body-check the NEAREST live member, not the Leader specifically: the boss
         // must punish whoever stands in its way (downed bodies handled below)

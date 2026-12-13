@@ -519,7 +519,7 @@ public partial class Enemy : Combatant
             if (_spr != null)
             {
                 Vector2 faceFrom = GlobalPosition; // ROUND 57 PERF: the facing lane runs for every painted body every frame; the interop read of GlobalPosition was taken twice and nothing writes the position between them, so one cached read is identical
-                PartyMember face = g.NearestMember(GlobalPosition);
+                PartyMember face = g.NearestMember(faceFrom); // ROUND 58 REPAIR: the cache is now the ONLY interop read of GlobalPosition in this lane (it was still being re-read here, which made the ROUND-57 note a no-op)
                 if (face != null)
                 {
                     float fdx = g.WrapDelta(faceFrom, face.GlobalPosition).X;

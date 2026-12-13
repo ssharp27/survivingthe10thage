@@ -3781,3 +3781,49 @@ SEAT PD638 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL 
   do NOT commit or act on it), fog_sigil stays DEAD.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit
   UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
+## ROUND 58 (2026-12-13) - DEFECT REPAIR LAP: ROUND 56's Boss.cs paint gate was malformed (boss hit flash was regressed on disk)
+
+- FOUND WHILE THE USER WAS AWAY (the same away-window lap that shipped ROUND 57, then ran the owed AGENT FEEDBACK LAP).
+  The presentation reviewer read the Boss.cs paint block, and re-checking it against the tree found a defect in **my own
+  ROUND-56 patch** - this lap fixes MY code, it is not an agent recommendation being carried out.
+- THE DEFECT (read the bytes, Boss.cs as shipped since 513e727): the ROUND-56 white-gate insert left
+  `else if (!_telegraph && !_bossPaintWhite)` followed by an **EMPTY block** `{ }`, with `_bossPaintWhite = true;`
+  and the white `Modulate` write sitting OUTSIDE any guard. C# compiles that shape happily (0 errors, so the MSBuild
+  build floor could not see it). Two consequences, both real:
+  1. the gate never gated (the white write still ran every frame = no perf win: the ROUND-56 ledger line for the Boss
+     gate was an OVERCLAIM, corrected here - the ledger is append-only so the correction lives in THIS block);
+  2. worse, the unconditional white write ran AFTER the hurt-flash branch in the same frame, so it painted the body
+     white over the 2.2/1.4/1.4 red -> **bosses / mini-bosses stopped flashing when hit**, silently regressing the
+     ROUND-54 hand-play fix ("bosses/mini-bosses also don't flash when hit and they should") for every player of a
+     ROUND-56/ROUND-57 build. Headless seats are SMOKE only, so no seat log ever proved the paint either way: the
+     proof is the byte structure, and the hand-play verdict for boss flash is now RE-OWED against this build.
+- REPAIR (Boss.cs): the gate's two statements put back INSIDE the block -
+  `else if (!_telegraph && !_bossPaintWhite) { _bossPaintWhite = true; _body.Modulate = white }`. Red flash clears the
+  flag as it spends, so the white repaint happens once, and nothing paints white while hurtFlash is blowing.
+  Braces re-counted 44/44 in the file.
+- SECOND, SMALLER SELF-FAULT (Enemy.cs): ROUND 57's facing lane cached `Vector2 faceFrom = GlobalPosition;` but the
+  very next line still read `g.NearestMember(GlobalPosition)`, so the ROUND-57 comment described a NO-OP (two interop
+  reads, unchanged). The call now passes `faceFrom` - the lane reads GlobalPosition exactly once.
+- NOT TOUCHED on the reviewers' word (honest, still user-veto material in docs/agent-review-round46.md, UNTRACKED):
+  the boss 3x telegraph lane being unreachable for authored dance kinds (already documented as a fallback at
+  Boss.cs:358-360 - NOT my regression), the stale elite-halo-blue comments on the dash trail (the ghost reads GREEN as
+  ROUND 55 shipped; the literal at Game.cs:7319 is dead), gem/pickup Z 0 draw order, pool budgets (12 cinder / 96 puff),
+  Alvora's off-centre sheet still lacking miniCx, Mosiah's dash ghosts dropping the miniCx Sprite2D Offset, Hew's
+  two dead card tracks (OPT_BARREL/OPT_VAMP 66-wide - CONFIRMED real), Bruno's missing weaponDamage (CONFIRMED real),
+  ring volleys stepping outward, tier-4 ogre weighting, the bonus lane starving past ~11 min, the neutered cadence
+  floor. All recorded, none applied.
+- //T// audit post-patch: Game 41 / PartyMember 45 / Enemy 1 / Boss+Pickup+Combatant+Director 0 - intact.
+- BUILD FLOOR: exit=0 first attempt, 0 errors, only the 5 known warnings.
+- PAIR: dll 1,294,336 B sha1 69d1651cbbc2 / pdb 645,632 B sha1 732fb9b5690f FULL MSBuild lane -> 6/6 UT slots + WT mono
+  lanes; mirror refresh byte-equal x3 (Enemy.cs 80,394 B, rest unchanged since ROUND 57).
+- SEAT PD641 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL before summarizing, but the log
+  shows the march COMPLETED: 446,992 B out / 0 B err, 6,916 lines, ALL valve lines, VICTORY stage 1 level 44, camp +
+  run-summary up; ring wave lines form COMPLETE 9 open -> 9 close pairs; ZERO error-ish lines. -> NEXT FRESH SEAT VALVE **PD642**.
+- HAND-PLAY OWED (this lap): **boss / mini-boss hit flash RE-READ is now the priority** - it was invisible in the user's
+  tree from ROUND 56 until this repair, so the ROUND-54 "bosses flash when hit" verdict must be re-checked against
+  this build; horde hit flash / frost / white unchanged; plus everything owed since ROUND 55 (ring family mix, 0.6
+  crawl, wider V, Mosiah centred flip, Stack ~105 px, GREEN dash trail, jumper freeze STILL untested, fx-guide keep/kill).
+- STILL OWED (unchanged): docs/agent-review-round46.md is user-veto material (untracked, nothing applied from it),
+  AGENT FEEDBACK LAP now CONSUMED (both reviews in that doc), fog_sigil stays DEAD.
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit
+  UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
