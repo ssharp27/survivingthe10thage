@@ -3733,3 +3733,51 @@ SEAT PD638 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL 
   do NOT commit or act on it), fog_sigil stays DEAD.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit
   UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
+## ROUND 57 (2026-12-13) - deeper code/perf dive (user away-window request 2026-12-13, "deeper dive to analyse the code and performance")
+
+- USER REQUEST: keep hunting for improvements while away. SECOND dive pass on top of ROUND 56's paint gates. Same law
+  as that lap: NO TIMING CLAIMS - headless seats are SMOKE only and nothing here is a measured win. Every edit is a
+  rewrite that provably answers with the SAME values (order-preserving), so the run streams, the hit/tie laws and the
+  visuals cannot drift; the only honest statement is "fewer sqrts / fewer interop reads on the same decision".
+- WHAT THE DIVE FOUND (the two O(pool x enemies) lanes are the sim's hot spot, not the paint):
+  * UpdateShots (party bolts vs every live body, every frame) - the single hottest pair-test loop.
+  * UpdateSummons (Yu familiars steering at the nearest live body - pool x enemies per frame).
+  * NearestThreatAngle (leader aim/threat census - walks every live body 1-2x per frame).
+  * Enemy.cs body-check / slam-cast / contact tests - one sqrt per live body per frame.
+- SHIPPED (all monotone-preserving):
+  * Game.cs UpdateShots: the bolt-vs-body hit test moved from DistanceTo(...) < hitR to (p - n.GlobalPosition).LengthSquared()
+    < hitR * hitR. The RAW-vector form was deliberate - this rail has always read the NON-wrap way for bolts, and a WrapDelta
+    rewrite would have changed which body a pierced bolt rakes first. Squaring both sides of a non-negative compare keeps
+    the same winner, the pierce memo (_shotLast) and the one-body-per-frame break.
+  * Game.cs UpdateSummons: the nearest scan reads LengthSquared(), its sentinel went 1e9f -> 1e18f (the wrap period bounds
+    any real delta far below that), and the contact test squares its radius. Same first-encountered-minimum tie law, so
+    a familiar steers at and rams the identical body.
+  * Game.cs NearestThreatAngle: whole census squared (bodies + bosses + the EffRange()*mult bound squares with it) and the
+    leader position cached once instead of re-read through the interop layer 4x. The facing angle is rebuilt from the SAME
+    WrapDelta vector, so the returned angle - and the aim rail it feeds - is unchanged.
+  * Game.cs UpdateShots + UpdateBullets: GetCameraCenter() hoisted out of both pools (it never moves inside those loops);
+    it was one interop read per bolt/per bullet per frame.
+  * Enemy.cs: the facing lane cached GlobalPosition once (was read twice, nothing writes between); the downed body-check,
+    the ogre slam-cast range and the charge/reaper contact tests moved to squared compares with squared radii. Same radius
+    (HITBOX = ART stamp), same guard order, same contact frames.
+- DELIBERATELY NOT DONE (honest): no broad-phase/grid for the bolt-vs-body lane - a grid changes WHICH body answers first
+  and run streams must not diverge; no Combatant mirror of the _enemies registry (every add/remove would have to stay in
+  step, one miss away from a corrupt registry); no hoisting of _enemies.Count inside loops whose bodies can spend damage.
+  ROUND 56's paint gates stay as shipped.
+- //T// audit post-patch: Game 41 / PartyMember 45 / Enemy 1 / Boss+Pickup+Combatant+Director 0 - intact.
+- BUILD FLOOR: first attempt exit=1, 4 x CS0103 'best does not exist' - my line insert REPLACED the NearestThreatAngle
+  `Godot.Node2D best = null;` declaration instead of preceding it; restored it, second attempt exit=0 with 0 errors and
+  only the 5 known warnings. Honest record of the self-fix.
+- PAIR: dll 1,294,336 B sha1 7daf576ffa6e / pdb 645,632 B sha1 d848d267bcf2 FULL MSBuild lane -> 6/6 UT slots + WT mono
+  lanes; mirror refresh byte-equal x3 (Game.cs 574,649 B, Enemy.cs 80,238 B, rest unchanged since ROUND 56).
+- SEAT PD640 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL before summarizing, but the log
+  shows the march COMPLETED: 274,054 B out / 0 B err, 4,156 lines, ALL valve lines, VICTORY stage 1 level 48, camp +
+  run-summary up; ring wave lines form COMPLETE 8 open -> 8 close pairs; ZERO error-ish lines. -> NEXT FRESH SEAT VALVE **PD641**.
+- HAND-PLAY OWED: the dive is sim-internal, so the READ list is "nothing changed" - hit flash / frost / white (R56 gates),
+  bolt + familiar hits, leader aim facing, body-check contact damage must all play exactly as before. Plus everything owed
+  since ROUND 55 (ring family mix, 0.6 crawl, wider V, Mosiah centred flip, Stack ~105 px, GREEN dash trail, jumper freeze
+  STILL untested, fx-style-guide keep/kill verdict).
+- STILL OWED (unchanged): docs/fx-style-guide.md veto, AGENT FEEDBACK LAP (subagent whole-game reviews -> docs/agent-review-round46.md,
+  do NOT commit or act on it), fog_sigil stays DEAD.
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit
+  UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.

@@ -3664,15 +3664,17 @@ public void RegisterEnemy(Combatant e)
 		// LAP (user hand-play 2026-11-30): census + facing fold through WrapDelta like the chase lanes -
 		// a mob one hop past a seam is a real ~100 px threat, and the leader aim rail must score (and
 		// face) it across the hop or kills starve while bodies stand on the pile
+		// ROUND 57 PERF (deep-dive pass 2026-12-13): squaring BOTH sides of a non-negative distance compare cannot change which body answers or the tie order (first-encountered minimum still wins), it only drops the sqrt. - this census walks every live body 1-2x per frame for the leader legs. The whole scan reads squared distances now, the range test squares its own bound, and the facing angle below is rebuilt from the SAME WrapDelta vector, so the returned angle - and the aim rail it feeds - cannot drift. l.GlobalPosition was also being re-read through the interop layer 4x per call, cached once here.
+		Vector2 lp = l.GlobalPosition;
 		Godot.Node2D best = null;
-		float bestD = 1e9f;
+		float bestD = 1e18f; // ROUND 57 PERF (deep-dive pass 2026-12-13): squaring BOTH sides of a non-negative distance compare cannot change which body answers or the tie order (first-encountered minimum still wins), it only drops the sqrt. sentinel (range-bound check squares below)
 		for (int i = 0; i < _enemies.Count; i++)
 		{
 			Combatant c = (Combatant)_enemies[i];
 			if (c == null || c.kind == "dead")
 				continue;
 			Godot.Node2D n = _enemies[i];
-			float dd = WrapDelta(l.GlobalPosition, n.GlobalPosition).Length();
+			float dd = WrapDelta(lp, n.GlobalPosition).LengthSquared();
 			if (dd >= bestD)
 				continue;
 			bestD = dd;
@@ -3682,16 +3684,16 @@ public void RegisterEnemy(Combatant e)
 		{
 			if (!b.active || b.hp <= 0.0f)
 				continue; // parked bosses are not threats yet
-			float dd = WrapDelta(l.GlobalPosition, b.GlobalPosition).Length();
+			float dd = WrapDelta(lp, b.GlobalPosition).LengthSquared();
 			if (dd < bestD)
 			{
 				bestD = dd;
 				best = b;
 			}
 		}
-		if (best == null || bestD > (float)l.EffRange() * (float)mult)
+		if (best == null || bestD > (float)l.EffRange() * (float)mult * ((float)l.EffRange() * (float)mult)) // ROUND 57 PERF (deep-dive pass 2026-12-13): squaring BOTH sides of a non-negative distance compare cannot change which body answers or the tie order (first-encountered minimum still wins), it only drops the sqrt. - bestD is squared above, so the EffRange bound squares with it
 			return -1e30f;
-		Vector2 v = WrapDelta(l.GlobalPosition, best.GlobalPosition);
+		Vector2 v = WrapDelta(lp, best.GlobalPosition);
 		if (v.X == 0.0f && v.Y == 0.0f)
 			return -1e30f; // standing on the threat: keep the walk facing
 		return (float)System.Math.Atan2(v.Y, v.X);
@@ -6944,6 +6946,8 @@ private void UpdateSpirits(float delta)
 	}
 	private void UpdateBullets(float delta)
 	{
+		// ROUND 57 PERF: same hoist as the party-side pool - the camera centre is constant across this loop.
+		Vector2 bc = GetCameraCenter();
 		for (int i = 0; i < _bullets.Count; i++)
 		{
 			Godot.Node2D b = _bullets[i];
@@ -6965,7 +6969,6 @@ private void UpdateSpirits(float delta)
 			// no arena to die against anymore: a volley bolt expires once it is a touch
 			// past the measured frame (just inside the fold box, so it never gets a
 			// chance to wrap and loop back around the player)
-			Vector2 bc = GetCameraCenter();
 			if (System.Math.Abs(p.X - bc.X) > _visHalf.X + 64.0 || System.Math.Abs(p.Y - bc.Y) > _visHalf.Y + 64.0)
 			{
 				DespawnBullet(i);
@@ -7094,6 +7097,8 @@ private void UpdateSpirits(float delta)
 	// torus back into its own shooter.
 	private void UpdateShots(float delta)
 	{
+		// ROUND 57 PERF: the camera centre never moves inside this loop - it was being re-read through the interop layer once per bolt per frame, now once per frame.
+		Vector2 bc = GetCameraCenter();
 		for (int i = 0; i < _shots.Count; i++)
 		{
 			Godot.Node2D s = _shots[i];
@@ -7105,7 +7110,6 @@ private void UpdateSpirits(float delta)
 			Vector2 lawMoved = s.GlobalPosition + _shotVel[i] * delta;
 			s.GlobalPosition = WrapNearCamera(lawMoved);
 			Vector2 p = s.GlobalPosition;
-			Vector2 bc = GetCameraCenter();
 			if (_shotLife[i] <= 0.0 ||
 				System.Math.Abs(p.X - bc.X) > _visHalf.X + 64.0 || System.Math.Abs(p.Y - bc.Y) > _visHalf.Y + 64.0)
 			{
@@ -7123,7 +7127,7 @@ private void UpdateSpirits(float delta)
 				// shrugged past a boss would be dead weight in every fight. The hit test
 				// rides the authored silhouette, not a fixed 20 px core.
 				float hitR = nc.hitR; // HITBOX = ART: Enemy.cs / Boss.cs stamp the drawn half-extent, so a bolt visibly brushing an ogre's arm BITES (an un-arted body keeps the old 20 px core, and a boss keeps its authored radius)
-				if (p.DistanceTo(n.GlobalPosition) < hitR)
+				if ((p - n.GlobalPosition).LengthSquared() < hitR * hitR) // ROUND 57 PERF (deep-dive pass 2026-12-13): squaring BOTH sides of a non-negative distance compare cannot change which body answers or the tie order (first-encountered minimum still wins), it only drops the sqrt. - and this is the hottest lane in the sim: every live bolt against every live body, every frame. The raw-vector form keeps the SAME non-wrap read this rail has always used, so the pierce memo and the one-body-per-frame break stay exactly as shipped
 				{
 					// one bolt, one body: the FAN is the multishot, and pierce belongs to
 					// Mosiah's rapier - UNTIL Mosiah owns the leader seat, when every bolt
@@ -7545,7 +7549,7 @@ private void UpdateSpirits(float delta)
 			// absolute deltas would have the familiar take 2400 px around a seam
 			Godot.Node2D best = null;
 			Combatant bestC = null;
-			float bestD = 1e9f;
+			float bestD = 1e18f; // the sentinel rides the squared law now (the wrap period bounds any real delta far below this)
 			for (int e = 0; e < _enemies.Count; e++)
 			{
 				Godot.Node2D n = _enemies[e];
@@ -7553,7 +7557,7 @@ private void UpdateSpirits(float delta)
 				if (nc == null || nc.kind == "dead")
 					continue;
 				Vector2 dv = WrapDelta(p, n.GlobalPosition);
-				float dd = dv.Length();
+				float dd = dv.LengthSquared(); // ROUND 57 PERF (deep-dive pass 2026-12-13): squaring BOTH sides of a non-negative distance compare cannot change which body answers or the tie order (first-encountered minimum still wins), it only drops the sqrt. - this scan runs per familiar per frame against EVERY live body (pool x enemies), so the sqrt was hot
 				if (dd >= bestD)
 					continue;
 				bestD = dd;
@@ -7565,7 +7569,7 @@ private void UpdateSpirits(float delta)
 				// a familiar bites a boss exactly like a bolt does: the beat loop cannot advance
 				// while a live boss owns the arena. The hit test rides the authored silhouette.
 				float hitR = bestC.hitR; // HITBOX = ART: the familiar rams the DRAWN body (bosses ride their art stamp too, so the silhouette is the same law the bolts read)
-				if (bestD <= hitR)
+				if (bestD <= hitR * hitR) // ROUND 57 PERF (deep-dive pass 2026-12-13): squaring BOTH sides of a non-negative distance compare cannot change which body answers or the tie order (first-encountered minimum still wins), it only drops the sqrt. - bestD is now the squared read, so the contact test squares its radius too
 				{
 					DetonateSummon(i); // it ran into a body: the fuse goes off ON contact
 					continue;

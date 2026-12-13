@@ -518,10 +518,11 @@ public partial class Enemy : Combatant
             // sway rig (the rig owns position + lean, and sets nothing on the sprite itself).
             if (_spr != null)
             {
+                Vector2 faceFrom = GlobalPosition; // ROUND 57 PERF: the facing lane runs for every painted body every frame; the interop read of GlobalPosition was taken twice and nothing writes the position between them, so one cached read is identical
                 PartyMember face = g.NearestMember(GlobalPosition);
                 if (face != null)
                 {
-                    float fdx = g.WrapDelta(GlobalPosition, face.GlobalPosition).X;
+                    float fdx = g.WrapDelta(faceFrom, face.GlobalPosition).X;
                     if (fdx > 4.0f || fdx < -4.0f)
                     	_face = fdx > 0.0f ? -1.0f : 1.0f; // ally RIGHT of the body: mirror the left-authored canvas
                 }
@@ -607,7 +608,7 @@ public partial class Enemy : Combatant
             if (!froz)
                 GlobalPosition = g.WrapNearCamera(GlobalPosition + chargeDir * spd * delta); // lane legs ride the same spd chip as every other body: mounts cross fast, goblins quick
             PartyMember touch = g.NearestMemberAny(GlobalPosition);
-            if (touch != null && g.WrapDelta(GlobalPosition, touch.GlobalPosition).Length() < hitR + g.MEMBER_RADIUS
+            if (touch != null && g.WrapDelta(GlobalPosition, touch.GlobalPosition).LengthSquared() < (hitR + g.MEMBER_RADIUS) * (hitR + g.MEMBER_RADIUS) // ROUND 57 PERF (deep-dive pass 2026-12-13): squaring BOTH sides of a non-negative distance compare cannot change which body answers or the tie order (first-encountered minimum still wins), it only drops the sqrt.
                 && _contactCd <= 0.0f && !froz) // contact damage is the ENEMY side everywhere: replicate the chase lane's guard, or the charge would read as a free pass-through
             {
                 _contactCd = 1.0f;
@@ -636,7 +637,7 @@ public partial class Enemy : Combatant
                 GlobalPosition = g.WrapNearCamera(GlobalPosition +
                                              g.WrapDelta(GlobalPosition, prey.GlobalPosition).Normalized() * spd * delta);
             PartyMember touch = g.NearestMemberAny(GlobalPosition);
-            if (touch != null && g.WrapDelta(GlobalPosition, touch.GlobalPosition).Length() < hitR + g.MEMBER_RADIUS
+            if (touch != null && g.WrapDelta(GlobalPosition, touch.GlobalPosition).LengthSquared() < (hitR + g.MEMBER_RADIUS) * (hitR + g.MEMBER_RADIUS) // ROUND 57 PERF (deep-dive pass 2026-12-13): squaring BOTH sides of a non-negative distance compare cannot change which body answers or the tie order (first-encountered minimum still wins), it only drops the sqrt.
                 && g.OnReaperDown(touch))
             {
                 // despawn only when a down actually landed: immune bodies let it lurk
@@ -914,7 +915,7 @@ public partial class Enemy : Combatant
                             _slamDisc.Visible = false;
                     }
                 }
-                else if (!froz && _slamCd <= 0.0f && m != null && g.WrapDelta(p, m.GlobalPosition).Length() <= OGRE_CAST) // Rewrite Reality (2026-12-06 law): a pinned ogre never locks a new slam; _slamCd keeps draining so the thaw opens the beat
+                else if (!froz && _slamCd <= 0.0f && m != null && g.WrapDelta(p, m.GlobalPosition).LengthSquared() <= OGRE_CAST * OGRE_CAST) // Rewrite Reality (2026-12-06 law): a pinned ogre never locks a new slam; _slamCd keeps draining so the thaw opens the beat // ROUND 57 PERF (deep-dive pass 2026-12-13): squaring BOTH sides of a non-negative distance compare cannot change which body answers or the tie order (first-encountered minimum still wins), it only drops the sqrt.
                 {
                     // lock on THIS body's wrap fold: the slam point rides the same fold as
                     // the ogre, so a seam can never park the telegraph off-frame
@@ -1003,7 +1004,7 @@ public partial class Enemy : Combatant
             // downed bodies are still run into even though nobody chases them
             PartyMember hitAny = g.NearestMemberAny(p);
             if (hitAny != null && hitAny.downed &&
-                g.WrapDelta(p, hitAny.GlobalPosition).Length() < hitR + g.MEMBER_RADIUS && _contactCd <= 0.0f && !froz) // Rewrite Reality (2026-12-06 law): a pinned body never runs into a downed one
+                g.WrapDelta(p, hitAny.GlobalPosition).LengthSquared() < (hitR + g.MEMBER_RADIUS) * (hitR + g.MEMBER_RADIUS) && _contactCd <= 0.0f && !froz) // Rewrite Reality (2026-12-06 law): a pinned body never runs into a downed one // ROUND 57 PERF (deep-dive pass 2026-12-13): squaring BOTH sides of a non-negative distance compare cannot change which body answers or the tie order (first-encountered minimum still wins), it only drops the sqrt. - this body-check test runs for every horde body every frame
             {
                 _contactCd = 1.0f;
                 g.TakeHit(hitAny, contactDamage * g.DrinkMul(this)); // Have a Drink!: burning bodies hit 10% softer
