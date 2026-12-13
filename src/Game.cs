@@ -7330,7 +7330,7 @@ private void UpdateSpirits(float delta)
 				continue;
 			}
 			float k = (float)(_trailLife[i] / DASH_TRAIL_LIFE); // 1 at the stamp -> 0 as the window closes
-			_trailC[i].Modulate = new Color(0.35f, 0.55f, 1.6f, 0.55f * k); // white x the elite-halo blue
+			_trailC[i].Modulate = new Color(0.4f, 1.5f, 0.55f, 0.55f * k); // ROUND 55 hand-play (2026-12-13): dash trail is GREEN, not the elite-halo blue (assistant pick, retune by eye; the elite halo itself stays blue)
 		}
 	}
 

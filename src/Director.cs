@@ -39,7 +39,7 @@ public partial class Director : Godot.Node2D
         int _hobsSinceMage = 0; // USER RULE: one mage per two hobgoblin spawns
         const float MAGE2_CH = 0.5f; // 2026-11-13: chance each mage entry becomes the mage2 ICE-SPIKE twin (the user asked to DUPLICATE the mage - 50/50 is the assistant pick, retunable)
         const float RANGED_FOLD_CH = 0.25f; // ROUND 52 (user 2026-12-12): "reduce the amount of ranged enemies by 25% but fold that into spawning melee enemies instead" - a RANGED pick answers its MELEE TWIN this often: same spawn count, fewer missiles
-        const float RING_WALK_MUL = 0.4f; // ROUND 54 (hand-play 2026-12-13, ring wave): "they also need to move much slower" - a ring band walks at this fraction of its card speed (assistant pick, retune by eye)
+        const float RING_WALK_MUL = 0.6f; // ROUND 54 knob, retuned 0.4 -> 0.6 the SAME hand-play that asked for a crawl (2026-12-13: "actually move it to a 0.6 crawl speed"); fraction of card speed, assistant pick
         // TIER-4 OGRE (user 2026-11-05: this map's only tier-4 creature): per-spawn-roll
         // chance an ogre lumbers in on a tier-4+ leg. Budgeted ORDINARY spawn like the
         // rider rolls, so the cap binds it. Assistant-picked cadence knob.
@@ -640,6 +640,16 @@ public partial class Director : Godot.Node2D
     {
         Vector2 cen = g.GetCameraCenter();
         Vector2 half = g.GetVisibleHalfExtents();
+        // ROUND 55: the pool + tier gate HOISTED above the fork so the OPEN band rolls a family too;
+        // volleys keep rolling ONE kind PER BAND below exactly as before.
+        int tier = (int)g.GetHordeTier();
+            string[] pool = new string[] { "goblin", "goblin2", "fastgoblin", "hobgoblin",
+            "wolf", "wolf2", "wolf3", "rider", "riderbow", "mage", "ogre", "ogre2" }; // floor first, tier-3/4 unlocks stacked behind - C# arrays are fixed-size, so the GATE is the count below
+            int pn = 7; // tier-1/2 floor: live at EVERY tier (the UNLOCKS answer)
+            if (tier >= 3)
+                pn += 3; // tier-3 unlocks ADD to the floor, never replace it
+            if (tier >= 4)
+                pn += 2; // tier-4 unlocks stack on top
         if (_ringVolleys > 0)
         {
             // ROUND 54 (hand-play 2026-12-13): "the second wave might be spawning on where the first one
@@ -649,14 +659,6 @@ public partial class Director : Godot.Node2D
             _ringCen = cen;
             // volley mode: one tiered band walking inward, pool clamped to the LIVE tier at volley time
             _ringVolleys--;
-            int tier = (int)g.GetHordeTier();
-            string[] pool = new string[] { "goblin", "goblin2", "fastgoblin", "hobgoblin",
-            "wolf", "wolf2", "wolf3", "rider", "riderbow", "mage", "ogre", "ogre2" }; // floor first, tier-3/4 unlocks stacked behind - C# arrays are fixed-size, so the GATE is the count below
-            int pn = 7; // tier-1/2 floor: live at EVERY tier (the UNLOCKS answer)
-            if (tier >= 3)
-                pn += 3; // tier-3 unlocks ADD to the floor, never replace it
-            if (tier >= 4)
-                pn += 2; // tier-4 unlocks stack on top
             int vn = 8 + _ringVolleys * 2; // each volley thickens slightly as the wave closes (assistant pick)
             float vreach = (half.X + half.Y) * 0.5f + 30.0f - _ringVolleys * 55.0f; // the band walks inward toward the squad
             // ROUND 54: keep every band OUTSIDE the 260 px near-party guard - on smaller windows the
@@ -699,6 +701,13 @@ public partial class Director : Godot.Node2D
         int waveRoom = HordeRoom(g); // ROUND-44: the open band only fills up to the ceiling
         if (n > waveRoom)
             n = waveRoom;
+        // ROUND 55 (hand-play 2026-12-13: "a disproportionate amount of wolf enemies... basic tier-1
+        // goblins hardly seeding or spawning"): the OPEN band was hardcoded wolves - every ring wave
+        // dumped a full ring of them. It now rolls ONE family from the same tier floor pool the volleys
+        // use (the ROUND-44 one-kind-per-band law rides) and the ROUND-52 fold law applies to it too.
+        string wk = pool[(int)GD.RandRange(pn - 1, 0)];
+        if ((wk == "riderbow" || wk == "mage" || wk == "mage2") && GD.Randf() < RANGED_FOLD_CH)
+            wk = (wk == "riderbow") ? "rider" : "hobgoblin";
         for (int i = 0; i < n; i++)
         {
             float a = (float)i / n * (float)(System.Math.PI * 2.0) + 0.13f; // even spokes: the formation is the read, no Rng geometry
@@ -709,7 +718,7 @@ public partial class Director : Godot.Node2D
             Vector2 pos = cen + unit * (float)reach;
             if (g.GetLeader() != null && pos.DistanceTo(g.GetLeader().GlobalPosition) < 260.0f)
                 continue; // near-party guard, same discipline as Spawn()
-            SpawnHordeCardBody(g, "wolf", hordeScale, pos, RING_WALK_MUL); // the open band is wolves: the mul makes the ring CRAWL in (ROUND 54 hand-play: "they need to move much slower")
+            SpawnHordeCardBody(g, wk, hordeScale, pos, RING_WALK_MUL); // ROUND 55: the band rides its rolled family (was hardcoded wolves - that was the wolf flood)
         }
         _ringVolleys = 2; // the +10 s and +20 s tiered volleys close the wave (user 2026-12-06: 0/+10/+20)
         _ringDue = g.GetRunTime() + RING_VOLLEY_GAP;
@@ -768,7 +777,7 @@ public partial class Director : Godot.Node2D
                 // spread was half.Y*1.15 (~414 px) tall but only 170 px deep - a flat '<'. A
                 // real V now: 320 px of flank depth against a half-frame-height rank spread.
                 // Timing (signed off last hand-play) untouched - geometry only.
-                pos = new Vector2(cen.X + half.X + 120.0f + System.Math.Abs(frac - 0.5f) * 320.0f, cen.Y + (frac - 0.5f) * half.Y * 0.55f);
+                pos = new Vector2(cen.X + half.X + 120.0f + System.Math.Abs(frac - 0.5f) * 320.0f, cen.Y + (frac - 0.5f) * half.Y * 0.70f); // ROUND 55 hand-play retune (2026-12-13: "it looks good but let's spread it out a little bit more"): rank spread 0.55 -> 0.70 of half-height; flank depth stays 320 px
             Enemy e = SpawnHordeCardBody(g, kind, hordeScale, pos);
             e.chargeRun = true;
             e.chargeDir = dir;

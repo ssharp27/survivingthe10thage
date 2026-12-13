@@ -3659,3 +3659,45 @@ SEAT PD636 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL 
   fog_sigil stays DEAD.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit
   UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
+## ROUND 55 (2026-12-13) - ring band family roll + V spread + Mosiah centring + Stack size + green dash trail (hand-play 2026-12-13)
+
+- USER HAND-PLAY VERDICTS PAID THIS LAP: ROUND-54 trio SIGNED OFF (ring wave "much better", hit flash good, Baldrun
+  good); ROUND-31 card-text wording SIGNED OFF; 250-ceiling perf: "didn't notice any performance issues" (perf read
+  closes - but the MIX complaint opened below); rider arrowhead V "looks good" but wants MORE spread; Stack wants a
+  TINY size bump; dash trail wants GREEN not blue.
+- RING WAVE MIX (Director.cs), user: "a disproportionate amount of wolf enemies and basic tier-1 goblins hardly seeding":
+  the OPEN band was HARDCODED wolves - every ring wave dumped a full ring of them at the ceiling (the ring, not the
+  ordinary lane, was the wolf source). Open band now rolls ONE family from the same tier floor pool the volleys use
+  (pool + tier gate hoisted above the mode fork; ROUND-44 one-kind-per-band law rides; ROUND-52 ranged fold applies
+  to the band too). Ordinary lane mix left untouched - owed re-read verdict.
+- RING WALK MUL: 0.4 -> 0.6 (user retuned in the SAME breath that asked for the crawl - "actually move it to a 0.6
+  crawl speed").
+- RIDER V (Director.cs charging pack variant 2): rank spread half.Y * 0.55 -> 0.70 ("it looks good but let's spread
+  it out a little bit more"); flank depth 320 px + timing untouched (V shape SIGNED OFF wider).
+- MOSIAH CENTRING (PartyMember.cs): the deferred jarring-flip review is FIXED via a RIG draw-offset, not new art -
+  sheet art bbox x 0..192 of 256 (63 px right gutter): figure centre 31.5 px LEFT of canvas mid, so the canvas-mid
+  mirror jumped the figure ~24 px on stage. New knob float miniCx (canvas-px Sprite2D Offset applied once at setup):
+  Sprite2D offset rides the node SCALE, so it flips WITH the movement-mirror and composes with FlipH - the figure
+  pivots centred under either facing. Mosiah sets miniCx = 31.5f; all other seats stay 0 (byte-identical behaviour).
+- STACK SIZE: miniScale 0.39 -> 0.41 (~105 px stage read, a hair over the ~99 px class mark; hand-play "tiny bit
+  bigger", assistant pick).
+- DASH TRAIL (Game.cs): trail ghost modulate elite-halo BLUE (0.35,0.55,1.6) -> GREEN (0.4,1.5,0.55) at the same
+  0.55*k alpha wilt law ("the new dash effect, let's change it to green instead of blue"); the ELITE HALO itself
+  stays blue (different lane, not mentioned).
+- //T// audit post-patch: Game 41 / PartyMember 45 / Enemy 1 / Boss+Pickup+Combatant+Director 0 - intact.
+- BUILD FLOOR: first attempt exit=1 - the hoisted pool block re-carried its own `int tier` line next to the inserted
+  one (CS0128 duplicate in SpawnRingWave) - deduped the second, second attempt exit=0, 0 errors, only the 5 known
+  warnings. Honest record of the build-floor self-fix.
+SEAT PD638 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL before summarizing, but the log
+  shows the march COMPLETED: 260,686 B out / 0 B err, 3,943 lines, ALL valve lines, VICTORY stage 1 level 47, camp +
+  run-summary up; NEW-law evidence IN LOG: ring wave lines form COMPLETE 8 open -> 8 close pairs (band family roll
+  can no longer leave a wave dangling); ZERO error-ish lines. -> NEXT FRESH SEAT VALVE **PD639**.
+- HAND-PLAY OWED (this lap): ring band family rolls (do goblin/clump families show up across waves now?), 0.6 crawl
+  read, wider V read, Mosiah centred pivot (flip should no longer jump him ~24 px), Stack ~105 px beside the class,
+  GREEN dash trail read, jumper freeze STILL UNTESTED; older owed: docs/fx-style-guide.md veto (doc explained to user,
+  keep/kill verdict pending), rider arrowhead V SIGNED (wider) - done, 250-ceiling perf SIGNED (no issues) - mix
+  re-read above instead.
+- STILL OWED (unchanged): Mosiah CENTRING now SHIPPED (verdict owed), docs/fx-style-guide.md veto, AGENT FEEDBACK LAP
+  (subagent whole-game reviews -> docs/agent-review-round46.md, do NOT commit or act on it), fog_sigil stays DEAD.
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit
+  UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.

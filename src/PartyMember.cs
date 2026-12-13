@@ -1009,6 +1009,8 @@ public partial class PartyMember : Godot.Node2D
 
 		float miniRim = 7.0f;    // px from canvas bottom to the base-rim band's centre (audit read)
 
+		float miniCx = 0.0f;   // ROUND 55: canvas-space horizontal centring px (Sprite2D offset; composes with the mirror)
+
 		// draw-lane facing flip (ROUND 40 user hand-play 2026-12-07: Baldrun's and
 
 		// Brook's swapped art read facing BACKWARDS while moving; flipped at the SPRITE so
@@ -1077,6 +1079,13 @@ public partial class PartyMember : Godot.Node2D
 			// stage read carries over; assistant pick, retune by eye at hand-play.
 			miniScale = 0.38f;
 			miniRim = 30.5f;
+
+			// ROUND 55 CENTRING (hand-play 2026-12-13: "what can you do to centre Mosiah?"): probe says the sheet's
+			// art bbox is x 0..192 of 256 - a 63 px RIGHT gutter, figure centre 31.5 px LEFT of canvas mid, so
+			// flipping about the canvas centre jumped the figure ~24 px on stage (the "jarring flip" symptom).
+			// The fix is a RIG offset, not new art: canvas-px offset scales with miniScale and flips WITH the
+			// movement mirror, so the figure pivots centred under either facing
+			miniCx = 31.5f;   // MEASURED: (255 - (0 + 192)) / 2 px toward the gutter
 			// flipH stays false (class default): no sprite flip unless hand-play reads the new sheet
 			// backwards; the facing heuristics are not trusted, the hand-play verdict governs.
 
@@ -1164,7 +1173,7 @@ public partial class PartyMember : Godot.Node2D
 			// retune by eye at hand-play
 			miniPath = "res://art/characters/stack.png";
 
-			miniScale = 0.39f;
+			miniScale = 0.41f; // ROUND 55 hand-play retune (2026-12-13: "Stack needs making a tiny bit bigger"): 0.39 -> 0.41 = ~105 px stage read; assistant pick, retune by eye
 
 		}
 
@@ -1296,6 +1305,7 @@ public partial class PartyMember : Godot.Node2D
 				// (y+12 in Game.cs) anchor off this same contact point
 
 				_mini.Position = new Vector2(0.0f, -(tex.GetHeight() * 0.5f - miniRim) * miniScale);
+				_mini.Offset = new Vector2(miniCx, 0.0f); // ROUND 55 canvas-space horizontal centring (canvas px; the offset rides the node Scale so it MIRRORS with the movement-mirror and composes with FlipH - no-op at 0 for every other seat)
 
 				// expose the art's top edge height (px above the rig origin) so Game.cs can park
 				// the dash-cooldown rail above heads of any height (top canvas point sits (texH -
