@@ -21,6 +21,23 @@ public partial class Director : Godot.Node2D
     // EVERY lane, counting real scene bodies; the ROUND-38 parked sentinels (X < -8000)
     // stand off-screen and do not count.
     const int LIVE_BODY_CAP = 250; // user number (2026-12-09)
+
+    // ROUND 59: how much of the ceiling the ORDINARY cadence keeps free for the bonus lanes (ring waves,
+    // charging packs, bonus swarms). Without this the budgeted term outgrew 250 deep in a run, HordeRoom
+    // returned 0 and every bonus style clamped to nothing - the field pinned and the events read as free
+    // pressure that never arrived. The ceiling above is still never exceeded. Assistant pick - retunable.
+    const int BONUS_HEADROOM = 40;
+
+    // ROUND 59 ring wave: named so the volley math and the open band can never drift apart (the old code
+    // read a POST-decremented counter, which inverted the bands)
+    const int RING_VOLLEY_BANDS = 2;
+    const double RING_BAND_STEP = 90.0; // px each closing band steps in from the frame edge (assistant pick)
+
+    // ROUND 59 OGRE WEIGHT: odds that a bonus-lane brute pick (a pool slot in a swarm body, or a whole
+    // ring band family) answers a tier-3 body instead. The pool gives ogre + ogre2 two slots of pn, so a
+    // tier-4 swarm/volley read ~17% brutes at 660/440 HP against the ordinary lane's 5% per roll (OGRE_CH);
+    // 0.70 lands brute entry near that ordinary cadence. Assistant odds - retunable.
+    const float BONUS_OGRE_DEMOTE_CH = 0.70f;
     // one hobgoblin per ten goblins spawned (user rule); counts real spawns only,
     // rolls rejected by the near-party guard burn the timer but not this counter
     int _goblinsSinceHob = 0;
@@ -152,13 +169,28 @@ public partial class Director : Godot.Node2D
         // solo runs half-density, a full 5-PC squad runs 2.5x. This scales SPAWN VOLUME
         // (live cap AND cadence); body HP keeps its rest-only x1.20 price, so a small
         // squad faces fewer bodies, not fatter ones.
-        float partyScale = (float)g.GetPartyInPlay() / 2.0f;
+        // ROUND 59 HORDE FUNDS (user 2026-12-14 law): "the horde scaling is based on the number of currently
+        // ALIVE party members, instead of the current RECRUITED party members... The horde should always
+        // scale based on recruited, and if a player is overwhelmed then that's fine - the design of this
+        // game is for steady progression." So the census below counts seats that have JOINED, dead or downed
+        // alike: wiping members must never quietly thin the run, being overwhelmed is the price, not a reprieve.
+        float partyScale = (float)g.GetPartyRecruited() / 2.0f; // ROUND 59: the RECRUITED census, not the alive one
         // horde scale multiplies the cap too: a long-rest horde runs bigger AND denser
         float scale = (float)g.GetHordeScale();
         float ramp = (float)SpawnRamp(g); // 2026-11-12 (user): COUNTS + the max allowed grow +5% per run minute
         if (LiveBodies(g) >= LIVE_BODY_CAP)
             return; // ROUND-44 ceiling first: bonus bodies are invisible to GetLiveEnemies, so this counts the scene
-        if (g.GetLiveEnemies() >= (int)(MAX_LIVE * scale * partyScale * ramp))
+        // ROUND 59 BONUS LANE (user 2026-12-14: "fix the late game bonus lane, they should still feel
+        // like a threat"): the budgeted term MAX_LIVE x scale x partyScale x ramp outgrew the 250-body
+        // ceiling at ~11 min for a squad, so HordeRoom went 0 and EVERY ring wave / charging pack / bonus
+        // swarm clamped to nothing for the back third of a run - the field pinned, the bonus styles went
+        // invisible and the only pressure left was the walker wall. The 250 law still holds; instead the
+        // ordinary cadence now keeps BONUS_HEADROOM slots FREE, so a saturated field still commits a full
+        // band of bonus pressure. Assistant pick - retunable.
+        int budget = (int)(MAX_LIVE * scale * partyScale * ramp);
+        if (budget > LIVE_BODY_CAP - BONUS_HEADROOM)
+            budget = LIVE_BODY_CAP - BONUS_HEADROOM;
+        if (g.GetLiveEnemies() >= budget)
             return; // at cap: stop spawning, don't reset the timer either
         // the density curve ramps inside the CURRENT beat leg (len = next beat - this one),
         // so the schedule's pacing is data: move a beat's time and the ramp follows
@@ -477,9 +509,9 @@ public partial class Director : Godot.Node2D
     private void SpawnHordeEvent(Game g, float hordeScale, int hordeTier)
     {
         // user 2026-11-06 playtest: the swarm size rides the SAME party factor the ordinary
-        // cadence uses (GetPartyInPlay()/2), so a solo opener gets ~10 bodies and a 5-PC squad
+        // cadence uses (GetPartyRecruited()/2), so a solo opener gets ~10 bodies and a 5-PC squad
         // the full 20+ - the event thickens with the party like every other spawn does.
-        float partyScale = (float)g.GetPartyInPlay() / 2.0f;
+        float partyScale = (float)g.GetPartyRecruited() / 2.0f; // ROUND 59 HORDE FUNDS (see the census law at the ordinary cadence): seats that go OUT or sit DOWNED still fund the event
         int n = (int)(20.0f * hordeScale * partyScale * SpawnRamp(g)); // 2026-11-12 ramp: the bonus swarm thickens +2.5%/min (post-retune step)
 
         int room = HordeRoom(g); // ROUND-44 HANDPLAY: the swarm only fills up to the live-body ceiling
@@ -533,6 +565,13 @@ public partial class Director : Godot.Node2D
 			// count, same budget, one extra Rng draw per fold (documented run-stream shift).
 			if ((k == "riderbow" || k == "mage" || k == "mage2") && GD.Randf() < RANGED_FOLD_CH)
 				k = (k == "riderbow") ? "rider" : "hobgoblin";
+			// ROUND 59 OGRE WEIGHT (user 2026-12-14: ogres were "often enough to be a threat, but not so often
+			// that the screen is flooded with them"): the pool gives ogre + ogre2 TWO slots of pn, so a tier-4
+			// swarm rolled ~17% brutes PER BODY - one 60 s event could dump ~25 of them at 660/440 HP on the
+			// budget-free rail, against the ordinary lane's 5% per roll (OGRE_CH). Most brute picks now answer
+			// a tier-3 body, so brutes enter near the ordinary lanes odds (assistant odds - retunable).
+			if ((k == "ogre" || k == "ogre2") && GD.Randf() < BONUS_OGRE_DEMOTE_CH)
+				k = (k == "ogre") ? "rider" : "wolf3";
             }
             float hp = 30.0f, spd = 90.0f, contact = 2.0f, ranged = 0.0f, xp = 1.0f; // tier-1 goblin card (USER numbers)
             if (k == "goblin2") { hp = 25.0f; spd = 100.0f; contact = 2.0f; }
@@ -560,7 +599,10 @@ public partial class Director : Godot.Node2D
         }
         _hordeEventsSeen++; // the swarm that just fired was the pure one if it was the first (mix law)
         g.AdvanceHordeSchedule();
-        GD.Print("[10thAge] (horde) bonus swarm: " + n + " bodies fan in on one bearing (first swarm pure goblins, later swarms mix every unlocked tier - the tier-1 floor stays live), budget-free (xp per body)");
+        if (n > 0)
+            GD.Print("[10thAge] (horde) bonus swarm: " + n + " bodies fan in on one bearing (first swarm pure goblins, later swarms mix every unlocked tier - the tier-1 floor stays live), budget-free (xp per body)");
+        else
+            GD.Print("[10thAge] (horde) bonus swarm VACUUMED: the field is at the ceiling, no room to fan in (the schedule still advances)"); // ROUND 59
     }
 
     // HORDE BODY CARDS: the two new bonus styles route every body through the SAME numbers
@@ -659,13 +701,18 @@ public partial class Director : Godot.Node2D
             _ringCen = cen;
             // volley mode: one tiered band walking inward, pool clamped to the LIVE tier at volley time
             _ringVolleys--;
-            int vn = 8 + _ringVolleys * 2; // each volley thickens slightly as the wave closes (assistant pick)
-            float vreach = (half.X + half.Y) * 0.5f + 30.0f - _ringVolleys * 55.0f; // the band walks inward toward the squad
-            // ROUND 54: keep every band OUTSIDE the 260 px near-party guard - on smaller windows the
-            // walking-in vreach put volleys 2 + 3 fully inside it and the ENTIRE volley skipped, which read
-            // as "the second wave never spawns". One floor, both volleys.
-            if (vreach < 300.0f)
-                vreach = 300.0f;
+            // ROUND 59 RING DIRECTION (user 2026-12-14: "fix ring volleys however best you think"): the reads
+            // below used the POST-decrement counter, so the SECOND band sat 55 px FARTHER out AND thinner
+            // (vn 10 -> 8) - the wave stepped AWAY from the squad against its own comment. A band INDEX now
+            // drives both knobs the way the comments always promised: bands thicken as they close and each
+            // one stands closer than the last.
+            int band = RING_VOLLEY_BANDS - _ringVolleys; // 1 = the first volley home, 2 = the closer one
+            int vn = 8 + band * 2; // each volley thickens as the wave closes (assistant pick)
+            // ROUND 59: the volley now rides the SAME per-spoke frame ray as the open band. The old reach
+            // was a circle from the MEAN half-extents, so on a wide window the closing bands landed 180-235
+            // px inside the frame on the horizontal spokes and read as a ring through the middle of the
+            // arena. Bands step in from the frame edge by RING_BAND_STEP each (assistant pick).
+            double vstep = 60.0 - (band - 1) * RING_BAND_STEP; // px past the frame edge this band stands at
 
             int vroom = HordeRoom(g); // ROUND-44: the band only fills up to the ceiling
             if (vn > vroom)
@@ -674,11 +721,24 @@ public partial class Director : Godot.Node2D
             // ROUND 52 RANGED FOLD LAW: the volley family folds to its melee twin a quarter of the time
             if ((vk == "riderbow" || vk == "mage" || vk == "mage2") && GD.Randf() < RANGED_FOLD_CH)
             	vk = (vk == "riderbow") ? "rider" : "hobgoblin";
+            	// ROUND 59 OGRE WEIGHT (see the swarm note below): the pool hands brutes 2 slots in pn, so a tier-4
+            	// volley family rolled ~17% ogres - and here the roll is ONCE PER BAND, so an entire closing band
+            	// could be 660/440 HP bodies on the budget-free rail. Most brute bands answer a tier-3 family
+            	// instead, so brutes enter as punctuation (assistant odds - retunable).
+            	if ((vk == "ogre" || vk == "ogre2") && GD.Randf() < BONUS_OGRE_DEMOTE_CH)
+                vk = (vk == "ogre") ? "rider" : "wolf3";
             for (int i = 0; i < vn; i++)
             {
-                float a = (float)i / vn * (float)(System.Math.PI * 2.0) + _ringVolleys * 0.26f; // even spokes, offset so the bands interleave
+                float a = (float)i / vn * (float)(System.Math.PI * 2.0) + band * 0.26f; // even spokes, offset so the bands interleave
                 Vector2 unit = new Vector2((float)System.Math.Cos(a), (float)System.Math.Sin(a));
-                Vector2 pos = _ringCen + unit * vreach;
+                double vtx = System.Math.Abs(unit.X) > 0.001 ? half.X / System.Math.Abs(unit.X) : 1e30;
+                double vty = System.Math.Abs(unit.Y) > 0.001 ? half.Y / System.Math.Abs(unit.Y) : 1e30;
+                double vrad = System.Math.Min(vtx, vty) + vstep; // the same frame ray the open band rides
+                // ROUND 54 law, now PER SPOKE: every band stays OUTSIDE the 260 px near-party guard, or the
+                // whole volley skipped on small windows and read as "the second wave never spawns".
+                if (vrad < 300.0)
+                    vrad = 300.0;
+                Vector2 pos = _ringCen + unit * (float)vrad;
                 if (g.GetLeader() != null && pos.DistanceTo(g.GetLeader().GlobalPosition) < 260.0f)
                     continue; // near-party guard, same discipline as Spawn()
                 SpawnHordeCardBody(g, vk, hordeScale, pos, RING_WALK_MUL);
@@ -693,7 +753,7 @@ public partial class Director : Godot.Node2D
             return;
         }
         // wave open: the closing ring stands evenly around the frame edge
-        float partyScale = (float)g.GetPartyInPlay() / 2.0f;
+        float partyScale = (float)g.GetPartyRecruited() / 2.0f; // ROUND 59 HORDE FUNDS (see the census law at the ordinary cadence): seats that go OUT or sit DOWNED still fund the event
         int n = (int)(12.0f * hordeScale * partyScale * SpawnRamp(g)); // the ring thickens with the same chips the swarm rides (assistant pick)
         if (n < 6)
             n = 6; // even a solo opener reads as a ring, not two shadows
@@ -708,6 +768,10 @@ public partial class Director : Godot.Node2D
         string wk = pool[(int)GD.RandRange(pn - 1, 0)];
         if ((wk == "riderbow" || wk == "mage" || wk == "mage2") && GD.Randf() < RANGED_FOLD_CH)
             wk = (wk == "riderbow") ? "rider" : "hobgoblin";
+            // ROUND 59 OGRE WEIGHT (see the swarm note below): a tier-4 band rolled ~17% ogres, and here the
+            // roll is ONCE PER BAND, so a whole ring of 660/440 HP brutes could stand on the budget-free rail.
+            if ((wk == "ogre" || wk == "ogre2") && GD.Randf() < BONUS_OGRE_DEMOTE_CH)
+                wk = (wk == "ogre") ? "rider" : "wolf3"; // most brute bands answer a tier-3 family instead
         for (int i = 0; i < n; i++)
         {
             float a = (float)i / n * (float)(System.Math.PI * 2.0) + 0.13f; // even spokes: the formation is the read, no Rng geometry
@@ -720,11 +784,14 @@ public partial class Director : Godot.Node2D
                 continue; // near-party guard, same discipline as Spawn()
             SpawnHordeCardBody(g, wk, hordeScale, pos, RING_WALK_MUL); // ROUND 55: the band rides its rolled family (was hardcoded wolves - that was the wolf flood)
         }
-        _ringVolleys = 2; // the +10 s and +20 s tiered volleys close the wave (user 2026-12-06: 0/+10/+20)
+        _ringVolleys = RING_VOLLEY_BANDS; // the +10 s and +20 s tiered volleys close the wave (user 2026-12-06: 0/+10/+20)
         _ringDue = g.GetRunTime() + RING_VOLLEY_GAP;
         _ringCen = cen; // the wave owns its centre snapshot; ROUND 54: each volley RE-SNAPS it to the live camera centre
         g.AdvanceHordeSchedule(); // the wave IS the bonus event: the schedule walks on like every style does
-        GD.Print("[10thAge] (horde) ring wave opens: bodies stand a full ring past the frame edge, then close in on the squad (volleys at +10/+20 s, budget-free)");
+        if (n > 0)
+            GD.Print("[10thAge] (horde) ring wave opens: bodies stand a full ring past the frame edge, then close in on the squad (volleys at +10/+20 s, budget-free)");
+        else
+            GD.Print("[10thAge] (horde) ring wave VACUUMED: the field is at the ceiling, no room to stand the ring (the schedule still advances)"); // ROUND 59
     }
 
     // CHARGING PACK style (user 2026-12-06 asked for packs that charge across the screen, never
@@ -740,7 +807,7 @@ public partial class Director : Godot.Node2D
     {
         Vector2 cen = g.GetCameraCenter();
         Vector2 half = g.GetVisibleHalfExtents();
-        float partyScale = (float)g.GetPartyInPlay() / 2.0f;
+        float partyScale = (float)g.GetPartyRecruited() / 2.0f; // ROUND 59 HORDE FUNDS (see the census law at the ordinary cadence): seats that go OUT or sit DOWNED still fund the event
         int variant = _chargeVariant;
         Vector2 dir = new Vector2(1.0f, 0.0f);
         string kind = "wolf";
@@ -785,7 +852,10 @@ public partial class Director : Godot.Node2D
         }
         _chargeVariant = (_chargeVariant + 1) % 3;
         g.AdvanceHordeSchedule(); // the pack IS the bonus event: the schedule walks on like every style does
-        GD.Print("[10thAge] (horde) charging pack enters: variant " + _chargeVariant + " bodies cross the whole screen, never attack, keep contact damage and leave at the far edge (budget-free)");
+        if (n > 0)
+            GD.Print("[10thAge] (horde) charging pack enters: variant " + variant + " bodies cross the whole screen, never attack, keep contact damage and leave at the far edge (budget-free)");
+        else
+            GD.Print("[10thAge] (horde) charging pack VACUUMED: the field is at the ceiling, no room under it (the schedule still advances)"); // ROUND 59: the cursor had already stepped past the variant this pack played, so the old log named the NEXT one; it now names the one on screen, and a clamped-to-zero pack says so instead of reading like it ran
     }
 
     // ENEMY TEST ROOM rotation (user 2026-11-07): one body every 15-20 s (USER cadence), cycling

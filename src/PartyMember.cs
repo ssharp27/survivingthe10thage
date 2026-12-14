@@ -1142,6 +1142,14 @@ public partial class PartyMember : Godot.Node2D
 
 			miniScale = 0.39f;
 
+			// ROUND 59 CENTRING (user 2026-12-14 hand-play: "Alvora reads off-centre on the field"): the sheet's
+			// FIGURE sits right of the canvas mid, so the sprite's own transparent padding kept the rig origin
+			// 15 canvas px away from the figure - the same off-centre class as the 2026-12-11 mosiah sheet. The
+			// miniCx lane shipped in ROUND 55 (the _mini.Offset write) is the RIG fix, no new art: canvas px,
+			// scaled by miniScale and FLIPPING with the mirror, so it composes exactly like Mosiah's 31.5.
+			// MEASURED canvas-space centring: (255 - (40 + 245)) / 2 px toward the gutter
+			miniCx = -15.0f;
+
 		}
 
 		else if (displayName == "Yu")

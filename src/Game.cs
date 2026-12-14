@@ -398,8 +398,13 @@ public partial class Game : Godot.Node2D
 	// for MARTHA only (ROUND 24 carve-out: she alone lost the diminishing pick); Game.cs counts
 	// the kinds and calls PartyMember.applyUpgradeBonus + the Martha fields.
 	// NOTE: no claw-specific guards remain (2026-11-23 restore) - every track, claw and Hew alike, keeps rank.
-	static readonly int[] OPT_BARREL = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 1, 0, 0, 0 };
-	static readonly int[] OPT_VAMP = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 , 0, 0, 0, 1, 0 };
+	// ROUND 59 (user 2026-12-14 hand-play: two of Hew's cards read as dead weight): both columns were 66
+	// rows against the 65-row card table, so their lone 1 parked at rows 62 and 64 - the Efficient Gears
+	// and Explosive Finale rows - and Wider Barrel / Vampiric Core added nothing while those OTHER lanes
+	// lit instead. Wider Barrel is row 61 and Vampiric Core row 63, so each column is now 65 rows with
+	// the 1 at its own card: the same off-by-one family the ROUND-34 note under OPT_EXPLO records.
+	static readonly int[] OPT_BARREL = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0 };
+	static readonly int[] OPT_VAMP = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0 };
 	// ROUND-34 (user 2026-12-06 hand-play: "Hew's finale still doesn't pop. He's shooting and killing
 	// them"): the array was 66 wide, one row longer than the 65-row card table, so the lone 1 sat at
 	// row 65 while the Explosive Finale card lives at row 64 - ApplyUpgrade(64) added +0 to exploRank
@@ -713,9 +718,10 @@ public partial class Game : Godot.Node2D
 		Godot.Collections.Array<double> _boltLife = new();
 		Godot.Collections.Array<double> _boltDelay = new();
 		// ROUND 46 dash-trail pool (see StampDashTrail + UpdateDashFx): the user asked for a "quick
-		// blue afterimage trail" on a dash, in the SAME electric blue the elite halo wears. One
-		// Sprite2D per stamp; the ghost reuses the dashing body's OWN mini (texture, scale, rim
-		// offset, flip) so it reads as that body's silhouette rather than a blob. life<=0 = free.
+		// blue afterimage trail" on a dash - ROUND 55 hand-play moved the tint to GREEN (see UpdateDashFx +
+		// the stamp in StampDashTrail), so the elite-halo blue is only what the pool ORIGINALLY wore. One
+		// Sprite2D per stamp; the ghost reuses the dashing body's OWN mini (texture, scale, rim offset,
+		// centring offset, flip) so it reads as that body's silhouette rather than a blob. life<=0 = free.
 		Godot.Collections.Array<Godot.Node2D> _trailN = new();
 		Godot.Collections.Array<Godot.Sprite2D> _trailC = new();
 		Godot.Collections.Array<double> _trailLife = new();
@@ -2260,12 +2266,27 @@ public void RegisterEnemy(Combatant e)
 	// how many bodies the squad has in play (JOINED, not eliminated; downed ones still
 	// count - they are squad and they return): the horde scales with this (user rule
 	// 2026-10-22, human playtest: solo Baldrun was swamped by a full-sized horde).
+	// ROUND 59: the HORDE lanes no longer read this - they read GetPartyRecruited below, so seats that
+	// go OUT still fund the swarm (user law: scaling must follow recruited, never the alive count).
 	// Never below 1: something must still be on the menu.
 	public int GetPartyInPlay()
 	{
 		int n = 0;
 		foreach (PartyMember pm in _party)
 			if (pm.joined && !pm.eliminated)
+				n++;
+		return n < 1 ? 1 : n;
+	}
+
+	// ROUND 59 (user 2026-12-14 law): how many seats the run has RECRUITED so far - joined, whether they
+	// are walking, downed or ELIMINATED. The horde reads THIS, not the alive census above: a member who
+	// goes OUT stays on the menu, so a wipe can never quietly thin the run. The design's steady
+	// progression means being overwhelmed is the price, not a reprieve.
+	public int GetPartyRecruited()
+	{
+		int n = 0;
+		foreach (PartyMember pm in _party)
+			if (pm.joined)
 				n++;
 		return n < 1 ? 1 : n;
 	}
@@ -7287,8 +7308,8 @@ private void UpdateSpirits(float delta)
 	// bolt is past tense by the time bodies move on, so no tracking / wrap handling is needed
 	// (hops are <= CHAIN_RANGE, too short to read a seam).
 	// ROUND 46 dash afterimages: DASH_TRAIL stamps spread DOWN the lane the body just crossed,
-	// each one THAT body (its mini's texture, scale, rim offset and flip) tinted the elite-halo
-	// blue and fading over DASH_TRAIL_LIFE. Stamps further back wilt first, so the smear reads
+	// each one THAT body (its mini's texture, scale, rim offset, centring offset and flip) tinted the
+	// ROUND-55 GREEN and fading over DASH_TRAIL_LIFE. Stamps further back wilt first, so the smear reads
 	// as motion rather a row of clones. A full pool simply skips the remaining ghosts: the art
 	// is all this lane owns, the lunge and the immunity already happened.
 	private void StampDashTrail(Vector2 from, Vector2 burst, float len, PartyMember body)
@@ -7316,7 +7337,8 @@ private void UpdateSpirits(float delta)
 			tsp.Texture = src.Texture;
 			tsp.Scale = src.Scale;
 			tsp.FlipH = src.FlipH;
-			tsp.Modulate = new Color(0.35f, 0.55f, 1.6f, 0.55f); // elite-halo blue, alpha below 1
+			tsp.Offset = src.Offset; // ROUND 59 (the miniCx law's first interaction): the ghost also copies the Sprite2D centring OFFSET the rig writes at PartyMember.cs:1308, not just the node Position. Mosiah's sheet is 31.5 canvas px off the canvas mid, so without this his dash ghosts rode ~12 px beside his own silhouette once the seat was centred
+			tsp.Modulate = new Color(0.4f, 1.5f, 0.55f, 0.55f); // ROUND 55 tint law, applied at the STAMP too: the elite-halo blue used to sit here, but UpdateDashFx overwrote every live ghost with the GREEN further down the same _process pass, so the stamp was the only frame that ever read blue. The stamp now opens at the same green and alpha UpdateDashFx fades, so a dash is green from the first frame
 			_trailLife[i] = DASH_TRAIL_LIFE - k * 0.03; // stamps further back wilt first
 		}
 	}

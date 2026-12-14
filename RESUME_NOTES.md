@@ -3827,3 +3827,85 @@ SEAT PD638 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL 
   AGENT FEEDBACK LAP now CONSUMED (both reviews in that doc), fog_sigil stays DEAD.
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; nothing freezes in-game except explicit
   UI pauses; plan docs untracked; ledger append-only; fog_sigil stays DEAD; ROUND-24 no-chaining holds.
+## ROUND 59 (2026-12-14) - USER BATCH LAP: horde-scaling LAW + the Lv 29-31 hand-play cluster + presentation items
+
+- THE USER'S OWN LAW, verbatim (2026-12-14): "the horde scaling is based on the number of currently ALIVE party members,
+  instead of the current RECRUITED party members ... The horde should always scale based on recruited, and if a player is
+  overwhelmed then that's fine - the design of this game is for steady progression." Everything below was CHOSEN BY THE
+  USER off the AGENT FEEDBACK LAP material in the UNTRACKED docs/agent-review-round46.md (both whole-game reviews; the
+  assistant's discretion was limited to HOW each fix is implemented, and the numbers marked "assistant pick" are retunable).
+- HORDE FUNDS (Director.cs x4 + Game.cs): a new `GetPartyRecruited()` counts seats that have JOINED, dead or downed alike
+  (the ROUND-44 note at Game.cs says _party never shrinks, so `joined` is the recruitment census). All four partyScale reads
+  - the ordinary cadence, the bonus swarm, the ring open band, the charging pack - now use it. HONEST NOTE: after this lap
+  `GetPartyInPlay()` has ZERO callers left in the C# tree; it is kept (the alive census may be needed by a UI lane later),
+  nothing silently re-points at it.
+- BONUS LANE (Director.cs): the budgeted term MAX_LIVE x scale x partyScale x ramp outgrew the 250-body ceiling deep in a
+  squad run, so HordeRoom went 0 and every ring wave / charging pack / bonus swarm clamped to NOTHING for the back third
+  of the run - the field pinned and the bonus styles read as free pressure that never arrived. New `BONUS_HEADROOM = 40`:
+  the ordinary cadence's own cap is clamped to LIVE_BODY_CAP - BONUS_HEADROOM, so a saturated field still has 40 slots
+  the bonus lanes can commit. The 250 ceiling law is untouched (LiveBodies >= LIVE_BODY_CAP still hard-stops first).
+- RING VOLLEYS (Director.cs): the volley math read the POST-decremented `_ringVolleys`, so the SECOND band sat 55 px FARTHER
+  out and thinner (vn 10 -> 8) - the wave stepped AWAY from the squad against its own comment. A named band INDEX
+  (`RING_VOLLEY_BANDS = 2`) now drives both knobs: bands thicken as they close (10 -> 12) and each stands closer than the
+  last (`RING_BAND_STEP = 90` px in from the frame edge). The volley also moved to the SAME per-spoke frame ray the open
+  band already used - the old reach was a circle from the MEAN half-extents, which let closing bands land 180-235 px inside
+  the frame on horizontal spokes. The ROUND-54 "stay outside the 260 px near-party guard" floor is now applied PER SPOKE
+  instead of once against the circle, so small windows stop skipping entire volleys.
+- OGRE WEIGHT (Director.cs): the bonus pool hands ogre + ogre2 TWO slots of pn, so a tier-4 swarm rolled ~17% brutes PER
+  BODY and a ring band / volley family could be ENTIRELY ogres at 660/440 HP on the budget-free rail. `BONUS_OGRE_DEMOTE_CH
+  = 0.70f` answers most brute picks with a tier-3 body (rider / wolf3) in all three bonus lanes, putting brute entry near
+  the ordinary lane's 5% (OGRE_CH) cadence. One extra Rng draw per brute pick - the same documented run-stream shift the
+  ROUND-52 fold law already accepts.
+- HONEST LOGS (Director.cs): the bonus swarm / ring wave / charging pack prints now fire only when the lane actually
+  spawned bodies (a clamped-to-zero event says VACUUMED), and the charging-pack log names the variant that ACTUALLY crossed
+  the screen instead of the post-increment cursor. Makes a starved event readable in the seat logs.
+- HEW CARDS (Game.cs): `OPT_BARREL` and `OPT_VAMP` were 66 rows against the 65-row card table, so their lone 1 sat at rows
+  62 and 64 - "Wider Barrel" and "Vampiric Core" read 0 while Efficient Gears / Explosive Finale lit instead. Both rebuilt
+  65-wide with the 1 at its own card (Wider Barrel row 61, Vampiric Core row 63), asserted against OPT_LABEL and OPT_MEMBER
+  (rows 60-64 are all OPT_MEMBER 12 = Hew). Same off-by-one family the ROUND-34 //T// note under OPT_EXPLO records - no new
+  //T// markers, the audit is unchanged.
+- BRUNO (Main.tscn): the seat block had NO weaponDamage line at all, so it silently inherited the class default 10.0 - one
+  crescent at 10.0 / 2.0 s read strictly under Wash on every axis. Authored `weaponDamage = 20.0` (the multi-body melee
+  band: Wash 20, Hew 25) - assistant pick, RETUNE BY EYE at hand-play. The `#` comment lines in the .tscn parse cleanly
+  (WT import rail rc 0 after the edit).
+- DASH TRAIL (Game.cs): the stamp in StampDashTrail still carried the elite-halo blue literal while UpdateDashFx overwrote
+  every live ghost with the ROUND-55 GREEN later in the same _process pass, so the blue read for exactly the stamp frame.
+  The stamp now opens at the same green and alpha UpdateDashFx fades, and the two stale "electric blue" comments now say
+  what the lane actually paints.
+- DASH GHOST CENTRING (Game.cs): the ghost copied the mini's node Position, Texture, Scale and FlipH but never the Sprite2D
+  Offset that the ROUND-55 miniCx law writes, so a centred seat's ghosts rode beside its own silhouette (Mosiah ~12 px, and
+  now Alvora too). `tsp.Offset = src.Offset;` - the Scale copy above makes the canvas-px offset compose the same way.
+- ALVORA CENTRING (PartyMember.cs): her sheet's figure sits 15 canvas px RIGHT of the canvas mid (art columns 40..245 on a
+  256 px canvas), so the transparent padding kept the rig origin off the figure. `miniCx = -15.0f` via the existing rig
+  knob (MEASURED (255 - (40 + 245)) / 2), same lane Mosiah uses. NO new art, no flip change.
+- //T// audit post-patch: Game 41 / PartyMember 45 / Enemy 1 / Boss+Pickup+Combatant+Director 0 - intact. Brace counts
+  re-checked after every insert-style patch (Director.cs 78/78, parens 714/714) - the ROUND-56/58 brace-slip class of bug
+  is still the reason block structure gets re-read, not just the compile.
+- BUILD FLOOR: exit=0 FIRST attempt, 0 errors, only the 5 known warnings (3 CS0618 plugin-dock, 2 CS0414 unused fields).
+- PAIR: dll 1,296,384 B sha1 f3c9ccb8fc86 / pdb 646,140 B sha1 bcb96f916dc8 FULL MSBuild lane -> 6/6 UT slots + WT mono
+  lanes. Mirror refresh byte-equal x3 (Game.cs 576,677 B / PartyMember.cs 241,234 B / Director.cs 65,445 B; Enemy.cs,
+  Boss.cs, Pickup.cs, Combatant.cs unchanged since ROUND 57/58). Mirrors' Main.tscn also synced (they carried OLDER
+  revisions, 4,581 / 6,104 B -> 6,470 B byte-equal).
+- WT RAIL: post-patch `--headless --import` rc 0, load probe bad lines 0 (Main.tscn parses, no BadImageFormat / cannot-
+  instantiate); the WT dll lanes carry the fresh pair. NO art touched this lap, so no PNG staging and no ART-RAIL GATE.
+- SEAT PD642 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL before summarizing, but the log shows the
+  march COMPLETED: 320,122 B out / 0 B err, 4,972 lines, ALL valve lines (vuln tracker live), VICTORY stage 1 level 45,
+  run summary up; ring waves form COMPLETE 8 open -> 8 close pairs; ZERO error-ish lines. The bonus lanes landed every
+  time this seat ran: 9 bonus swarms (10/12/13/36/39/64/21/45/2 bodies), 8 ring waves, 8 charging packs, ZERO VACUUMED
+  lines, so BONUS_HEADROOM was never the starver even with the field pinned. HONEST NOTE (seat-log census only, NOT a
+  perf or feel claim): one camp readout counted 253 bodies on the field - the ALREADY-DOCUMENTED ordinary-lane pack
+  overshoot (SpawnRiderPack/SpawnWolfPack never clamp through HordeRoom, still user-veto material), not the new bonus
+  lanes, every one of which clamps through HordeRoom.
+- HAND-PLAY OWED (the user is the only one who reads these): Bruno's 20.0 damage band, Hew's Wider Barrel / Vampiric Core
+  now biting rows 61/63, late-run bonus pressure (ring bands actually landing, ogres not flooding), ring volley direction
+  + thickness + the bands hugging the frame edge, dash trail green from the FIRST frame, dash ghosts riding a centred
+  body (Mosiah, Alvora), Alvora centred on the field, **boss / mini-boss hit flash RE-READ** (still the priority: it was
+  invisible from ROUND 56 until the ROUND-58 repair), jumper freeze STILL untested, docs/fx-style-guide.md keep/kill.
+- NOT TOUCHED (honest, still user-veto material in the UNTRACKED review doc): pool budgets (12 cinder / 96 puff) - the
+  assistant only ANSWERED with options, the gem/pickup Z 0 draw order - the assistant only ANSWERED whether it needs
+  fixing, the cadence floor neutered at Director.cs, cap bypass in SpawnRiderPack/SpawnWolfPack, BEAT_TIER topping out at
+  4, mage2 unreachable from the pool lanes, the growth-loop/roleTag reads, Campfire.gd per-frame load, Boss.cs rim copies.
+- STILL OWED (unchanged): fog_sigil stays DEAD, ROUND-24 no-chaining holds, plan docs stay untracked, ledger append-only,
+  nothing freezes in-game except explicit UI pauses, the assistant never builds in Visual Studio (MSBuild CLI only).
+- VALVES: one godot process per directory; seats/probes only in copyPD mirrors; bench valves (M1_TEST_HP/ARM/VULN/XP)
+  automated/launcher-instrumented only, hand-play default untouched; -> NEXT FRESH SEAT VALVE **PD643**.
