@@ -71,6 +71,12 @@ public partial class Pickup : Godot.Node2D
             _artNode = asp; // ROUND 9: keep the live art node - the gear cog spins on it
             _orb.Color = new Color(0.0f, 0.0f, 0.0f, 0.0f); // art rides: the flavour shell stops drawing
         }
+        // ROUND 60 DRAW RUNG (same read as the XP orbs, hand-play 2026-12-15): with no ZIndex anywhere the drops tied at
+        // z 0 with the horde and tree order buried them UNDER every walker added later - a heal orb inside a clump read
+        // as gone, not as rare. ONE rung at the only visual build (InitVisuals), never a per-frame write: 9 is above
+        // every body (members rank 4..8, the horde band rides 2) and ties with the cinder pops, where tree order still
+        // keeps the burst FX over the drop. The NODE carries it so the flavour art child inherits it for free.
+        ZIndex = 9;
         AddChild(_orb);
         if (pk == 3)
             _life = 20.0; // ROUND-30g (user 2026-12-06): field cogs VANISH after 20 s now - "make them vanish after 20 seconds to avoid having them sitting on the map taking up performance space"

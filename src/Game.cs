@@ -839,7 +839,12 @@ public partial class Game : Godot.Node2D
 		Godot.Collections.Array<Godot.Sprite2D> _puffs = new();
 		Godot.Collections.Array<double> _puffLife = new();
 		Godot.Texture2D _fxPuffTex = null;
-		const int PUFF_POOL = 96;      // ~1.5 live slots per striding body: the old 32 filled at ~20 walkers and silenced every later plant at horde sizes (pool math) - sized up + recycle this lap (ROUND 29)
+		const int PUFF_POOL = 144;     // ROUND 60 RESIZE (hand-play 2026-12-15: "dust puffs vanished completely", noticed at the ogre leg):
+		// pool math again, not a measured window - ~5 plants/s x PUFF_LIFE 0.30 s is ~1.5 live slots per STRIDING body,
+		// so the old 32 filled at ~20 walkers and the shipped 96 still runs out near the ~250-body ceiling. Sized up,
+		// and the spend rule below now pays the NEAR-camera grit first (see SpawnDustPuff): the old shortest-lived
+		// rule was sniping live grit straight out from under the party, which is exactly the band that reads the motion.
+		// Assistant pick, retune by eye at hand-play. (ROUND 29: 32 -> 96 + recycle, the symptom "no puffs under enemies".)
 		const double PUFF_LIFE = 0.30;   // seconds a puff stays drawn (pick)
 		const float PUFF_FROM = 0.8f;    // scale at the plant: dustpuff.png is a 17x9 chunky cloud (pick)
 		const float PUFF_TO = 1.5f;      // spread it drifts to before it clears (pick)
@@ -3243,6 +3248,12 @@ public void RegisterEnemy(Combatant e)
 				cr.AddChild(gsp);
 			}
 			gem.GlobalPosition = new Vector2(-9000.0f, -9000.0f);
+			// ROUND 60 DRAW RUNG (hand-play 2026-12-14/15: the XP orbs sat IN the horde and read as gone): the gem nodes
+			// were built with no ZIndex at all, so they tied at z 0 with the bodies and tree order buried them UNDER every
+			// later-added walker - an orb under 250 bodies is invisible, not scarce. One rung at POOL BUILD (never per spawn):
+			// 9 is above every body (members rank 4..8, the horde band rides 2) and ties with the cinder pops, where tree
+			// order still keeps the burst FX over the orb. Zero gameplay, zero per-frame cost.
+			gem.ZIndex = 9;
 			AddChild(gem);
 			_gems.Add(gem);
 			_gemVals.Add(0.0);
@@ -3305,8 +3316,10 @@ public void RegisterEnemy(Combatant e)
 		}
 		// fx-feel8: cinder-bloom pop pool (see CinderBurst + UpdateCinderFx): shell-only, no art on
 		// disk - the SAME grow-to-blast + fade pattern Yu's detonation uses, ember-orange tinted.
-		// 12 slots: deaths are bounded by the horde itself and a pop lives only 0.16 s.
-		for (int i = 0; i < 12; i++)
+		// ROUND 60 RESIZE 12 -> 32 (pool math, not a measured window): a burning chain is bounded by the horde, so
+		// twelve 0.16 s slots cannot hold the pops one dying body per beat needs - the surplus pops went SILENTLY
+		// un-drawn below. Resized AND spent by the oldest live pop (see CinderBurst): still shell-only, no art.
+		for (int i = 0; i < 32; i++)
 		{
 			Godot.Node2D s = new Godot.Node2D();
 			Godot.ColorRect cr = new Godot.ColorRect();
@@ -4905,6 +4918,9 @@ public void RegisterEnemy(Combatant e)
 	// body, so the old 32-slot pool filled at ~20 walkers and every later plant went silent -
 	// the hand-play symptom "no puffs under enemies" at horde sizes. Pool sized to 96 this lap
 	// AND recycle landed; a seat smoke run cannot prove the fix - hand-play owns it.)
+	// ROUND 60 (hand-play 2026-12-15: the puffs went away COMPLETELY by the ogre leg): the resize above plus the
+	// relevance spend below. The pool was never the only limit - at the ceiling the plant rate is several times
+	// the pool turnover, so a shortest-lived spend rule kept re-claiming the puff in front of the camera.
 	public void SpawnDustPuff(Vector2 at)
 	{
 		int slot = -1;
@@ -4918,10 +4934,23 @@ public void RegisterEnemy(Combatant e)
 		}
 		if (slot < 0)
 		{
-			slot = 0; // full pool: the longest-lived puff is nearly cleared anyway - spend it
-			for (int i = 1; i < _puffLife.Count; i++)
-				if (_puffLife[i] < _puffLife[slot])
+			// ROUND 60 RELEVANCE SPEND: the pool is oversubscribed at the ceiling, so WHICH live puff gets re-seated is the
+			// whole look. Spend the LEAST relevant one - the live puff FARTHEST from the camera - so the grit the player
+			// is actually watching near the party stays on the map for its whole beat instead of being sniped mid-life.
+			// Pure VFX: nothing here touches motion, hitboxes or damage, and a plant never blocks a step.
+			Vector2 cam = GetCameraCenter();
+			slot = 0;
+			double best = -1.0;
+			for (int i = 0; i < _puffLife.Count; i++)
+			{
+				Vector2 d = WrapDelta(cam, _puffs[i].GlobalPosition);
+				double dd = (double)(d.X * d.X + d.Y * d.Y); // squared: the rank is all the spend rule needs
+				if (dd > best)
+				{
+					best = dd;
 					slot = i;
+				}
+			}
 		}
 		_puffLife[slot] = PUFF_LIFE;
 		Godot.Sprite2D s = _puffs[slot];
@@ -7214,19 +7243,33 @@ private void UpdateSpirits(float delta)
 		// fx-feel8 (user 2026-11-02: "need a small animation for burning bodies burst, something
 		// like what you did for Yu's minions explosions"): the corpse POPS whether or not anyone
 		// stood in the blast - visual only, the damage above is the whole story.
+		int cSlot = -1;
 		for (int i = 0; i < _bursts.Count; i++)
 		{
-			Godot.Node2D b = _bursts[i];
-			if (b.GlobalPosition.X >= -8000.0f)
-				continue; // occupied slot (same sentinel as the shot pool)
-			b.GlobalPosition = at;
-			_burstLife[i] = 0.16; // one Yu-detonation beat: grow to the blast, fade to nothing
-			Godot.ColorRect bc = (Godot.ColorRect)b.GetChild(0);
-			bc.Size = new Vector2(10.0f, 10.0f);
-			bc.Position = new Vector2(-5.0f, -5.0f);
-			bc.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.9f); // first frame already readable
-			break;
+			if (_bursts[i].GlobalPosition.X < -8000.0f)
+			{
+				cSlot = i;
+				break; // free slot: the shipped -9000 sentinel, unchanged
+			}
 		}
+		if (cSlot < 0)
+		{
+			// ROUND 60 FULL-POOL SPEND (the same starvation the resize above answers): a burning chain looses more pops than
+			// the pool holds, and the shipped rule dropped the extras SILENTLY - so ~8 of a 20-body chain never painted. The
+			// pop still lands, it spends the OLDEST live shell (already nearly faded). Visual only: the damage above is the
+			// whole story, and UpdateCinderFx parks + clears a spent slot exactly as before.
+			cSlot = 0;
+			for (int i = 1; i < _burstLife.Count; i++)
+			if (_burstLife[i] < _burstLife[cSlot])
+			cSlot = i;
+		}
+		Godot.Node2D b = _bursts[cSlot];
+		b.GlobalPosition = at;
+		_burstLife[cSlot] = 0.16; // one Yu-detonation beat: grow to the blast, fade to nothing
+		Godot.ColorRect bc = (Godot.ColorRect)b.GetChild(0);
+		bc.Size = new Vector2(10.0f, 10.0f);
+		bc.Position = new Vector2(-5.0f, -5.0f);
+		bc.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.9f); // first frame already readable
 		if (hit > 0)
 			GD.Print("[10thAge] (cinder) burst hit=", hit, " dmg=", (int)dmg);
 	}

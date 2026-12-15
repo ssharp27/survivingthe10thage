@@ -120,10 +120,6 @@ weaponName = "Axes"
 memberIndex = 7
 baseSpeed = 128.0
 cooldown = 2.0
-# ROUND 59: the seat had NO weaponDamage line at all, so it silently inherited the class default 10.0
-# (PartyMember.cs) - a base crescent at 10.0 / 2.0 s read strictly under Wash on every axis. 20.0 puts
-# the base axe on the multi-body melee band (Wash 20 / Hew 25, both one commit per beat): assistant pick,
-# retune by eye at hand-play.
 weaponDamage = 20.0
 range = 240.0
 weaponKit = "axe"

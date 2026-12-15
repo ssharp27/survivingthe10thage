@@ -3909,3 +3909,66 @@ SEAT PD638 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL 
   nothing freezes in-game except explicit UI pauses, the assistant never builds in Visual Studio (MSBuild CLI only).
 - VALVES: one godot process per directory; seats/probes only in copyPD mirrors; bench valves (M1_TEST_HP/ARM/VULN/XP)
   automated/launcher-instrumented only, hand-play default untouched; -> NEXT FRESH SEAT VALVE **PD643**.
+
+---
+
+## ROUND 60 LEDGER APPEND - 2026-12-15 (hand-play round 5: Lv 29-31 cluster, 4 user reports + 1 user-chosen fix)
+- USER HAND-PLAY VERDICTS (2026-12-15, on the ROUND 59 build): four DEFECTS still owed + the rest signed off.
+  * Bruno still reads 10 dmg (wanted 20) - reported "not showing at all".
+  * "bosses and minibosses dont flash still, there is no indication at all they are getting hit" - PRIORITY.
+  * "Mosiah art flip still is not perfectly centred".
+  * "the dust puffs gone for enemies now, at least when the ogres are spawn, may be sooner too".
+  * Chosen by the user from the agent-review-round46 material: the gem/pickup draw-under bug ("Go ahead with the
+    fix"), and pool budgets "Go ahead with your recommended fix" = RELEVANCE-based recycling + a modest resize
+    (puffs 96 -> ~144, cinder 12 -> ~32). No LOD option was chosen, so NO LOD shipped (draw cost unchanged).
+- PINNED ROOT CAUSES (empirical, before any patch):
+  * Bruno: a `--headless --script res://probe_r60.gd` seat probe in copyPD_qa3 printed `SEAT Bruno dmg=10.0` while
+    every other seat printed its authored value. Cause: the 4 `#` comment lines INSIDE the `[node name="Bruno"]`
+    block (Main.tscn 123-126) make Godot silently SKIP the property line that follows them - no parse error, no
+    warning. Deleting the 4 lines in the copyPD_qa3 copy made the probe print `dmg=20.0`. LAW: never put `#`
+    comment lines inside a .tscn node block - reasoning lives in RESUME_NOTES.md and the .cs.
+  * Boss flash: Boss.cs:171 sets `_body.Visible = false` the moment the boss art loads, so all six Modulate writes
+    (hurt 314, white restore 323, telegraph 372/380) were painting a HIDDEN greybox. The shared Combatant rail DOES
+    arm `hurtFlash = 0.12f` (Combatant.cs:302/394) - verified - so the clock was live, the paint was dead. MiniDance
+    writes no modulate at all, and the halo keeps its own red pulse (elite-rim law: the chain never owns a rim).
+  * Puffs: plants come from Enemy.cs:585 (gait half-period, gated `_moveSpd > SWAY_MIN`, cap 2/frame), Boss.cs:282
+    and the slam lane Game.cs:5386. SpawnDustPuff force-spent the SHORTEST-LIVED slot when the 96 pool filled, i.e.
+    it kept re-claiming the puff nearest the party's own feet - the exact symptom the user reported (docs/agent-review-
+    round46.md line 141 named the same starvation).
+- PATCH SET (5 items, line-wise anchors, CRLF preserved, tabs in Game.cs/PartyMember.cs, 4-space x2 in Pickup.cs):
+  1. Main.tscn: delete the four in-node-block `#` lines, KEEP `weaponDamage = 20.0` (6,470 B -> 6,125 B, sha1
+     8516b2683303; 21 nodes / 4 ext_resources intact).
+  2. Boss.cs: the hurt flash, the white restore, the 3x wind-up paint and the post-volley white reset now write
+     `_artSpr.Modulate` when the art exists, `_body.Modulate` only while art is missing - the Enemy.cs twin law
+     (Enemy.cs:485-490). No clock moved, no rim touched, no art loaded, no new node.
+  3. PartyMember.cs: Mosiah `miniCx 31.5f -> 55.0f`. Measured off the sheet with PIL this lap: mosiah.png 256x229,
+     opaque x 0..192 (bbox centre 96 -> the shipped 31.5, dragged right by the out-thrust rapier); the BASE BAND
+     (rows 182..228, the same w=124 plinth slab miniRim 30.5 is pinned to) spans x 11..134, centre 72.5, so canvasMid
+     - bandCentre = 55.0 canvas px = ~9 px on the 0.38 stage. Same rig knob, no new art; the pivot CHOICE is the
+     assistant pick, hand-play owns the read/veto.
+  4. Gem/pickup draw rung (user-chosen): ONE `gem.ZIndex = 9;` at pool build (Game.cs 3256) + ONE `ZIndex = 9;` on the
+     Pickup node in InitVisuals (Pickup.cs 79). Zero ZIndex existed anywhere before, so the orbs tied at z 0 with the
+     horde and tree order buried them UNDER every later-added walker. Z-rung census: bodies 2, members 4..8, pillars/
+     beam 3, trail 4, crosses 6, cinder pops 9, bolts 10, dash bar/ult chip 16, bees 20 - 9 clears every body and ties
+     with the pops, where tree order keeps the burst FX over the orb (gems built 3224 before bursts 3309). One write
+     at build, never per frame.
+  5. Pool budgets (user-chosen): PUFF_POOL 96 -> 144, and the full-pool spend in SpawnDustPuff is RELEVANCE-based -
+     the live puff FARTHEST from the camera loses (squared distance) - instead of the shortest-lived rule that kept
+     sniping the grit the party was watching. Cinder pool 12 -> 32 and CinderBurst force-spends the OLDEST live pop
+     instead of dropping the extra silently. Pool math, not a measured window.
+- BUILD FLOOR: MSBuild CLI (the only builder; the user never builds in VS) exit 0, 0 errors, the 5 known warnings
+  (GodotMcpPlugin x3 obsolete dock API, CRESCENT_FLOOR unused, _id unused). Fresh pair dll 1,296,384 B / pdb 646,444 B.
+- `//T//` AUDIT after the patches: Game.cs 41, PartyMember.cs 45, Boss.cs 0, Pickup.cs 0 (baselines intact).
+  Brace/paren audit on comment+string-stripped source: Game.cs 900/900 + 4321/4321, PartyMember.cs 262/262 + 1471/1471,
+  Boss.cs 44/44 + 244/244, Pickup.cs 16/16 + 99/99.
+- MIRROR REFRESH byte-equal x3 (copyPD, copyPD_qa3, copyPD_qa4): Game.cs 579,575 B / PartyMember.cs 241,922 B /
+  Boss.cs 34,797 B / Pickup.cs 13,768 B / Director.cs 65,445 B / Enemy.cs 80,394 B / Combatant.cs 17,421 B /
+  Main.tscn 6,125 B, plus the ui/*.gd+.tscn lanes, art/fx and the full dll+pdb pair.
+- IMPORT RAIL: WT `--headless --import` rc 0. The 7 error-ish lines are the known recurring `System.Runtime`
+  FileNotFoundException noise, the same shape as earlier rails (importAthiosPD.txt x114, importHewArtPD.err x54);
+  seat logs carry zero of it. The load probe came back CLEAN this lap (0 error-ish lines: no BadImageFormatException,
+  no scene-load failure, the C# Main node instantiated).
+- COSMETIC PENDING (no semantic change): the ROUND 60 Mosiah note is butted against the ROUND 55 note at PartyMember.cs
+  1088 - a blank line will land with the next rebuild so the dll and the source stay exactly paired this lap.
+
+- SEAT PD643 (copyPD_qa3, gateSEATPD, HP200/ARM20/VULN on, WALL 1500): SMOKE ONLY. runner HIT its 1500 s WALL (timedOut, rc=1) but the log shows the march COMPLETED: 302349 B out / 0 B err, 4697 lines, VICTORY [10thAge] VICTORY — Tanurial Forest (stage 1) cleared | level 42 | xp total 3654, ring-wave COMPLETE 8 open -> 8 close pairs, ZERO error-ish lines in out AND err. Seat valves are automated lanes, so NOTHING here is a measured playtest window -> NEXT FRESH SEAT VALVE **PD644**.

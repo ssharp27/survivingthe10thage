@@ -311,7 +311,19 @@ public partial class Boss : Combatant
             if (!_telegraph)
             {
                 hurtFlash -= delta;
-                _body.Modulate = new Color(2.2f, 1.4f, 1.4f); // hurt flash rides the boss plate (assistant pick: horde's colour)
+                // ROUND 60 FLASH SURFACE (hand-play 2026-12-15: "bosses/mini-bosses dont flash still, there is no
+                // indication at all they are getting hit", priority read): the shared Combatant rail DOES arm hurtFlash
+                // on every damage line and the ROUND 54 chain DID paint it - but it painted _body, and _EnterTree sets
+                // _body.Visible = false the moment the boss art loads. Bosses are DRAWN by _artSpr riding over eight
+                // red rim copies, so the hurt flash, the white restore and the 3x wind-up below were all painting a
+                // HIDDEN greybox: dead paint, not a missed clock. Same shape as the ROUND 54 hoist on the horde side.
+                // The fix mirrors the Enemy.cs twin law: paint the ART when it exists, the greybox only while art is
+                // missing. The red halo pulse below keeps its own last word (the elite-rim law: the flash chain never
+                // owns a rim), and MiniDance writes no modulate at all, so the art keeps the last word on the hit.
+                if (_artSpr != null)
+                    _artSpr.Modulate = new Color(2.2f, 1.4f, 1.4f); // painted art takes the hurt flash (Enemy twin)
+                else
+                    _body.Modulate = new Color(2.2f, 1.4f, 1.4f); // greybox only while the art is missing
                 _bossPaintWhite = false; // red owns the modulate now: the white gate must repaint once it spends
             }
             else
@@ -320,7 +332,10 @@ public partial class Boss : Combatant
         else if (!_telegraph && !_bossPaintWhite)
         {
             _bossPaintWhite = true;
-            _body.Modulate = new Color(1.0f, 1.0f, 1.0f); // Rewrite Reality (2026-12-06 law): boss-type bodies are never frozen, so they never wear the frost paint
+            if (_artSpr != null)
+                _artSpr.Modulate = new Color(1.0f, 1.0f, 1.0f); // restore the DRAWN surface (the hidden plate would read nothing)
+                else
+                _body.Modulate = new Color(1.0f, 1.0f, 1.0f); // Rewrite Reality (2026-12-06 law): boss-type bodies are never frozen, so they never wear the frost paint
         }
 
         // body-check the NEAREST live member, not the Leader specifically: the boss
@@ -369,7 +384,10 @@ public partial class Boss : Combatant
         if (!_telegraph)
         {
             _telegraph = true;
-            _body.Modulate = new Color(3.0f, 3.0f, 3.0f);
+            if (_artSpr != null)
+                _artSpr.Modulate = new Color(3.0f, 3.0f, 3.0f); // ROUND 60: the wind-up rides the drawn surface too
+                else
+                _body.Modulate = new Color(3.0f, 3.0f, 3.0f);
             _bossPaintWhite = false; // the 3x wind-up owns the modulate
             _eventTimer = 0.7f; // telegraph window, then the attack fires
             return;
@@ -377,7 +395,10 @@ public partial class Boss : Combatant
         _telegraph = false;
         // the telegraph flash ends with the volley: without this reset the boss stays
         // blown-out white forever after its first wind-up
-        _body.Modulate = new Color(1.0f, 1.0f, 1.0f);
+        if (_artSpr != null)
+            _artSpr.Modulate = new Color(1.0f, 1.0f, 1.0f); // ROUND 60: reset the surface that was blown out, not the plate
+            else
+            _body.Modulate = new Color(1.0f, 1.0f, 1.0f);
         _bossPaintWhite = true;
         _eventTimer = 2.2f - 0.3f * (float)_phase;
         _ringOffset += 0.35f;

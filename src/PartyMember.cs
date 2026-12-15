@@ -1085,7 +1085,13 @@ public partial class PartyMember : Godot.Node2D
 			// flipping about the canvas centre jumped the figure ~24 px on stage (the "jarring flip" symptom).
 			// The fix is a RIG offset, not new art: canvas-px offset scales with miniScale and flips WITH the
 			// movement mirror, so the figure pivots centred under either facing
-			miniCx = 31.5f;   // MEASURED: (255 - (0 + 192)) / 2 px toward the gutter
+			// ROUND 60 RE-CENTRE (hand-play 2026-12-15: "Mosiah art flip still is not perfectly centred"): the 31.5 above
+			// centred the CANVAS BBOX, but the bbox is dragged right by the out-thrust rapier (art spans x 0..192). The
+			// axis that must NOT move across a flip is the figure's own base - the same plinth slab miniRim is pinned to.
+			// Measured off the sheet this lap: the base band spans x 11..134, centre 72.5, so canvasMid - bandCentre =
+			// 55.0 canvas px (23.5 px further toward the gutter than the bbox read = ~9 px on the 0.38 stage). Same rig
+			// knob, no new art; the pivot choice is the assistant pick, retune by eye at hand-play.
+			miniCx = 55.0f;   // MEASURED: (255 - (11 + 134)) / 2 px toward the gutter, off the BASE BAND centre
 			// flipH stays false (class default): no sprite flip unless hand-play reads the new sheet
 			// backwards; the facing heuristics are not trusted, the hand-play verdict governs.
 
