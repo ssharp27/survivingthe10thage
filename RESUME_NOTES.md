@@ -3972,3 +3972,48 @@ SEAT PD638 (copyPD_qa3, HP/ARM/VULN on): SMOKE ONLY. Runner hit its 1500 s WALL 
   1088 - a blank line will land with the next rebuild so the dll and the source stay exactly paired this lap.
 
 - SEAT PD643 (copyPD_qa3, gateSEATPD, HP200/ARM20/VULN on, WALL 1500): SMOKE ONLY. runner HIT its 1500 s WALL (timedOut, rc=1) but the log shows the march COMPLETED: 302349 B out / 0 B err, 4697 lines, VICTORY [10thAge] VICTORY — Tanurial Forest (stage 1) cleared | level 42 | xp total 3654, ring-wave COMPLETE 8 open -> 8 close pairs, ZERO error-ish lines in out AND err. Seat valves are automated lanes, so NOTHING here is a measured playtest window -> NEXT FRESH SEAT VALVE **PD644**.
+
+---
+
+## ROUND 61 LEDGER APPEND - 2026-12-15 (new Hapi sheet drop + the size-knob choice + the ART-RAIL approval gate)
+- USER INPUT (2026-12-15): "I have new art for Hapi in the downloads folder if you can look at rigging that up." The drop is
+  C:\Users\Steve\Downloads\hapi_new.png, 22,838 B, sha1 a7ca9abfb69e, mtime 2026-12-15 10:52 - it follows the same Downloads
+  naming lane as the other cast drops (mosiah_new / stack_new / yu_new / alvora_new ...).
+- WHAT WAS ACTUALLY MISSING (the surprise): the code ALREADY had miniPath = "res://art/characters/hapi.png" (PartyMember.cs
+  1271), but the sheet was ABSENT in the worktree. The user tree carried an UNTRACKED 80x119 drop (sha1 b8f500631b70, landed
+  2026-11-17) and copyPD_qa3 carried the same bytes, so the seat lane drew it and the worktree drew the class body - the two
+  trees were NOT byte-current on that lane. The new drop replaces the old one IN PLACE, so miniPath and every reference to it
+  stay byte-identical; the old bytes are archived at hapi_old_ut.png / hapi_old_qa3.png in the temp lane.
+- MEASURED CENSUS (PIL, this lap, before any patch): new sheet 256x256 canvas, 15,295 hard-alpha px, ZERO soft-edge px, 58
+  colours, opaque bbox x66..x213 y33..y247 -> transparent gutters t33 b8 l66 r42, so the FIGURE is 148x215, NOT the canvas.
+  BASE DISC widest band rows 222..227 (w=124), centre row 224.5 = 30.5 px off the canvas bottom -> miniRim 30.5 MEASURED
+  canvas-space (the disc centre; Mosiah rides the same 30.5). Disc centre x spans 66..189 = 127.5 = the canvas mid, so miniCx
+  stays 0 and a movement flip cannot jump the figure (the Mosiah rapier class of defect is absent on this sheet).
+- PATCH (one file, one branch): PartyMember.cs Hapi branch converted from a brace-less single statement to a braced block
+  with the measured knobs: miniScale 0.46f (USER CHOICE this lap: the ~99 px cast mark off the 215-row FIGURE; the assistant
+  pick 0.42 = the held ~88 px class read was seat-smoked at PD644 and then REPLACED), miniRim 30.5f, miniCx untouched at 0,
+  flipH stays false (the hand-play verdict governs facing).
+- MEASURED SIDE-FIX, no knob invention: the old 80x119 drop's disc centre sits 21.5 px off the canvas bottom but the branch
+  never overrode the class-default rim 7.0, so Hapi drew with his base band ~11 px ABOVE the contact point that the dash
+  plate (y+12 in Game.cs) and the topple anchor off. miniRim 30.5 measured this lap pins it on the line. Geometry only.
+- ART-RAIL APPROVAL GATE: the user APPROVED the pair, so art/characters/hapi.png + art/characters/hapi.png.import are
+  COMMITTED this lap (explicit paths in git add, never the directory). They are the first character-sheet pair in that lane
+  to move through git; athios/hew/keeko/martha stay untracked and were never touched.
+- PNG LAW: the pair committed together; every seat ran --headless --import rc=0 AND printed "reimport hapi.png" (worktree 10 s,
+  user tree 12 s, copyPD 3 s, copyPD_qa3 3 s, copyPD_qa4 2 s); the imported ctex hapi.png-22687b57...ctex is 8,468 B in all
+  five seats and stays UNTRACKED, as does its .md5 sidecar. art/characters as a directory, art/enemies, root file `2` and
+  docs/stage-select-plan.md were never staged.
+- BUILD FLOOR: MSBuild CLI (the only builder) exit 0, 0 errors, 5 warnings (GodotMcpPlugin obsolete dock API x3,
+  Game.SEL_RING_PAD unused, PartyMember.CRESCENT_FLOOR unused). Fresh pair dll 1,296,384 B sha1 9df043ebfb37 / pdb 646,476 B
+  sha1 34d59f002acb (the 0.46 build; the interim 0.42 pair was 0a710ecabc2d / b49241d5b880 and never shipped).
+- `//T//` AUDIT: PartyMember.cs 45 (baseline intact); brace/paren audit on stripped source 263/263 + 1471/1471.
+- MIRROR REFRESH byte-equal x3 (copyPD, copyPD_qa3, copyPD_qa4): PartyMember.cs 245,544 B plus the full dll+pdb pair, the ui
+  lanes and art/fx; hapi.png written byte-equal (sha1 a7ca9abfb69e) into the worktree, the user tree AND all three mirrors.
+- LOAD PROBE (copyPD_qa4, `--script res://probe_r61.gd`): "SEAT Hapi art load OK canvas 256x256" - the runtime sees the new
+  sheet, not the class body. The probe was removed from both mirrors afterwards.
+- IMPORT RAIL: worktree --headless --import rc 0 (7 error-ish lines = the known recurring System.Runtime noise); the load
+  probe came back CLEAN.
+- COSMETIC PENDING (no semantic change): the ROUND 60 Mosiah note is still butted against the ROUND 55 note (PartyMember.cs
+  1088) - the blank line lands with the next rebuild so the dll and the source stay exactly paired.
+
+- SEAT PD645 (copyPD_qa3, gateSEATPD, HP200/ARM20/VULN on, WALL 1500): SMOKE ONLY. runner HIT its 1500 s WALL (timedOut, rc=1) but the log shows the march COMPLETED: 294255 B out / 0 B err, 4591 lines, VICTORY [10thAge] VICTORY — Tanurial Forest (stage 1) cleared | level 43 | xp total 3851, ring-wave COMPLETE 8 open -> 8 close pairs, ZERO error-ish lines in out AND err. Seat valves are automated lanes, so NOTHING here is a measured playtest window -> NEXT FRESH SEAT VALVE **PD646**.

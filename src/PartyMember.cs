@@ -1265,10 +1265,52 @@ public partial class PartyMember : Godot.Node2D
 			miniPath = "res://art/characters/keeko.png";
 
 			else if (displayName == "Hapi")
+			{
 
-			// 2026-11-17: Hapi art probe (the class body canvas rides the default miniScale like the rest)
+				// 2026-11-17: Hapi art probe (the class body canvas rides the default miniScale like the rest)
 
-			miniPath = "res://art/characters/hapi.png";
+				// ROUND 61 SHEET SWAP (user 2026-12-15: a new Hapi drop in the Downloads lane): the seat has NO tracked sheet.
+				// The user tree carried an UNTRACKED 80x119 drop (sha1 b8f500631b70, landed 2026-11-17) and the new one (256x256,
+				// sha1 a7ca9abfb69e) replaces it IN PLACE, so miniPath and every reference to it stay byte-identical.
+				// PROBE CENSUS of the NEW drop this lap: 256x256 canvas, 15,295 hard-alpha px, ZERO soft-edge px, 58 colours,
+				// opaque bbox x66..x213 y33..y247 -> the canvas carries TRANSPARENT GUTTERS (t33 b8 l66 r42), so the FIGURE is
+				// 148x215, NOT the canvas. BASE DISC widest band rows 222..227 (w=124), centre row 224.5 = 30.5 px off the
+				// canvas bottom -> miniRim 30.5 MEASURED canvas-space (the disc centre, the same reading Mosiah rides at 30.5).
+				// Disc centre x spans 66..189 = 127.5 = the canvas mid, so miniCx stays 0: the base axis is already on the
+				// pivot and a movement flip cannot jump the figure (the Mosiah rapier class of defect is absent here).
+				// RIG KNOBS ARE NOW MANDATORY: the branch carried no miniScale, so the class default 0.75 would paint a 256 px
+				// canvas ~192 px, past every signed-off cast read (the same trap the Mosiah lap called out). Scale rides the
+				// FIGURE, not the canvas: the old drop read ~88 px (119 px x 0.75) and the class mark is ~88 px, so 0.42 keeps
+				// the read (215 px -> ~90 px stage). The signed-off cast sits 87-111 px (Mosiah 87, Wash/Bruno/Brook ~99,
+				// Asper ~101, Baldrun 111) -> USER CHOICE 2026-12-15: the LIFT to 0.46, so the 215-row figure paints ~99 px,
+				// the mark the majority of the party already rides. The assistant pick (0.42, the held class read) was seat-
+				// smoked at PD644 BEFORE the choice landed and was then replaced: 0.46 is the shipped knob, still a hand-play
+				// read to retune by eye, since no tooling verifies size knobs on the field.
+				// MEASURED RIDE FIX, no knob invention: the old drop's disc centre sits 21.5 px off the canvas bottom, yet the
+				// branch never overrode the class-default rim 7.0 - so Hapi drew with his base band ~11 px ABOVE the contact
+				// point the dash plate (y+12 in Game.cs) and the topple anchor off. Rim 30.5 measured this lap pins it on the
+				// line. Symptom + geometry only: no measured playtest window is being quoted.
+				// artTop parks the dash-cooldown rail at (canvasH - rim) and this sheet keeps a 33 px top gutter, so the rail
+				// floats ~14 px above the cap - a rail-knob read owed to hand-play, not an art defect.
+				// FACING: the figure is front-on with the leading shoulder to our left; flipH stays false and the hand-play
+				// verdict governs, facing heuristics are not trusted.
+				// ART-RAIL GATE (user 2026-12-15: APPROVED): art/characters/hapi.png plus its .png.import sidecar are COMMITTED
+				// this lap - the first seat of the character lane to move through git (athios/hew/keeko/martha stay untracked and
+				// the law never touches them). The pair lands byte-identical in the worktree, the user tree and all three seat
+				// mirrors, and the import rail (rc 0, "reimport hapi.png") ran in all five seats before the commit.
+
+				miniPath = "res://art/characters/hapi.png";
+
+				// ROUND 61: class default 0.75 on a 256 px canvas = ~192 px stage, past every signed-off cast read
+
+				miniScale = 0.46f;   // USER CHOICE 2026-12-15: the ~99 px cast mark, off the 215-row FIGURE (not the 256 px canvas)
+
+				// ROUND 61: base-disc centre MEASURED 30.5 px off the canvas bottom (the class-default 7.0 floated the disc ~11 px
+				// off the contact line)
+
+				miniRim = 30.5f;
+
+			}
 			else if (displayName == "Athios")
 			{
 				// 2026-11-19 probe / 2026-11-23 size pass (user: raise the in-game read toward 0.5): Athios art probe
